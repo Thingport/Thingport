@@ -26,10 +26,12 @@ const COLUMNS = [
   },
   {
     title: "Docs",
-    links: ["install", "providers", "install/unraid", "install/truenas", "install/casaos"].map((slug) => ({
-      label: doc(slug).nav,
-      href: url(`docs/${slug}/`),
-    })),
+    links: ["install", "providers", "install/unraid", "install/truenas", "install/synology", "install/casaos"].map(
+      (slug) => ({
+        label: doc(slug).nav,
+        href: url(`docs/${slug}/`),
+      }),
+    ),
   },
   {
     title: "Project",

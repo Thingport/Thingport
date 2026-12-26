@@ -1,0 +1,52 @@
+# Thingport for Synology NAS, as a Container Manager project (DSM 7.2 and later).
+#
+# Before you create the project, make these folders in File Station, or it won't start:
+#   docker/thingport
+#   docker/thingport/data
+#   docker/thingport/storage
+# Then create a project with docker/thingport as its path and this file as its source. There's nothing to fill in.
+#
+# See docs/install/synology/README.md in the Thingport repo for the full walkthrough.
+#
+# Unlike the project's docker-compose.deploy.yml, everything is kept in folders next to this file rather than in Docker
+# volumes, as Container Manager's Clean button removes a project's volumes. Thingport also runs its own database here,
+# so there are no passwords or secrets to make up.
+services:
+  # Gets imports past the bot checks some model sites show. Short of memory? Remove this service, and thingport's
+  # depends_on and FLARESOLVERR_URL lines.
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    restart: unless-stopped
+    environment:
+      - LOG_LEVEL=info
+
+  thingport:
+    # The newest 1.x. To stay on one version, name it instead, e.g. :1.10.1
+    image: ghcr.io/thingport/thingport:1
+    restart: unless-stopped
+    # Time for saves under way to finish when it's stopped, and for the database to close.
+    stop_grace_period: 30s
+    depends_on:
+      - flaresolverr
+    environment:
+      # Who owns the files: the first user made on a Synology NAS, and its "users" group.
+      - PUID=1026
+      - PGID=100
+      - FLARESOLVERR_URL=http://flaresolverr:8191/v1
+      # Optional: the most one upload may carry, in MB.
+      # - UPLOAD_MAX_MB=512
+      # Optional: your own address, for links in emails and single sign-on. Read on the first start only.
+      # - PUBLIC_URL=https://thingport.example.com
+    ports:
+      # Change the first number if something else uses it. DSM has 80, 443, 5000 and 5001 for itself.
+      - "8580:8080"
+    volumes:
+      # The database and the sign-in secret.
+      - ./data:/app/data
+      # Your models and their pictures.
+      - ./storage:/app/storage
+      # Optional folders: make them in File Station first, then remove the # in front.
+      # Files dropped in here are imported (Administration -> Storage -> Consume Folder).
+      # - ./consume:/app/consume
+      # Backups (Administration -> Backups), best in a shared folder on another volume, e.g. /volume2/backups/thingport
+      # - ./backups:/app/backups
