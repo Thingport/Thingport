@@ -348,6 +348,19 @@ Your data stays on the `APPDATA_PATH` dataset. If `WEB_PORT` isn't set, the new 
 Your data stays in `/DATA/AppData/thingport`. If `WEB_PORT` isn't set, the new file's default is 8580, not 80: set
 `WEB_PORT=80` to keep the old address.
 
+### Synology
+
+For a project in Container Manager. **Don't use Clean or Delete**: Clean removes the project's volumes, and with them your
+library. We haven't tried these steps on a Synology NAS yet, so make the [backup](#2-back-up) first.
+
+1. **Project** → your Thingport project → **Action** → **Stop**.
+2. **Details** → **YAML Configurations**: make the change from [your own compose file](#your-own-compose-file), and deploy
+   the project again.
+3. If the old `backend` and `frontend` containers are still listed under **Container**, delete them there. Their data is in
+   the volumes, which stay.
+
+Keep the project's name: its volumes are named after it.
+
 ### Portainer
 
 1. **Stacks** → your Thingport stack → **Stop this stack**.
@@ -393,5 +406,5 @@ No old file? [docker-compose.split.yml](../../docker-compose.split.yml) is the t
 ## Why is the `db` container still there?
 
 So the move never has to touch your database. The `thingport` image can also run Postgres inside itself, when no
-`DATABASE_URL` is set: that's for NAS app stores, which install one container per app. The compose files keep `db`,
-and that's the setup to stay on.
+`DATABASE_URL` is set: that's for NAS app stores, which install one container per app, and for the [Synology](../install/synology/README.md)
+compose file. The other compose files keep `db`, and that's the setup to stay on.

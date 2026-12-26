@@ -13,7 +13,7 @@
 # so there are no passwords or secrets to make up.
 services:
   # Gets imports past the bot checks some model sites show. Short of memory? Remove this service, and thingport's
-  # depends_on and FLARESOLVERR_URL lines.
+  # depends_on (both lines) and FLARESOLVERR_URL. If Thingport has run already, see "FlareSolverr" in the guide.
   flaresolverr:
     image: ghcr.io/flaresolverr/flaresolverr:latest
     restart: unless-stopped
@@ -46,7 +46,7 @@ services:
       # Your models and their pictures.
       - ./storage:/app/storage
       # Optional folders: make them in File Station first, then remove the # in front.
-      # Files dropped in here are imported (Administration -> Storage -> Consume Folder).
+      # Files put in here are imported and moved out (Administration -> Storage -> Consume Folder).
       # - ./consume:/app/consume
       # Backups (Administration -> Backups), best in a shared folder on another volume, e.g. /volume2/backups/thingport
       # - ./backups:/app/backups
