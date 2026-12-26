@@ -17,25 +17,26 @@ export function useDuplicates(
     unauthorized.current = onUnauthorized;
   }, [onUnauthorized]);
 
-  /** Asks again. False when the model is gone, so nothing here is about it any more; true otherwise, also when the
-   *  answer didn't come. */
-  const reload = useCallback(async (): Promise<boolean> => {
-    if (!id) return true;
+  /** Asks again, and gives the answer: "gone" when the model is, so nothing here is about it any more, and null when no
+   *  answer came or a later request took over. */
+  const reload = useCallback(async (): Promise<PrintDuplicates | "gone" | null> => {
+    if (!id) return null;
     const mine = ++asked.current;
     try {
       const next = await printsApi.getDuplicates(id);
-      if (mine === asked.current) setFound(next);
-      return true;
+      if (mine !== asked.current) return null;
+      setFound(next);
+      return next;
     } catch (err) {
-      if (mine !== asked.current) return true;
+      if (mine !== asked.current) return null;
       if (err instanceof PrintGoneError) {
         setFound(null);
-        return false;
+        return "gone";
       }
       if (err instanceof UnauthorizedError) unauthorized.current?.();
       // Otherwise the badge just doesn't show: it's an extra, not something to raise an error over.
       else console.error(err);
-      return true;
+      return null;
     }
   }, [id]);
 

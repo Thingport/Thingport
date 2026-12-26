@@ -42,14 +42,21 @@ export default function DuplicatesBadge({ print, onUpdated, onGone, onUnauthoriz
   useEffect(() => {
     now.current = { showToast, t, found };
   }, [showToast, t, found]);
-  const review = (modelId: string) => {
+  const reading = useRef(false);
+  const review = async (modelId: string) => {
     // The toast outlives the page it was about: its button opens nothing on another model.
-    const current = now.current.found;
-    if (current?.model.id !== modelId) return;
+    const isHere = () => now.current.found?.model.id === modelId;
+    if (reading.current || !isHere()) return;
+    // Read before it opens, as that's when the dialog picks what to keep and what goes: pictures or files may have
+    // changed since the page loaded. With no answer, it opens on the last one.
+    reading.current = true;
+    const answer = await reload();
+    reading.current = false;
+    if (answer === "gone" || !isHere()) return;
+    const current = answer ?? now.current.found;
+    if (!current?.duplicates.length) return;
     setShown(current);
     setOpen(true);
-    // Read again: pictures, links or supporting files may have been added since the page loaded.
-    void reload();
   };
   const modelId = found?.model.id;
   useEffect(() => {
@@ -57,7 +64,7 @@ export default function DuplicatesBadge({ print, onUpdated, onGone, onUnauthoriz
     now.current.showToast({
       message: now.current.t("duplicates.toast"),
       severity: "info",
-      action: { label: now.current.t("duplicates.review"), onClick: () => review(modelId) },
+      action: { label: now.current.t("duplicates.review"), onClick: () => void review(modelId) },
       autoHideMs: 8000,
     });
     // `review` reads what's current when it's pressed.
@@ -71,7 +78,7 @@ export default function DuplicatesBadge({ print, onUpdated, onGone, onUnauthoriz
         <Tooltip title={label}>
           <ButtonBase
             aria-label={label}
-            onClick={() => found && review(found.model.id)}
+            onClick={() => found && void review(found.model.id)}
             sx={{
               height: 32,
               minWidth: 32,
@@ -108,8 +115,8 @@ export default function DuplicatesBadge({ print, onUpdated, onGone, onUnauthoriz
           onStale={(keptId, message) => {
             // The merge may have gone part of the way: with the model shown gone, the kept one's page is where the
             // rest can be merged again.
-            void reload().then((here) => {
-              if (here) {
+            void reload().then((answer) => {
+              if (answer !== "gone") {
                 // Kept or not: some of its files may be the other's by now.
                 onUpdated(null);
                 return;
