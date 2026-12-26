@@ -282,6 +282,10 @@ export type DuplicateModel = {
   /** Its model files. `key` is the same for the same content in any model, and null for a file that wasn't read. */
   files: { name: string; key: string | null; size: number }[];
   supporting_files: number;
+  /** Whether it has a prepared print, which comes along with its files. */
+  prepared_print: boolean;
+  /** The pages it's known by on other sites: the one it was imported from, then its links. */
+  pages: { provider: string; id: string }[];
   /** Its own pictures, without the renders Thingport drew. */
   pictures: number;
   print_count: number;

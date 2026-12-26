@@ -364,20 +364,6 @@ model PrintSiteLink {
 /// One operation that places, moves or removes a model's files (src/modelFiles/journal.ts). Written before storage
 /// changes: its entries list every place it may put a file and every file it will remove, and its status, flipped in
 /// the transaction that writes the rows, says what a crash or a lost answer left behind.
-/// Two of a user's models that share files and that their owner said aren't duplicates
-/// (services/duplicateModels.ts). The smaller id is A, so a pair is one row. Goes with either model.
-model DuplicateDismissal {
-  id        String   @id @default(cuid())
-  printAId  String
-  printA    Print    @relation("DuplicateDismissalA", fields: [printAId], references: [id], onDelete: Cascade)
-  printBId  String
-  printB    Print    @relation("DuplicateDismissalB", fields: [printBId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-
-  @@unique([printAId, printBId])
-  @@index([printBId])
-}
-
 model ModelOperation {
   id        String               @id
   /// The model; no relation, as the row outlives a delete.
@@ -396,6 +382,20 @@ model ModelOperation {
 
   @@index([status, bootId])
   @@index([settledAt])
+}
+
+/// Two of a user's models that share files and that their owner said aren't duplicates
+/// (services/duplicateModels.ts). The smaller id is A, so a pair is one row. Goes with either model.
+model DuplicateDismissal {
+  id        String   @id @default(cuid())
+  printAId  String
+  printA    Print    @relation("DuplicateDismissalA", fields: [printAId], references: [id], onDelete: Cascade)
+  printBId  String
+  printB    Print    @relation("DuplicateDismissalB", fields: [printBId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([printAId, printBId])
+  @@index([printBId])
 }
 
 enum ModelOperationStatus {

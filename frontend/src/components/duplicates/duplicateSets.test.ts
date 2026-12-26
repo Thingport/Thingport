@@ -9,6 +9,8 @@ const model = (id: string, keys: (string | null)[], over: Partial<DuplicateModel
   thumb_url: null,
   files: keys.map((key, index) => ({ name: `${id}-${index}.stl`, key, size: 10 })),
   supporting_files: 0,
+  prepared_print: false,
+  pages: over.source_provider ? [{ provider: over.source_provider, id }] : [],
   pictures: 0,
   print_count: 0,
   has_share_link: false,
@@ -95,6 +97,25 @@ describe("mergeOutcome", () => {
   it("links to the others' sites once each, the kept model's own among them", () => {
     const { linkProviders } = mergeOutcome(kept, others, { files: true, pictures: true });
     expect(linkProviders).toEqual(["printables", "makerworld"]);
+  });
+
+  it("tells of the others' links too, but not of a page the kept model has already", () => {
+    const own = model("kept", ["x"], { pages: [{ provider: "printables", id: "1" }] });
+    const upload = model("a", ["x"], {
+      pages: [
+        { provider: "printables", id: "1" },
+        { provider: "thingiverse", id: "2" },
+      ],
+    });
+    expect(mergeOutcome(own, [upload], { files: true, pictures: false }).linkProviders).toEqual(["thingiverse"]);
+  });
+
+  it("asks about the files when all the others have to bring is a prepared print", () => {
+    const own = model("kept", ["x"]);
+    const printed = model("a", ["x"], { prepared_print: true });
+    const outcome = mergeOutcome(own, [printed], { files: true, pictures: false });
+    expect([outcome.newFiles, outcome.supporting]).toEqual([0, true]);
+    expect(mergeOutcome(own, [model("b", ["x"])], { files: true, pictures: false }).supporting).toBe(false);
   });
 
   it("names the models whose share link stops working", () => {

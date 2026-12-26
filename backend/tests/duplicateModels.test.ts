@@ -1,15 +1,16 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app";
 import { STORAGE } from "../src/config";
 import { prisma } from "../src/db";
 import { modelUrl } from "../src/providers/index.generated";
+import { PROVIDERS } from "../src/providers/registry";
 import { checkImportStatus, findImportedExternalIds } from "../src/services/importService";
 import { findLibraryPrints } from "../src/services/collectionSyncService";
-import { checkLibraryInvariants, useStorageKit, type KitModel, type KitUser } from "./harness";
+import { checkLibraryInvariants, faults, useStorageKit, type KitModel, type KitUser } from "./harness";
 
 // A person's models that hold the same model files are found by content, and merged into the one they keep: the
 // others' sources become its links, a file is removed only when it and the kept model's were read and are the same,
@@ -37,6 +38,12 @@ async function imported(model: KitModel, provider: string) {
   });
   return { provider, externalId, url: modelUrl(provider, externalId)! };
 }
+
+/** Links the model to a page on another site, as its owner does by hand. */
+const linked = (model: KitModel, provider: string, externalId: string) =>
+  prisma.printSiteLink.create({
+    data: { printId: model.print.id, provider, externalId, url: modelUrl(provider, externalId)! },
+  });
 
 const platesOf = (printId: string) => prisma.plate.findMany({ where: { printId }, orderBy: { position: "asc" } });
 const idsOf = (body: { duplicates: { id: string }[] }) => body.duplicates.map((model) => model.id);
@@ -99,6 +106,63 @@ describe("finding duplicates", () => {
     ).toEqual({
       [part.print.id]: "contains",
       [mixed.print.id]: "partial",
+    });
+  });
+
+  it("finds a file edited since it was stored, whose size on record is the old one", async () => {
+    const owner = await kit.user();
+    const edited = kit.distinctBytes(128);
+    const legacy = await kit.model(owner, { plates: [{ name: "a.stl", bytes: kit.distinctBytes(64) }] });
+    await prisma.plate.updateMany({ where: { printId: legacy.print.id }, data: { contentSha256: null } });
+    fs.writeFileSync(at(legacy.plates[0].storagePath), edited);
+    const fresh = await kit.model(owner, { plates: [{ name: "b.stl", bytes: edited }] });
+
+    expect(idsOf((await duplicates(owner, legacy.print.id)).body)).toEqual([fresh.print.id]);
+    expect(setIds((await sets(owner)).body)).toEqual([[legacy.print.id, fresh.print.id]]);
+
+    // The merge compares what's on disk too: the copy goes rather than come along.
+    expect((await merge(owner, fresh.print.id, [legacy.print.id])).status).toBe(200);
+    expect((await platesOf(fresh.print.id)).map((plate) => plate.id)).toEqual([fresh.plates[0].id]);
+  });
+
+  it("offers an exact copy before older models that share only some files, past the most it offers", async () => {
+    const owner = await kit.user();
+    const [x, y] = [kit.distinctBytes(), kit.distinctBytes()];
+    const both = {
+      plates: [
+        { name: "x.stl", bytes: x },
+        { name: "y.stl", bytes: y },
+      ],
+    };
+    const model = await kit.model(owner, both);
+    const partial: string[] = [];
+    for (let index = 0; index < 20; index++) {
+      const other = { name: "z.stl", bytes: kit.distinctBytes() };
+      partial.push((await kit.model(owner, { plates: [{ name: "x.stl", bytes: x }, other] })).print.id);
+    }
+    const copy = await kit.model(owner, both);
+
+    const offered = [...partial.slice(0, 19), copy.print.id];
+    expect(idsOf((await duplicates(owner, model.print.id)).body)).toEqual(offered);
+    expect(setIds((await sets(owner)).body)[0]).toEqual([model.print.id, ...offered]);
+  });
+
+  it("says what else comes with a model: its prepared print, and its pages on other sites", async () => {
+    const owner = await kit.user();
+    const bytes = kit.distinctBytes();
+    const one = await kit.model(owner, { plates: [{ name: "a.stl", bytes }], prepared: "a.gcode" });
+    const two = await kit.model(owner, { plates: [{ name: "a.stl", bytes }] });
+    const page = await imported(two, "printables");
+    await linked(two, "thingiverse", "41");
+
+    const { model, duplicates: others } = (await duplicates(owner, one.print.id)).body;
+    expect(model).toMatchObject({ prepared_print: true, supporting_files: 0, pages: [] });
+    expect(others[0]).toMatchObject({
+      prepared_print: false,
+      pages: [
+        { provider: "printables", id: page.externalId },
+        { provider: "thingiverse", id: "41" },
+      ],
     });
   });
 
@@ -175,6 +239,74 @@ describe("merging duplicates", () => {
     expect(await findLibraryPrints(owner.id, otherPage.provider, [otherPage.externalId])).toEqual(
       new Map([[otherPage.externalId, kept.print.id]]),
     );
+  });
+
+  it("knows the merged model's page by the id its link names it by, when it was kept under another", async () => {
+    const owner = await kit.user();
+    const bytes = kit.distinctBytes();
+    const kept = await kit.model(owner, { plates: [{ name: "a.stl", bytes }] });
+    const other = await kit.model(owner, { plates: [{ name: "a.stl", bytes }] });
+    const alias = `clip-${kept.print.id}`;
+    await prisma.print.update({
+      where: { id: other.print.id },
+      data: { sourceProvider: "crealitycloud", sourceExternalId: alias },
+    });
+    const keptId = vi.spyOn(PROVIDERS.crealitycloud, "keptId").mockResolvedValue(alias);
+    try {
+      const url = modelUrl("crealitycloud", "0123456789abcdef01234567")!;
+      expect(await checkImportStatus(owner.id, url)).toMatchObject({ print_id: other.print.id });
+      expect((await merge(owner, kept.print.id, [other.print.id])).status).toBe(200);
+      expect(await checkImportStatus(owner.id, url)).toMatchObject({
+        already_imported: true,
+        print_id: kept.print.id,
+      });
+    } finally {
+      keptId.mockRestore();
+    }
+  });
+
+  it("knows the merged model's page when the kept model already linked to it, and counts its links only", async () => {
+    const owner = await kit.user();
+    const bytes = kit.distinctBytes();
+    const kept = await kit.model(owner, { plates: [{ name: "a.stl", bytes }] });
+    const other = await kit.model(owner, { plates: [{ name: "a.stl", bytes }] });
+    const third = await kit.model(owner, { plates: [{ name: "a.stl", bytes }] });
+    await imported(kept, "printables");
+    const page = await imported(other, "thingiverse");
+    await linked(kept, page.provider, page.externalId);
+    // One short of the most a model has: its own source isn't one of them.
+    for (let index = 0; index < 28; index++) await linked(kept, "cults3d", `clip-${index}`);
+    await imported(third, "thingiverse");
+
+    expect((await merge(owner, kept.print.id, [other.print.id])).status).toBe(200);
+    expect(await checkImportStatus(owner.id, page.url)).toMatchObject({
+      already_imported: true,
+      print_id: kept.print.id,
+    });
+    expect((await merge(owner, kept.print.id, [third.print.id])).status).toBe(200);
+    expect(await prisma.printSiteLink.count({ where: { printId: kept.print.id } })).toBe(30);
+  });
+
+  it("counts prints and views once when a duplicate couldn't be removed and is merged again", async () => {
+    const owner = await kit.user();
+    const bytes = kit.distinctBytes();
+    const kept = await kit.model(owner, { plates: [{ name: "a.stl", bytes }] });
+    const other = await kit.model(owner, { plates: [{ name: "a.stl", bytes }] });
+    await prisma.print.updateMany({
+      where: { id: { in: [kept.print.id, other.print.id] } },
+      data: { printCount: 1, viewCount: 3 },
+    });
+
+    // The first look at the duplicate's files as it's removed fails, so it stays.
+    faults.at("fileState:journal.remove", 1, "EIO");
+    expect((await merge(owner, kept.print.id, [other.print.id])).status).toBe(500);
+    expect(await prisma.print.count({ where: { id: other.print.id } })).toBe(1);
+    expect((await merge(owner, kept.print.id, [other.print.id])).status).toBe(200);
+
+    const after = await prisma.print.findUniqueOrThrow({ where: { id: kept.print.id } });
+    expect([after.printCount, after.viewCount]).toEqual([2, 6]);
+    expect(await prisma.print.count({ where: { id: other.print.id } })).toBe(0);
+    expect(await checkLibraryInvariants(kit.scope())).toEqual([]);
   });
 
   it("removes the files only the others had when they aren't asked for", async () => {

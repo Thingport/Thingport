@@ -1422,6 +1422,7 @@ const duplicateModelOut = (model: DuplicateModelOut) => ({
   created_at: model.created_at,
   files: model.files.map((file) => ({ name: file.name, bytes: file.size })),
   supporting_files: model.supporting_files,
+  has_prepared_print: model.prepared_print,
   pictures: model.pictures,
   times_printed: model.print_count,
   has_share_link: model.has_share_link,

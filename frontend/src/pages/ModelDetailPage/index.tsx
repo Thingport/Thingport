@@ -68,6 +68,9 @@ type Props = {
   viewer?: AuthUser | null;
 };
 
+const countCollections = async (printId: string) =>
+  (await collectionsApi.listForPrint(printId)).filter((collection) => collection.in_collection).length;
+
 export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorized, viewer }: Props) {
   const { printId } = useParams<{ printId: string }>();
   const navigate = useNavigate();
@@ -128,7 +131,7 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
     [print, profiles, profilesFilling],
   );
   const profilesOn = entries.length > 0 && Boolean(profilesView) && profilesView !== "off";
-  const { quality, outcome } = useQualityCheck(printId ?? "", onUnauthorized);
+  const { quality, outcome, recheck: recheckQuality } = useQualityCheck(printId ?? "", onUnauthorized);
   // An answer for the model before is dropped, and only what changes its site links sets them (usePageSiteLinks).
   const {
     update: updatePrint,
@@ -156,15 +159,19 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
     onUnauthorized,
   );
 
-  // Duplicates merged into the model shown: it has their links and files now.
+  // Duplicates merged into the model shown: it has their links and files now, and is in their collections.
   const onDuplicatesMerged = useCallback(
     (merged: Print | null) => {
+      const id = routeId.current;
+      if (!id) return;
+      recheckQuality();
+      countCollections(id)
+        .then((count) => onCollectionCountChange(count, id))
+        .catch((err: unknown) => console.error(err));
       if (merged) {
         updatePrintLinks(merged);
         return;
       }
-      const id = routeId.current;
-      if (!id) return;
       printsApi
         .get(id)
         .then(updatePrintLinks)
@@ -173,7 +180,7 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
           else console.error(err);
         });
     },
-    [updatePrintLinks, onUnauthorized],
+    [updatePrintLinks, recheckQuality, onCollectionCountChange, onUnauthorized],
   );
   // The model shown was merged into another, which takes its place.
   const onMergedAway = useCallback((keptId: string) => navigate(`/models/${keptId}`, { replace: true }), [navigate]);
@@ -244,9 +251,7 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
     if (!printId) return;
     let cancelled = false;
     setCollectionCount("loading");
-    collectionsApi
-      .listForPrint(printId)
-      .then((memberships) => memberships.filter((c) => c.in_collection).length)
+    countCollections(printId)
       .catch(() => "failed" as const)
       .then((count) => {
         // The dialog may have opened and answered first, and by now knows better.

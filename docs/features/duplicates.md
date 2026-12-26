@@ -31,7 +31,7 @@ Choose the badge, or **Review** on a set in a list, to open **Merge duplicates**
 
 | Switch                    | What it does                                                                           |
 | ------------------------- | -------------------------------------------------------------------------------------- |
-| **Files it doesn't have** | On by default: model and supporting files the kept model has no copy of come along     |
+| **Files it doesn't have** | On by default: model files, supporting files and a prepared print it lacks come along  |
 | **Their pictures**        | Off by default: the others' pictures are added, except ones the kept model already has |
 
 <picture>

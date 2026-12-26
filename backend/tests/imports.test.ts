@@ -149,6 +149,8 @@ describe("MakerWorld print profiles", () => {
       where: { id: printId },
       data: { sourceProvider: "makerworld", sourceExternalId: designId },
     });
+    // Its file has no hash on record either, as none was kept.
+    await prisma.plate.updateMany({ where: { printId }, data: { contentSha256: null } });
     return printId;
   }
 

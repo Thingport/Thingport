@@ -142,35 +142,42 @@ const sameFile = (a: Stamp, b: Stamp) =>
 
 /** Where the model's own files are, each with its row's id: its plates and supporting files. Not a tool's file a plate
  *  reads, the licence text Thingport writes, or a file not yet in its place. */
-function storedFilesOf(model: Mergeable): { id: string; abs: string; size: number }[] {
+function storedFilesOf(model: Mergeable): { id: string; abs: string }[] {
   const plates = model.plates
     .filter((plate) => !plate.sourcePath)
-    .map((plate) => ({ id: plate.id, abs: managedPlatePath(plate), size: plate.size }));
+    .map((plate) => ({ id: plate.id, abs: managedPlatePath(plate) }));
   const files = model.files.flatMap((file) => {
     const abs = file.role === "LICENSE" || file.storagePath === PENDING_STORAGE_PATH ? null : printFilePathOrNull(file);
-    return abs ? [{ id: file.id, abs, size: file.size }] : [];
+    return abs ? [{ id: file.id, abs }] : [];
   });
   return [...plates, ...files];
 }
 
 /** Hashes, before the turn (Lane 4), the files that could be another's copy: those whose size another of the merge's
- *  files has. Each hash is kept with the file as it was read, and counts in the turn only while the file still is that
- *  one (Fs 3). A file that can't be read has none, so it's never taken for a copy. */
+ *  files has on disk. Each hash is kept with the file as it was read, and counts in the turn only while the file still
+ *  is that one (Fs 3). A file that can't be read has none, so it's never taken for a copy. */
 async function hashFiles(models: Mergeable[]): Promise<Hashed> {
-  const files = models.flatMap(storedFilesOf);
+  const unread = (abs: string) => (error: unknown) => {
+    log.warn("couldn't read a file to compare it", { file: abs, error });
+    return "missing" as const;
+  };
+  const found = new Map<string, Stamp>();
   const sizes = new Map<number, number>();
-  for (const file of files) sizes.set(file.size, (sizes.get(file.size) ?? 0) + 1);
+  for (const { abs } of models.flatMap(storedFilesOf)) {
+    const stamp = await stayed(abs).catch(unread(abs));
+    if (stamp === "missing" || !stamp.size) continue;
+    found.set(abs, stamp);
+    sizes.set(stamp.size, (sizes.get(stamp.size) ?? 0) + 1);
+  }
   const hashed: Hashed = new Map();
-  for (const { abs, size } of files) {
-    if (!size || sizes.get(size)! < 2) continue;
+  for (const [abs, before] of found) {
+    if (sizes.get(before.size)! < 2) continue;
     try {
-      const before = await stayed(abs);
-      if (before === "missing") continue;
       const sha = await sha256OfRegularFile(abs);
       const after = await stayed(abs);
       if (after !== "missing" && sameFile(before, after)) hashed.set(abs, { sha, stamp: after });
     } catch (error) {
-      log.warn("couldn't read a file to compare it", { file: abs, error });
+      unread(abs)(error);
     }
   }
   return hashed;
@@ -446,7 +453,8 @@ async function mergeIn(lane: Lane, userId: string, ids: string[], dup?: Duplicat
         // Their pages on other sites are the merged model's, where it doesn't have them already, within the limit a
         // model's links have: past it, the merge is refused rather than any of them dropped.
         const page = (link: { provider: string; externalId: string }) => `${link.provider}\n${link.externalId}`;
-        const pages = new Set((await tx.printSiteLink.findMany({ where: { printId: primary.id } })).map(page));
+        const linked = await tx.printSiteLink.findMany({ where: { printId: primary.id } });
+        const pages = new Set(linked.map(page));
         const theirs = await tx.printSiteLink.findMany({
           where: { printId: { in: otherIds } },
           orderBy: { createdAt: "asc" },
@@ -462,12 +470,24 @@ async function mergeIn(lane: Lane, userId: string, ids: string[], dup?: Duplicat
         if (dup && keptNow.sourceProvider && keptNow.sourceExternalId) {
           pages.add(page({ provider: keptNow.sourceProvider, externalId: keptNow.sourceExternalId }));
         }
-        const joining = [...sources, ...theirs].filter((link) => {
+        // An import finds a merged model by these pages, whoever else linked to one: they come before another's link to
+        // the same page, and a link the kept model has already becomes one of them.
+        const isMerged = (link: { addedBy: string }) => link.addedBy === MERGED_SOURCE;
+        const imported = [...sources, ...theirs.filter(isMerged)];
+        const importedPages = new Set(imported.map(page));
+        const known = linked.filter((link) => !isMerged(link) && importedPages.has(page(link)));
+        if (known.length) {
+          await tx.printSiteLink.updateMany({
+            where: { id: { in: known.map((link) => link.id) } },
+            data: { addedBy: MERGED_SOURCE },
+          });
+        }
+        const joining = [...imported, ...theirs].filter((link) => {
           if (pages.has(page(link))) return false;
           pages.add(page(link));
           return true;
         });
-        if (joining.length && pages.size > SITE_LINK_LIMIT) {
+        if (joining.length && linked.length + joining.length > SITE_LINK_LIMIT) {
           throw new HttpError(
             409,
             `Together these models have more than ${SITE_LINK_LIMIT} links to other sites. Remove some first.`,
@@ -526,7 +546,9 @@ async function mergeIn(lane: Lane, userId: string, ids: string[], dup?: Duplicat
           },
         });
         // Duplicates go after the commit, each as any model does, with the files it still has.
-        if (!dup) await tx.print.deleteMany({ where: { id: { in: otherIds } } });
+        // What they counted is the kept model's now: one that can't be removed mustn't bring it again when merged again.
+        if (dup) await tx.print.updateMany({ where: { id: { in: otherIds } }, data: { printCount: 0, viewCount: 0 } });
+        else await tx.print.deleteMany({ where: { id: { in: otherIds } } });
         return gallery.at(0);
       },
       // Sequential writes, per plate and picture of every model.

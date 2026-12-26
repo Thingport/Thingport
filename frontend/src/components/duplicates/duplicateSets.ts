@@ -56,14 +56,14 @@ export type MergeOutcome = {
   newFiles: number;
   /** The others' pictures: what "Their pictures" brings at most, as one it already has stays out. */
   pictures: number;
-  /** Whether the others have supporting files, which come with the files when they differ. */
+  /** Whether the others have supporting files or a prepared print, which come with the files when they differ. */
   supporting: boolean;
   /** The others' model files that go with them. */
   removedFiles: number;
   /** Their size, in bytes. */
   freed: number;
-  /** The sites the others were imported from, each once. The kept model's own site is among them when another came
-   *  from it: that's another page there, as one page is imported once. */
+  /** The sites of the others' pages the kept model gets links to, each once: where they were imported from and what
+   *  they link to, without the pages it has already. */
   linkProviders: string[];
   /** The others that have a share link, which stops working. */
   shared: DuplicateModel[];
@@ -92,13 +92,16 @@ export function mergeOutcome(
       freed += file.size;
     }
   }
+  const page = ({ provider, id }: { provider: string; id: string }) => `${provider}\n${id}`;
+  const known = new Set(kept.pages.map(page));
+  const joining = others.flatMap((model) => model.pages).filter((link) => !known.has(page(link)));
   return {
     newFiles,
     pictures: others.reduce((sum, model) => sum + model.pictures, 0),
-    supporting: others.some((model) => model.supporting_files > 0),
+    supporting: others.some((model) => model.supporting_files > 0 || model.prepared_print),
     removedFiles,
     freed,
-    linkProviders: [...new Set(others.flatMap((model) => model.source_provider ?? []))],
+    linkProviders: [...new Set(joining.map((link) => link.provider))],
     shared: others.filter((model) => model.has_share_link),
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { UnauthorizedError } from "../../../api/client";
 import { printsApi, type PrintQuality } from "../../../api/prints";
@@ -10,13 +10,16 @@ const POLL_MS = 800;
 /** A check that finished while the page was open, for the overlay's closing beat. */
 export type QualityOutcome = "good" | "issues" | null;
 
-/** Reads the model's printability check and, the first time it's opened with checks on, runs it and follows along. */
+/** Reads the model's printability check and, the first time it's opened with checks on, runs it and follows along.
+ *  `recheck` reads it again, for a model whose files changed. */
 export function useQualityCheck(printId: string, onUnauthorized?: () => void) {
   const { t } = useTranslation("models");
   const showToast = useToast();
   // Tagged with their print, so a newly opened model never shows the last one's result for a render.
   const [quality, setQuality] = useState<{ printId: string; value: PrintQuality } | null>(null);
   const [outcome, setOutcome] = useState<{ printId: string; value: QualityOutcome } | null>(null);
+  const [turn, setTurn] = useState(0);
+  const recheck = useCallback(() => setTurn((last) => last + 1), []);
   // Kept out of the effect's deps: a new toast function or translation mustn't restart a running check.
   const notify = useRef({ showToast, t, onUnauthorized });
   useEffect(() => {
@@ -78,9 +81,12 @@ export function useQualityCheck(printId: string, onUnauthorized?: () => void) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [printId]);
+    // `turn` is only there to read it again.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+  }, [printId, turn]);
 
   return {
+    recheck,
     quality: quality?.printId === printId ? quality.value : null,
     outcome: outcome?.printId === printId ? outcome.value : null,
   };

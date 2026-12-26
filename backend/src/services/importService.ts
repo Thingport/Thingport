@@ -430,8 +430,9 @@ export async function checkImportStatus(userId: string, url: string): Promise<Im
   });
   // An import may keep a model under another id than its link names it by.
   const keptId = isProviderId(source.provider) ? PROVIDERS[source.provider].keptId : undefined;
+  let alias = source.externalId;
   if (!print && keptId) {
-    const alias = await keptId(source.externalId);
+    alias = await keptId(source.externalId);
     if (alias !== source.externalId) {
       print = await prisma.print.findFirst({
         where: { userId, sourceProvider: source.provider, sourceExternalId: alias },
@@ -441,7 +442,8 @@ export async function checkImportStatus(userId: string, url: string): Promise<Im
   }
   if (!print) {
     // A duplicate merged into another model: the page is that model's, which has nothing to fill from it.
-    const merged = (await mergedSourcePrints(userId, source.provider, [source.externalId])).get(source.externalId);
+    const pages = await mergedSourcePrints(userId, source.provider, [...new Set([source.externalId, alias])]);
+    const merged = pages.get(source.externalId) ?? pages.get(alias);
     if (!merged) return { recognized: true, ...notImported };
     return { ...notImported, recognized: true, already_imported: true, print_id: merged, state: "imported" };
   }

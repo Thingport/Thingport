@@ -12,7 +12,7 @@ import { plateContentSha256 } from "./importService";
 
 const log = createLogger("duplicate-models");
 
-/** The models offered beside one: past this the page lists the oldest. */
+/** The models offered beside one: past this, the ones sure to be the same design, then the oldest. */
 const MAX_DUPLICATES = 20;
 /** The sets one list holds: past this it says how many there are, and shows the oldest. */
 const MAX_SETS = 200;
@@ -29,6 +29,10 @@ export type DuplicateModelOut = {
   /** Its model files. `key` is the same for the same content in any model, and null for a file that wasn't read. */
   files: { name: string; key: string | null; size: number }[];
   supporting_files: number;
+  /** Whether it has a prepared print, which comes along with its files. */
+  prepared_print: boolean;
+  /** The pages it's known by on other sites: the one it was imported from, then its links. */
+  pages: { provider: string; id: string }[];
   /** Its own pictures, without the renders Thingport drew. */
   pictures: number;
   print_count: number;
@@ -51,11 +55,10 @@ export type DuplicateSetsOut = {
   unchecked: number;
 };
 
-/** A plate's file by its content, or null where it isn't known: not hashed, empty, or a tool's file the plate reads. */
+/** A plate's file by its content, or null where it isn't known: not hashed, empty, or a tool's file the plate reads.
+ *  The hash alone: the size on record is from when the file was stored, and it may have been edited since. */
 export function contentKey(plate: Pick<Plate, "contentSha256" | "size" | "sourcePath">): string | null {
-  return plate.contentSha256 && plate.size > 0 && plate.sourcePath === null
-    ? `${plate.contentSha256}:${plate.size}`
-    : null;
+  return plate.size > 0 && plate.sourcePath === null ? plate.contentSha256 : null;
 }
 
 type PlateContent = Pick<Plate, "id" | "contentSha256" | "size" | "sourcePath">;
@@ -73,10 +76,21 @@ export function matchOf(a: ReadonlySet<string>, b: ReadonlySet<string>): Duplica
   return shared === a.size || shared === b.size ? "contains" : "partial";
 }
 
+/** At most MAX_DUPLICATES of `models`, in their order: when there are more, one sharing only some files goes before one
+ *  sure to be the same design does. */
+function mostAlike<T>(models: T[], matchWith: (model: T) => DuplicateMatch | null): T[] {
+  if (models.length <= MAX_DUPLICATES) return models;
+  const partial = models.filter((model) => matchWith(model) === "partial");
+  const sure = models.filter((model) => !partial.includes(model));
+  const kept = new Set([...sure, ...partial].slice(0, MAX_DUPLICATES));
+  return models.filter((model) => kept.has(model));
+}
+
 const WITH_FILES = {
   plates: { orderBy: { position: "asc" } },
   previewImages: { orderBy: { position: "asc" } },
   shareLink: { select: { id: true } },
+  siteLinks: { select: { provider: true, externalId: true }, orderBy: { createdAt: "asc" } },
   _count: { select: { files: { where: { role: "SUPPORTING" } } } },
 } as const;
 
@@ -84,12 +98,15 @@ type Listed = Print & {
   plates: Plate[];
   previewImages: PreviewImage[];
   shareLink: { id: string } | null;
+  siteLinks: { provider: string; externalId: string }[];
   _count: { files: number };
 };
 
 function toOut(print: Listed, match: DuplicateMatch | null): DuplicateModelOut {
   const home = print.assetsPath;
   const first = print.plates[0];
+  const { sourceProvider, sourceExternalId } = print;
+  const source = sourceProvider && sourceExternalId ? [{ provider: sourceProvider, externalId: sourceExternalId }] : [];
   return {
     id: print.id,
     name: print.title || print.name,
@@ -98,6 +115,8 @@ function toOut(print: Listed, match: DuplicateMatch | null): DuplicateModelOut {
       coverThumbUrl(galleryCover(print.previewImages, home), home) ?? (first ? plateThumbUrl(first.id, home) : null),
     files: print.plates.map((plate) => ({ name: plate.filename, key: contentKey(plate), size: plate.size })),
     supporting_files: print._count.files,
+    prepared_print: print.preparedFileId !== null,
+    pages: [...source, ...print.siteLinks].map(({ provider, externalId }) => ({ provider, id: externalId })),
     pictures: print.previewImages.filter((image) => !image.generated).length,
     print_count: print.printCount,
     has_share_link: print.shareLink !== null,
@@ -165,7 +184,7 @@ export async function duplicatesOf(userId: string, printId: string): Promise<Pri
     const match = matchOf(own, contentOf(other.plates));
     return match ? [toOut(other, match)] : [];
   });
-  return { model, duplicates: duplicates.slice(0, MAX_DUPLICATES) };
+  return { model, duplicates: mostAlike(duplicates, (other) => other.match) };
 }
 
 /** Remembers that the user's model and each of `otherIds` aren't duplicates, so they aren't offered as such again. */
@@ -183,13 +202,13 @@ async function sharingIds(userId: string | null): Promise<string[]> {
   const mine = userId === null ? Prisma.empty : Prisma.sql`AND pr."userId" = ${userId}`;
   const rows = await prisma.$queryRaw<{ printId: string }[]>`
     WITH own AS (
-      SELECT p."printId", p."contentSha256" AS sha, p."size", pr."userId"
+      SELECT p."printId", p."contentSha256" AS sha, pr."userId"
         FROM "Plate" p JOIN "Print" pr ON pr."id" = p."printId"
         WHERE p."contentSha256" IS NOT NULL AND p."size" > 0 AND p."sourcePath" IS NULL AND pr."toolId" IS NULL ${mine}
     ), shared AS (
-      SELECT sha, "size", "userId" FROM own GROUP BY sha, "size", "userId" HAVING count(DISTINCT "printId") > 1
+      SELECT sha, "userId" FROM own GROUP BY sha, "userId" HAVING count(DISTINCT "printId") > 1
     )
-    SELECT DISTINCT own."printId" FROM own JOIN shared USING (sha, "size", "userId")`;
+    SELECT DISTINCT own."printId" FROM own JOIN shared USING (sha, "userId")`;
   return rows.map((row) => row.printId);
 }
 
@@ -269,7 +288,10 @@ export async function duplicateSets(userId: string | null, viewerId = userId): P
     }
     if (!others.size) continue;
     // In the order they were made, as the model page lists them.
-    const listed = [...others.values()].toSorted((a, b) => age.get(a.id)! - age.get(b.id)!).slice(0, MAX_DUPLICATES);
+    const listed = mostAlike(
+      [...others.values()].toSorted((a, b) => age.get(a.id)! - age.get(b.id)!),
+      (other) => matchOf(model.content, other.content),
+    );
     placed.add(model.id);
     for (const other of listed) placed.add(other.id);
     found.push({ first: model.id, others: listed.map((other) => other.id) });
