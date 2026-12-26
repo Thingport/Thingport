@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DuplicateModel } from "../../api/prints";
-import { bestToKeep, matchToKept, mergeOutcome, strongMatches, tellOnce } from "./duplicateSets";
+import { bestToKeep, matchToKept, mergeOutcome, setOutcome, strongMatches, tellOnce } from "./duplicateSets";
 
 const model = (id: string, keys: (string | null)[], over: Partial<DuplicateModel> = {}): DuplicateModel => ({
   id,
@@ -100,6 +100,24 @@ describe("mergeOutcome", () => {
   it("names the models whose share link stops working", () => {
     const { shared } = mergeOutcome(kept, others, { files: true, pictures: true });
     expect(shared.map((one) => one.id)).toEqual(["a"]);
+  });
+});
+
+describe("setOutcome", () => {
+  it("keeps the best of the sure matches and counts what merging them into it frees", () => {
+    const first = model("first", ["x"]);
+    const imported = model("imported", ["x"], { match: "same", source_provider: "printables" });
+    const fuller = model("fuller", ["x", "y"], { match: "contains" });
+    const { kept, freed } = setOutcome({ model: first, duplicates: [imported, fuller] });
+    expect(kept.id).toBe("imported");
+    // Both copies of x go; y comes along.
+    expect(freed).toBe(20);
+  });
+
+  it("frees nothing when the others only share some files: they wait for a tick", () => {
+    const first = model("first", ["x", "y"]);
+    const other = model("other", ["x", "z"], { match: "partial" });
+    expect(setOutcome({ model: first, duplicates: [other] })).toEqual({ kept: first, freed: 0 });
   });
 });
 

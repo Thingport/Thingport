@@ -279,6 +279,10 @@
               "title": "Bibliotekos statistika",
               "description": "Jūsų suvestinė, daugiausiai peržiūrėti, spausdinti ir naujausi modeliai."
             },
+            "find_duplicate_models": {
+              "title": "Rasti modelių dublikatus",
+              "description": "Rasti modelius, turinčius tuos pačius failus."
+            },
             "list_model_files": {
               "title": "Modelio failai",
               "description": "Matyti modelio failus, kad būtų galima gauti vieną iš jų."
@@ -330,6 +334,14 @@
             "delete_model": {
               "title": "Ištrinti modelį",
               "description": "Visam laikui ištrinti modelį su jo failais ir nuotraukomis."
+            },
+            "merge_duplicate_models": {
+              "title": "Sujungti modelių dublikatus",
+              "description": "Sujungti dublikatus su paliekamu modeliu ir juos ištrinti."
+            },
+            "dismiss_duplicate_models": {
+              "title": "Pažymėti, kad ne dublikatai",
+              "description": "Įsiminti, kad modeliai nėra dublikatai."
             },
             "create_category": {
               "title": "Sukurti kategoriją",
@@ -631,7 +643,15 @@
         "supportingFilesRemoved_other": "Administratorius ištrynė {{count}} papildomų failų ({{size}}) iš jūsų modelių",
         "storedFileDeleted": "Administratorius ištrynė {{name}} iš „{{model}}“",
         "storedEntryRemoved": "Administratorius pašalino trūkstamo failo {{name}} įrašą iš „{{model}}“",
-        "storedFileRestored": "Administratorius atkūrė {{name}} į „{{model}}“"
+        "storedFileRestored": "Administratorius atkūrė {{name}} į „{{model}}“",
+        "duplicatesFound_one": "Rasta {{count}} modelių dublikatų grupė",
+        "duplicatesFound_few": "Rastos {{count}} modelių dublikatų grupės",
+        "duplicatesFound_many": "Rasta {{count}} modelių dublikatų grupės",
+        "duplicatesFound_other": "Rasta {{count}} modelių dublikatų grupių",
+        "duplicatesMergedByAdmin_one": "Administratorius sujungė dublikatą su „{{name}}“",
+        "duplicatesMergedByAdmin_few": "Administratorius sujungė {{count}} dublikatus su „{{name}}“",
+        "duplicatesMergedByAdmin_many": "Administratorius sujungė {{count}} dublikato su „{{name}}“",
+        "duplicatesMergedByAdmin_other": "Administratorius sujungė {{count}} dublikatų su „{{name}}“"
       }
     },
     "search": {
@@ -2768,6 +2788,8 @@
         "groupSize": "{{group}} {{size}}",
         "missing": "Trūksta",
         "missingCount": "Trūksta: {{files}}",
+        "duplicates": "Dublikatai",
+        "duplicatesCount": "Dublikatai: {{sets}}",
         "missingFromStorage": "Trūksta saugykloje",
         "origin": {
           "import": "iš {{site}}",
@@ -8718,7 +8740,8 @@
     },
     "manager": {
       "title": "Kategorijų ir aplankų tvarkymas",
-      "repair": "Taisymas"
+      "repair": "Taisymas",
+      "duplicates": "Dublikatai"
     },
     "categoryPicker": {
       "filter": "Filtruoti kategorijas",
@@ -9275,7 +9298,36 @@
       "notDuplicates": "Ne dublikatai",
       "notDuplicatesHelp": "Jie nebebus siūlomi kaip šio modelio dublikatai.",
       "dismissed": "Jie nebebus siūlomi kaip šio modelio dublikatai.",
-      "dismissFailed": "Nepavyko išsaugoti. Bandykite dar kartą."
+      "dismissFailed": "Nepavyko išsaugoti. Bandykite dar kartą.",
+      "list": {
+        "summary_one": "{{count}} dublikatų grupė",
+        "summary_few": "{{count}} dublikatų grupės",
+        "summary_many": "{{count}} dublikatų grupės",
+        "summary_other": "{{count}} dublikatų grupių",
+        "help": "Jūsų modeliai, turintys tuos pačius modelio failus: atpažįstami pagal failų turinį, ne pagal pavadinimus. Peržiūrėkite grupę, pasirinkite, kurį palikti, ir sujunkite kitus su juo.",
+        "adminHelp": "Vieno žmogaus modeliai, turintys tuos pačius modelio failus. Čia sujungiama taip, kaip sujungtų pats savininkas, ir jam apie tai pranešama.",
+        "freesAll": "Sujungus atsilaisvintų apie {{size}}",
+        "frees": "atlaisvina {{size}}",
+        "check": "Tikrinti dar kartą",
+        "checkHelp": "Perskaito modelių failus, išsaugotus prieš Thingport pradedant atpažinti dublikatus, ir randa dublikatus tarp jų. Failai tik skaitomi; didelėje bibliotekoje tai užtrunka.",
+        "checking": "Tikrinami failai: {{done}} iš {{total}}",
+        "checkingAny": "Tikrinami failai…",
+        "unchecked_one": "{{count}} senesnis failas dar nepatikrintas",
+        "unchecked_few": "{{count}} senesni failai dar nepatikrinti",
+        "unchecked_many": "{{count}} senesnio failo dar nepatikrinta",
+        "unchecked_other": "{{count}} senesnių failų dar nepatikrinta",
+        "unreadable_one": "Nepavyko perskaityti {{count}} failo",
+        "unreadable_few": "Nepavyko perskaityti {{count}} failų",
+        "unreadable_many": "Nepavyko perskaityti {{count}} failo",
+        "unreadable_other": "Nepavyko perskaityti {{count}} failų",
+        "checkFailed": "Tikrinimas nutrūko per anksti. Bandykite dar kartą.",
+        "loadFailed": "Nepavyko ieškoti dublikatų.",
+        "empty": "Dublikatų nerasta",
+        "emptyDetail": "Čia rodomi modeliai, turintys tuos pačius failus.",
+        "more": "Rodomos pirmosios {{shown}} iš {{count}} grupių.",
+        "notDuplicatesHelp": "Nė vienas iš jų nėra tas pats dizainas: jie nebebus siūlomi kaip vienas kito dublikatai.",
+        "dismissed": "Jie nebebus siūlomi kaip dublikatai."
+      }
     },
     "shareLinks": {
       "action": "Dalijimosi nuoroda…",

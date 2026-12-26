@@ -249,7 +249,10 @@ below, in the same pull request, with the test that pins it.
   still removed quietly, as pictures aren't under these rules yet. Pinned by `tests/modelFiles/removeModel.test.ts`.
 - **Duplicates are told by content, and a merge removes a copy only on a fresh read.** A plate's hash is recorded as
   it's stored, whatever Identical files is set to, and a model's plates without one are hashed when it's asked about
-  (`services/duplicateModels.ts`); what that finds is only offered. Merging duplicates (`mergeModels` with
+  (`services/duplicateModels.ts`); what that finds is only offered. The list of every set reads nothing: plates stored
+  before a hash was kept are read by a check someone starts, never by itself (`services/duplicateCheck.ts`), which only
+  reads each file and records its hash in a turn of its model (Lane 4), and waits for a storage move. An admin merges
+  one person's duplicates through the same `mergeModels`, as that person, who is told. Merging duplicates (`mergeModels` with
   `duplicates`) hashes the files that could be copies before the turn, and in the turn takes one for a copy only while
   it and the kept model's file are still the files read, and hashed the same (Fs 3). Any other file of the others comes
   along, or goes with its model when its owner asked for none; the licence text never comes. The rows that come move

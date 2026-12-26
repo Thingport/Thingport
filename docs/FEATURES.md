@@ -39,6 +39,7 @@ Everything Thingport does, each with its page in the docs. The [README](../READM
 - **[Plain files on your disk](features/storage.md)**
 - **[See what takes the disk, browse and search it, and free up space](features/storage.md#disk-space)**
 - **[Repair models whose files are gone](features/storage.md#when-the-files-are-gone)**
+- **[Duplicate models: found by their files, merged into the one you keep](features/duplicates.md)**
 - **[Multi-user](features/multi-user.md)**
 - **[Social: collections shared with the people you pick or with everyone, public models, Explore, profiles and chats](features/social.md)**
 - **[Search Explore for the models and collections people share, here and on connected instances](features/social.md#explore)**

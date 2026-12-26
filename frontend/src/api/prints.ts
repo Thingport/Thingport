@@ -293,6 +293,32 @@ export type DuplicateModel = {
 
 export type PrintDuplicates = { model: DuplicateModel; duplicates: DuplicateModel[] };
 
+/** One set of duplicates: its oldest model and the models that share a file with it. `owner` only in an admin's
+ *  list of everyone's. */
+export type DuplicateSet = PrintDuplicates & { owner?: { id: string; name: string } };
+
+/** The check that reads the model files stored before duplicates were told. */
+export type DuplicateCheck = {
+  running: boolean;
+  started_at: string;
+  finished_at: string | null;
+  total: number;
+  done: number;
+  hashed: number;
+  /** Files it couldn't read. */
+  skipped: number;
+  failed: boolean;
+};
+
+export type DuplicateSets = {
+  sets: DuplicateSet[];
+  /** How many sets there are; more than `sets` holds past its limit. */
+  total: number;
+  /** Model files not read yet, so nothing says whether another model has them. */
+  unchecked: number;
+  check: DuplicateCheck | null;
+};
+
 /** The model asked about isn't there, or isn't the user's. */
 export class PrintGoneError extends Error {
   constructor(message = "Print not found") {
@@ -1504,6 +1530,22 @@ export const printsApi = {
     if (res.status === 401) throw new UnauthorizedError();
     if (res.status === 404) throw new PrintGoneError();
     if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to look for duplicates"));
+    return res.json();
+  },
+
+  /** Every set of the user's models that hold the same model files, the oldest first. */
+  listDuplicateSets: async (): Promise<DuplicateSets> => {
+    const res = await fetch(`${apiBase()}/prints/duplicates`, { headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to look for duplicates"));
+    return res.json();
+  },
+
+  /** Starts reading the user's model files that weren't read yet, in the background. */
+  checkDuplicates: async (): Promise<{ check: DuplicateCheck | null }> => {
+    const res = await fetch(`${apiBase()}/prints/duplicates/check`, { method: "POST", headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to start the check"));
     return res.json();
   },
 

@@ -281,6 +281,10 @@
               "title": "Statistiques de la bibliothèque",
               "description": "Vos totaux et vos modèles les plus vus, les plus imprimés et les plus récents."
             },
+            "find_duplicate_models": {
+              "title": "Trouver les modèles en double",
+              "description": "Trouve les modèles qui contiennent les mêmes fichiers."
+            },
             "list_model_files": {
               "title": "Lister les fichiers d'un modèle",
               "description": "Voir les fichiers d'un modèle, pour pouvoir en récupérer un."
@@ -332,6 +336,14 @@
             "delete_model": {
               "title": "Supprimer un modèle",
               "description": "Supprime définitivement un modèle avec ses fichiers et images."
+            },
+            "merge_duplicate_models": {
+              "title": "Fusionner les modèles en double",
+              "description": "Fusionne les doublons dans le modèle gardé et les supprime."
+            },
+            "dismiss_duplicate_models": {
+              "title": "Marquer comme non-doublons",
+              "description": "Retient que des modèles ne sont pas des doublons."
             },
             "create_category": {
               "title": "Créer une catégorie",
@@ -619,7 +631,13 @@
         "supportingFilesRemoved_many": "Un administrateur a supprimé {{count}} fichiers annexes ({{size}}) de vos modèles",
         "storedFileDeleted": "Un administrateur a supprimé {{name}} de « {{model}} »",
         "storedEntryRemoved": "Un administrateur a retiré l’entrée du fichier manquant {{name}} de « {{model}} »",
-        "storedFileRestored": "Un administrateur a restauré {{name}} dans « {{model}} »"
+        "storedFileRestored": "Un administrateur a restauré {{name}} dans « {{model}} »",
+        "duplicatesFound_one": "{{count}} groupe de modèles en double trouvé",
+        "duplicatesFound_many": "{{count}} groupes de modèles en double trouvés",
+        "duplicatesFound_other": "{{count}} groupes de modèles en double trouvés",
+        "duplicatesMergedByAdmin_one": "Un administrateur a fusionné un doublon dans « {{name}} »",
+        "duplicatesMergedByAdmin_many": "Un administrateur a fusionné {{count}} doublons dans « {{name}} »",
+        "duplicatesMergedByAdmin_other": "Un administrateur a fusionné {{count}} doublons dans « {{name}} »"
       },
       "minutesAgo_many": "il y a {{count}} minutes",
       "hoursAgo_many": "il y a {{count}} heures",
@@ -2735,6 +2753,8 @@
         "groupSize": "{{group}} {{size}}",
         "missing": "Manquants",
         "missingCount": "Manquants : {{files}}",
+        "duplicates": "Doublons",
+        "duplicatesCount": "Doublons : {{sets}}",
         "missingFromStorage": "Manquant dans le stockage",
         "origin": {
           "import": "de {{site}}",
@@ -8558,7 +8578,8 @@
     },
     "manager": {
       "title": "Gérer les catégories et les dossiers",
-      "repair": "Réparer"
+      "repair": "Réparer",
+      "duplicates": "Doublons"
     },
     "categoryPicker": {
       "filter": "Filtrer les catégories",
@@ -9091,7 +9112,33 @@
       "notDuplicates": "Pas des doublons",
       "notDuplicatesHelp": "Ils ne seront plus proposés comme doublons de ce modèle.",
       "dismissed": "Ils ne seront plus proposés comme doublons de ce modèle.",
-      "dismissFailed": "Impossible d’enregistrer. Veuillez réessayer."
+      "dismissFailed": "Impossible d’enregistrer. Veuillez réessayer.",
+      "list": {
+        "summary_one": "{{count}} groupe de doublons",
+        "summary_many": "{{count}} groupes de doublons",
+        "summary_other": "{{count}} groupes de doublons",
+        "help": "Vos modèles qui contiennent les mêmes fichiers de modèle, reconnus au contenu des fichiers et non à leur nom. Examinez un groupe pour choisir celui à garder et y fusionner les autres.",
+        "adminHelp": "Les modèles d’une même personne qui contiennent les mêmes fichiers de modèle. Ici, la fusion se fait comme le ferait leur propriétaire, qui en est notifié.",
+        "freesAll": "Les fusionner libère environ {{size}}",
+        "frees": "libère {{size}}",
+        "check": "Vérifier à nouveau",
+        "checkHelp": "Lit les fichiers de modèle enregistrés avant que Thingport ne reconnaisse les doublons, pour trouver ceux qui s’y cachent. Les fichiers sont seulement lus ; une grande bibliothèque prend un moment.",
+        "checking": "Vérification des fichiers : {{done}} sur {{total}}",
+        "checkingAny": "Vérification des fichiers…",
+        "unchecked_one": "{{count}} ancien fichier pas encore vérifié",
+        "unchecked_many": "{{count}} anciens fichiers pas encore vérifiés",
+        "unchecked_other": "{{count}} anciens fichiers pas encore vérifiés",
+        "unreadable_one": "{{count}} fichier n’a pas pu être lu",
+        "unreadable_many": "{{count}} fichiers n’ont pas pu être lus",
+        "unreadable_other": "{{count}} fichiers n’ont pas pu être lus",
+        "checkFailed": "La vérification s’est arrêtée trop tôt. Réessayez.",
+        "loadFailed": "Impossible de rechercher les doublons.",
+        "empty": "Aucun doublon trouvé",
+        "emptyDetail": "Les modèles qui contiennent les mêmes fichiers apparaissent ici.",
+        "more": "Affichage des {{shown}} premiers groupes sur {{count}}.",
+        "notDuplicatesHelp": "Aucun n’est le même design : ils ne seront plus proposés comme doublons les uns des autres.",
+        "dismissed": "Ils ne seront plus proposés comme doublons."
+      }
     },
     "shareLinks": {
       "action": "Lien de partage…",

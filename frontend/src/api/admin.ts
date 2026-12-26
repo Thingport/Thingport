@@ -2,6 +2,7 @@ import { authHeaders } from "../utils/auth";
 import { apiBase, assertOk, readCodedError, readErrorMessage, UnauthorizedError } from "./client";
 import { saveResponseToDisk } from "../utils/downloadResponse";
 import type { ImportJob } from "./imports";
+import type { DuplicateCheck, DuplicateSets } from "./prints";
 import type { ProviderId } from "../providers/index.generated";
 
 export type AdminUser = {
@@ -351,6 +352,38 @@ export type AdminImportJob = ImportJob & {
 };
 
 export const adminApi = {
+  /** Everyone's sets of duplicate models, each with its owner. */
+  duplicateSets: async (): Promise<DuplicateSets> => {
+    const res = await fetch(`${apiBase()}/admin/duplicates`, { headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to look for duplicates"));
+    return res.json();
+  },
+
+  /** Starts reading everyone's model files that weren't read yet, in the background. */
+  checkDuplicates: async (): Promise<{ check: DuplicateCheck | null }> => {
+    const res = await fetch(`${apiBase()}/admin/duplicates/check`, { method: "POST", headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to start the check"));
+    return res.json();
+  },
+
+  /** Merges one person's duplicates into `primaryId` as they would; they're told. */
+  mergeDuplicates: async (
+    primaryId: string,
+    ids: string[],
+    duplicates: { files: boolean; pictures: boolean },
+  ): Promise<{ print: null; merged_ids: string[] }> => {
+    const res = await fetch(`${apiBase()}/admin/duplicates/merge`, {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ primary_id: primaryId, ids, duplicates }),
+    });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Merge failed"));
+    return res.json();
+  },
+
   browseStorage: async (folder: string): Promise<StorageListing> => {
     const res = await fetch(`${apiBase()}/admin/storage/browse?${new URLSearchParams({ path: folder })}`, {
       headers: authHeaders(),

@@ -1,4 +1,4 @@
-import type { Plate, PreviewImage, Print } from "@prisma/client";
+import { Prisma, type Plate, type PreviewImage, type Print } from "@prisma/client";
 import { prisma } from "../db";
 import { coverThumbUrl, galleryCover, plateThumbUrl } from "../dto";
 import { createLogger } from "../logger";
@@ -14,6 +14,8 @@ const log = createLogger("duplicate-models");
 
 /** The models offered beside one: past this the page lists the oldest. */
 const MAX_DUPLICATES = 20;
+/** The sets one list holds: past this it says how many there are, and shows the oldest. */
+const MAX_SETS = 200;
 
 /** "same": each has every file of the other. "contains": one has every file of the other, and more. "partial": they
  *  share some, and each has files the other lacks. */
@@ -38,6 +40,17 @@ export type DuplicateModelOut = {
 
 export type PrintDuplicatesOut = { model: DuplicateModelOut; duplicates: DuplicateModelOut[] };
 
+/** One set: its oldest model and the models that share a file with it. `owner` only in the list of everyone's. */
+export type DuplicateSetOut = PrintDuplicatesOut & { owner?: { id: string; name: string } };
+
+export type DuplicateSetsOut = {
+  sets: DuplicateSetOut[];
+  /** How many sets there are; more than `sets` holds past its limit. */
+  total: number;
+  /** Model files with no hash on record, so nothing says yet whether another model has them. */
+  unchecked: number;
+};
+
 /** A plate's file by its content, or null where it isn't known: not hashed, empty, or a tool's file the plate reads. */
 export function contentKey(plate: Pick<Plate, "contentSha256" | "size" | "sourcePath">): string | null {
   return plate.contentSha256 && plate.size > 0 && plate.sourcePath === null
@@ -45,8 +58,10 @@ export function contentKey(plate: Pick<Plate, "contentSha256" | "size" | "source
     : null;
 }
 
+type PlateContent = Pick<Plate, "id" | "contentSha256" | "size" | "sourcePath">;
+
 /** A model's files as a set: a file whose content isn't known is one no other model has. */
-function contentOf(plates: Plate[]): Set<string> {
+function contentOf(plates: PlateContent[]): Set<string> {
   return new Set(plates.map((plate) => contentKey(plate) ?? `row:${plate.id}`));
 }
 
@@ -159,4 +174,133 @@ export async function dismissDuplicates(userId: string, printId: string, otherId
   const owned = await prisma.print.count({ where: { id: { in: [printId, ...ids] }, userId } });
   if (owned !== ids.length + 1) throw new HttpError(404, "Print not found");
   await prisma.duplicateDismissal.createMany({ data: ids.map((id) => pairOf(printId, id)), skipDuplicates: true });
+}
+
+// --- Every set of one person, or of everyone ---
+
+/** The models that hold a file another model of the same person holds too, by what's on record: nothing is read. */
+async function sharingIds(userId: string | null): Promise<string[]> {
+  const mine = userId === null ? Prisma.empty : Prisma.sql`AND pr."userId" = ${userId}`;
+  const rows = await prisma.$queryRaw<{ printId: string }[]>`
+    WITH own AS (
+      SELECT p."printId", p."contentSha256" AS sha, p."size", pr."userId"
+        FROM "Plate" p JOIN "Print" pr ON pr."id" = p."printId"
+        WHERE p."contentSha256" IS NOT NULL AND p."size" > 0 AND p."sourcePath" IS NULL AND pr."toolId" IS NULL ${mine}
+    ), shared AS (
+      SELECT sha, "size", "userId" FROM own GROUP BY sha, "size", "userId" HAVING count(DISTINCT "printId") > 1
+    )
+    SELECT DISTINCT own."printId" FROM own JOIN shared USING (sha, "size", "userId")`;
+  return rows.map((row) => row.printId);
+}
+
+/** The ids in lists a query takes: a library can have more models in sets than one query has room for. */
+function chunksOf<T>(items: T[], size = 5000): T[][] {
+  const chunks: T[][] = [];
+  for (let at = 0; at < items.length; at += size) chunks.push(items.slice(at, at + size));
+  return chunks;
+}
+
+/** A model by what the sets are told from. */
+type Light = { id: string; userId: string; at: number; content: Set<string> };
+
+/**
+ * The sets of duplicate models of one person, or of everyone with no `userId`: the oldest model first, with every
+ * model not yet in a set that shares a file with it, so a model is in one set and a set is what merging into its
+ * oldest takes. A model that only shares with one already in an older set waits for that set to be merged. Pairs
+ * their owner said aren't duplicates are left apart. Nothing is read from disk: files without a hash count in
+ * `unchecked` until a check reads them (duplicateCheck.ts). In the list of everyone's, a model that isn't `viewerId`'s
+ * comes without its picture, which only its owner is served.
+ */
+export async function duplicateSets(userId: string | null, viewerId = userId): Promise<DuplicateSetsOut> {
+  const mine = userId === null ? {} : { userId };
+  const unchecked = await prisma.plate.count({
+    where: { contentSha256: null, sourcePath: null, print: { toolId: null, ...mine } },
+  });
+  const ids = await sharingIds(userId);
+  if (!ids.length) return { sets: [], total: 0, unchecked };
+
+  const light: Light[] = [];
+  const dismissed = new Set<string>();
+  for (const chunk of chunksOf(ids)) {
+    const [models, pairs] = await Promise.all([
+      prisma.print.findMany({
+        where: { id: { in: chunk }, toolId: null, ...mine },
+        select: {
+          id: true,
+          userId: true,
+          createdAt: true,
+          plates: { select: { id: true, contentSha256: true, size: true, sourcePath: true } },
+        },
+      }),
+      prisma.duplicateDismissal.findMany({ where: { printAId: { in: chunk } } }),
+    ]);
+    for (const pair of pairs) dismissed.add(`${pair.printAId}:${pair.printBId}`);
+    for (const model of models) {
+      light.push({
+        id: model.id,
+        userId: model.userId,
+        at: model.createdAt.getTime(),
+        content: contentOf(model.plates),
+      });
+    }
+  }
+  const byAge = light.toSorted((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+  const apart = (a: string, b: string) => dismissed.has(a < b ? `${a}:${b}` : `${b}:${a}`);
+
+  // Who holds each file, per person: the same file in two people's libraries is nobody's duplicate.
+  const holders = new Map<string, Light[]>();
+  for (const model of byAge) {
+    for (const key of model.content) {
+      const list = holders.get(`${model.userId}:${key}`);
+      if (list) list.push(model);
+      else holders.set(`${model.userId}:${key}`, [model]);
+    }
+  }
+  const age = new Map(byAge.map((model, index) => [model.id, index]));
+  const placed = new Set<string>();
+  const found: { first: string; others: string[] }[] = [];
+  for (const model of byAge) {
+    if (placed.has(model.id)) continue;
+    const others = new Map<string, Light>();
+    for (const key of model.content) {
+      for (const other of holders.get(`${model.userId}:${key}`) ?? []) {
+        if (other.id !== model.id && !placed.has(other.id) && !apart(model.id, other.id)) others.set(other.id, other);
+      }
+    }
+    if (!others.size) continue;
+    // In the order they were made, as the model page lists them.
+    const listed = [...others.values()].toSorted((a, b) => age.get(a.id)! - age.get(b.id)!).slice(0, MAX_DUPLICATES);
+    placed.add(model.id);
+    for (const other of listed) placed.add(other.id);
+    found.push({ first: model.id, others: listed.map((other) => other.id) });
+  }
+
+  const shown = found.slice(0, MAX_SETS);
+  const full = new Map<string, Listed & { user?: { id: string; displayName: string } }>();
+  for (const chunk of chunksOf(shown.flatMap((set) => [set.first, ...set.others]))) {
+    const models = await prisma.print.findMany({
+      where: { id: { in: chunk }, toolId: null, ...mine },
+      include: userId === null ? { ...WITH_FILES, user: { select: { id: true, displayName: true } } } : WITH_FILES,
+    });
+    for (const model of models) full.set(model.id, model);
+  }
+  const out = (model: Listed, match: DuplicateMatch | null): DuplicateModelOut => {
+    const listed = toOut(model, match);
+    return model.userId === viewerId ? listed : { ...listed, thumb_url: null };
+  };
+  const sets = shown.flatMap((set): DuplicateSetOut[] => {
+    const first = full.get(set.first);
+    if (!first) return [];
+    const own = contentOf(first.plates);
+    const duplicates = set.others.flatMap((id) => {
+      const other = full.get(id);
+      const match = other && matchOf(own, contentOf(other.plates));
+      return other && match ? [out(other, match)] : [];
+    });
+    if (!duplicates.length) return [];
+    const owner = first.user && { id: first.user.id, name: first.user.displayName };
+    return [{ model: out(first, null), duplicates, ...(owner ? { owner } : {}) }];
+  });
+  // A set whose models went meanwhile isn't one any more.
+  return { sets, total: found.length - (shown.length - sets.length), unchecked };
 }

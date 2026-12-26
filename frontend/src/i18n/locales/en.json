@@ -266,6 +266,10 @@
               "title": "Library stats",
               "description": "Your totals, most viewed, most printed and newest models."
             },
+            "find_duplicate_models": {
+              "title": "Find duplicate models",
+              "description": "Find models that hold the same files."
+            },
             "list_model_files": {
               "title": "List a model's files",
               "description": "See a model's files, so one can be fetched."
@@ -317,6 +321,14 @@
             "delete_model": {
               "title": "Delete a model",
               "description": "Delete a model with its files and pictures, for good."
+            },
+            "merge_duplicate_models": {
+              "title": "Merge duplicate models",
+              "description": "Merge duplicates into the model you keep, and delete them."
+            },
+            "dismiss_duplicate_models": {
+              "title": "Mark as not duplicates",
+              "description": "Remember that models aren't duplicates."
             },
             "create_category": {
               "title": "Create a category",
@@ -598,7 +610,11 @@
         "supportingFilesRemoved_other": "An admin deleted {{count}} supporting files ({{size}}) from your models",
         "storedFileDeleted": "An admin deleted {{name}} from \"{{model}}\"",
         "storedEntryRemoved": "An admin removed the entry of the missing file {{name}} from \"{{model}}\"",
-        "storedFileRestored": "An admin restored {{name}} to \"{{model}}\""
+        "storedFileRestored": "An admin restored {{name}} to \"{{model}}\"",
+        "duplicatesFound_one": "{{count}} set of duplicate models found",
+        "duplicatesFound_other": "{{count}} sets of duplicate models found",
+        "duplicatesMergedByAdmin_one": "An administrator merged a duplicate into “{{name}}”",
+        "duplicatesMergedByAdmin_other": "An administrator merged {{count}} duplicates into “{{name}}”"
       }
     },
     "search": {
@@ -2627,6 +2643,8 @@
         "groupSize": "{{group}} {{size}}",
         "missing": "Missing",
         "missingCount": "Missing: {{files}}",
+        "duplicates": "Duplicates",
+        "duplicatesCount": "Duplicates: {{sets}}",
         "missingFromStorage": "Missing from storage",
         "origin": {
           "import": "from {{site}}",
@@ -8216,7 +8234,8 @@
     },
     "manager": {
       "title": "Manage categories & folders",
-      "repair": "Repair"
+      "repair": "Repair",
+      "duplicates": "Duplicates"
     },
     "categoryPicker": {
       "filter": "Filter categories",
@@ -8698,7 +8717,30 @@
       "notDuplicates": "Not duplicates",
       "notDuplicatesHelp": "They aren't offered as duplicates of this model again.",
       "dismissed": "They won't be offered as duplicates of this model again.",
-      "dismissFailed": "Couldn't save that. Please try again."
+      "dismissFailed": "Couldn't save that. Please try again.",
+      "list": {
+        "summary_one": "{{count}} set of duplicates",
+        "summary_other": "{{count}} sets of duplicates",
+        "help": "Models of yours that hold the same model files, told by the files' content, not their names. Review a set to pick the one to keep and merge the rest into it.",
+        "adminHelp": "Each person's models that hold the same model files. A merge here is done as their owner would do it, and the owner is notified.",
+        "freesAll": "Merging them frees about {{size}}",
+        "frees": "frees {{size}}",
+        "check": "Check again",
+        "checkHelp": "Reads the model files stored before Thingport told duplicates, to find the ones among them. It only reads files; a large library takes a while.",
+        "checking": "Checking files: {{done}} of {{total}}",
+        "checkingAny": "Checking files…",
+        "unchecked_one": "{{count}} older file not checked yet",
+        "unchecked_other": "{{count}} older files not checked yet",
+        "unreadable_one": "{{count}} file couldn't be read",
+        "unreadable_other": "{{count}} files couldn't be read",
+        "checkFailed": "The check stopped early. Try again.",
+        "loadFailed": "Couldn't look for duplicates.",
+        "empty": "No duplicates found",
+        "emptyDetail": "Models that hold the same files show up here.",
+        "more": "Showing the first {{shown}} of {{count}} sets.",
+        "notDuplicatesHelp": "None of these is the same design: they aren't offered as duplicates of each other again.",
+        "dismissed": "They won't be offered as duplicates again."
+      }
     },
     "shareLinks": {
       "action": "Share link…",
