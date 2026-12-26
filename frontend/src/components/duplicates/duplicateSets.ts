@@ -103,6 +103,18 @@ export function mergeOutcome(
   };
 }
 
+/** A set as its dialog opens on it: the model kept unless another is picked, and what merging the ones sure to be the
+ *  same design into it frees. One sharing only some files isn't counted: it waits for a tick. */
+export function setOutcome(set: { model: DuplicateModel; duplicates: DuplicateModel[] }): {
+  kept: DuplicateModel;
+  freed: number;
+} {
+  const sure = [set.model, ...strongMatches(set.duplicates)];
+  const kept = bestToKeep(sure) ?? set.model;
+  const others = sure.filter((model) => model !== kept);
+  return { kept, freed: mergeOutcome(kept, others, { files: true, pictures: false }).freed };
+}
+
 const TOLD_KEY = "thingport.duplicatesTold";
 /** Enough to cover the models someone opens between two cleanings of their browser. */
 const TOLD_MAX = 300;

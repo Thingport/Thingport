@@ -50,7 +50,17 @@ type Props = {
   /** A merge into `keptId` failed with `message`, perhaps part way: what's listed may no longer be so. */
   onStale: (keptId: string, message: string) => void;
   onUnauthorized?: () => void;
+  /** How the merge is sent, when not as the models' owner: an admin merging someone else's. */
+  mergeBy?: MergeBy;
+  /** Whether "Not duplicates" is offered: it's the owner's to say. */
+  canDismiss?: boolean;
 };
+
+export type MergeBy = (
+  keptId: string,
+  ids: string[],
+  taking: { files: boolean; pictures: boolean },
+) => Promise<{ print: Print | null; merged_ids: string[] }>;
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(3px); }
@@ -68,6 +78,8 @@ export default function MergeDuplicatesDialog({
   onDismissed,
   onStale,
   onUnauthorized,
+  mergeBy = printsApi.merge,
+  canDismiss = true,
 }: Props) {
   const { t, i18n } = useTranslation(["models", "common"]);
   const showToast = useToast();
@@ -108,7 +120,7 @@ export default function MergeDuplicatesDialog({
     setBusy("merge");
     setError(null);
     try {
-      const result = await printsApi.merge(
+      const result = await mergeBy(
         kept.id,
         others.map((model) => model.id),
         { files, pictures },
@@ -402,18 +414,20 @@ export default function MergeDuplicatesDialog({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Tooltip title={t("models:duplicates.notDuplicatesHelp")}>
-          <span>
-            <Button
-              color="inherit"
-              onClick={() => void dismiss()}
-              disabled={Boolean(busy) || found.duplicates.length === 0}
-              startIcon={busy === "dismiss" ? <CircularProgress size={14} color="inherit" /> : undefined}
-            >
-              {t("models:duplicates.notDuplicates")}
-            </Button>
-          </span>
-        </Tooltip>
+        {canDismiss && (
+          <Tooltip title={t("models:duplicates.notDuplicatesHelp")}>
+            <span>
+              <Button
+                color="inherit"
+                onClick={() => void dismiss()}
+                disabled={Boolean(busy) || found.duplicates.length === 0}
+                startIcon={busy === "dismiss" ? <CircularProgress size={14} color="inherit" /> : undefined}
+              >
+                {t("models:duplicates.notDuplicates")}
+              </Button>
+            </span>
+          </Tooltip>
+        )}
         <Box sx={{ flex: 1 }} />
         <Button onClick={onClose} disabled={Boolean(busy)}>
           {t("common:cancel")}

@@ -292,3 +292,144 @@ describe("merging duplicates", () => {
     expect(await prisma.print.count({ where: { id: { in: [mine.print.id, tool.print.id, site.print.id] } } })).toBe(3);
   });
 });
+
+type SetsBody = {
+  sets: { model: { id: string }; duplicates: { id: string }[]; owner?: { id: string; name: string } }[];
+  total: number;
+  unchecked: number;
+  check: { running: boolean; hashed: number; skipped: number } | null;
+};
+const sets = (owner: KitUser) => request(app).get("/api/prints/duplicates").set(owner.auth);
+const setIds = (body: SetsBody) => body.sets.map((set) => [set.model.id, ...set.duplicates.map((model) => model.id)]);
+
+/** Waits for the check `read` answers with to end. */
+async function checked(read: () => PromiseLike<{ body: SetsBody }>): Promise<SetsBody> {
+  for (let tries = 0; tries < 200; tries++) {
+    const { body } = await read();
+    if (body.check && !body.check.running) return body;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  throw new Error("the check didn't end");
+}
+
+describe("listing every set", () => {
+  it("lists a person's sets, each the oldest model with the models that share a file with it", async () => {
+    const owner = await kit.user();
+    const other = await kit.user();
+    const [x, y, z] = [kit.distinctBytes(), kit.distinctBytes(), kit.distinctBytes()];
+    const first = await kit.model(owner, { plates: [{ name: "x.stl", bytes: x }] });
+    // Holds the first one's file and the third one's: it's the first one's duplicate, so the third waits for that
+    // set to be merged, and no model is in two sets.
+    const second = await kit.model(owner, {
+      plates: [
+        { name: "x.stl", bytes: x },
+        { name: "y.stl", bytes: y },
+      ],
+    });
+    const third = await kit.model(owner, { plates: [{ name: "y.stl", bytes: y }] });
+    const fourth = await kit.model(owner, { plates: [{ name: "z.stl", bytes: z }] });
+    const fifth = await kit.model(owner, { plates: [{ name: "z again.stl", bytes: z }] });
+    await kit.model(owner);
+    await kit.model(other, { plates: [{ name: "x.stl", bytes: x }] });
+
+    const found = await sets(owner);
+    expect(found.status).toBe(200);
+    expect(setIds(found.body)).toEqual([
+      [first.print.id, second.print.id],
+      [fourth.print.id, fifth.print.id],
+    ]);
+    expect(found.body.total).toBe(2);
+    expect(found.body.unchecked).toBe(0);
+    expect(found.body.sets[0].duplicates[0].match).toBe("contains");
+    expect(found.body.sets[0].owner).toBeUndefined();
+    expect(third.print.id).not.toBe(second.print.id);
+
+    // Not duplicates: the pair is left apart, and the second one's other match is a set now.
+    expect((await dismiss(owner, first.print.id, [second.print.id])).status).toBe(204);
+    expect(setIds((await sets(owner)).body)).toEqual([
+      [second.print.id, third.print.id],
+      [fourth.print.id, fifth.print.id],
+    ]);
+    // Another person's model with the same file is nobody's duplicate.
+    expect(setIds((await sets(other)).body)).toEqual([]);
+  });
+
+  it("reads the files stored before hashes were kept when asked to check, and tells their owner what it found", async () => {
+    const owner = await kit.user();
+    const bytes = kit.distinctBytes();
+    const one = await kit.model(owner, { plates: [{ name: "a.stl", bytes }] });
+    const two = await kit.model(owner, { plates: [{ name: "b.stl", bytes }] });
+    const gone = await kit.model(owner);
+    await prisma.plate.updateMany({ where: { print: { userId: owner.id } }, data: { contentSha256: null } });
+    fs.rmSync(at(gone.plates[0].storagePath));
+
+    // Listing reads nothing: what isn't hashed is only counted.
+    const before = await sets(owner);
+    expect(setIds(before.body)).toEqual([]);
+    expect(before.body.unchecked).toBe(3);
+
+    const started = await request(app).post("/api/prints/duplicates/check").set(owner.auth);
+    expect(started.status).toBe(200);
+    const after = await checked(() => sets(owner));
+    await prisma.print.delete({ where: { id: gone.print.id } });
+    expect(setIds(after)).toEqual([[one.print.id, two.print.id]]);
+    expect(after.check).toMatchObject({ hashed: 2, skipped: 1 });
+    // The file that's gone stays unread.
+    expect(after.unchecked).toBe(1);
+    expect((await platesOf(two.print.id))[0].contentSha256).toBe(sha256(bytes));
+
+    const told = await prisma.notification.findMany({ where: { userId: owner.id } });
+    expect(told.map((each) => each.internalPath)).toEqual(["/models?manage=duplicates"]);
+    expect(told[0].message).toEqual({ key: "duplicatesFound", values: { count: 1 } });
+  });
+});
+
+describe("an admin's view of everyone's duplicates", () => {
+  const everyone = (admin: KitUser) => request(app).get("/api/admin/duplicates").set(admin.auth);
+  const mergeFor = (admin: KitUser, primaryId: string, ids: string[]) =>
+    request(app)
+      .post("/api/admin/duplicates/merge")
+      .set(admin.auth)
+      .send({ primary_id: primaryId, ids, duplicates: { files: true, pictures: false } });
+
+  it("lists each set with its owner, checks everyone's files and merges a set as its owner, who is told", async () => {
+    const admin = await kit.user();
+    await prisma.user.update({ where: { id: admin.id }, data: { role: "ADMIN" } });
+    const owner = await kit.user();
+    const stranger = await kit.user();
+    const bytes = kit.distinctBytes();
+    const one = await kit.model(owner, { plates: [{ name: "a.stl", bytes }] });
+    const two = await kit.model(owner, { plates: [{ name: "b.stl", bytes }] });
+    const theirs = await kit.model(stranger, { plates: [{ name: "a.stl", bytes }] });
+    await prisma.plate.updateMany({ where: { printId: two.print.id }, data: { contentSha256: null } });
+
+    expect((await everyone(owner)).status).toBe(403);
+    expect((await mergeFor(owner, one.print.id, [two.print.id])).status).toBe(403);
+    const mine = (body: SetsBody) => body.sets.filter((set) => set.owner?.id === owner.id);
+    expect(mine((await everyone(admin)).body)).toEqual([]);
+
+    expect((await request(app).post("/api/admin/duplicates/check").set(admin.auth)).status).toBe(200);
+    const found = mine(await checked(() => everyone(admin)));
+    expect(found.map((set) => [set.model.id, ...set.duplicates.map((model) => model.id)])).toEqual([
+      [one.print.id, two.print.id],
+    ]);
+    expect(found[0].owner?.name).toBeTruthy();
+
+    // Only one person's models at a time: another's can't be merged into them.
+    expect((await mergeFor(admin, one.print.id, [theirs.print.id])).status).toBe(404);
+    const merged = await mergeFor(admin, one.print.id, [two.print.id]);
+    expect(merged.status).toBe(200);
+    expect(merged.body.merged_ids).toEqual([two.print.id]);
+    expect(await prisma.print.findUnique({ where: { id: two.print.id } })).toBeNull();
+    expect((await prisma.print.findUniqueOrThrow({ where: { id: one.print.id } })).userId).toBe(owner.id);
+
+    const told = await prisma.notification.findMany({ where: { userId: owner.id }, orderBy: { createdAt: "asc" } });
+    expect(told.map((each) => (each.message as { key: string } | null)?.key)).toEqual([
+      "duplicatesFound",
+      "duplicatesMergedByAdmin",
+    ]);
+    expect(told[1].internalPath).toBe(`/models/${one.print.id}`);
+    expect(await prisma.notification.count({ where: { userId: admin.id } })).toBe(0);
+    expect(await checkLibraryInvariants(kit.scope())).toEqual([]);
+  });
+});

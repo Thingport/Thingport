@@ -20,7 +20,8 @@ import { createUploadedModel, type UploadedFile } from "../services/uploadServic
 import { uploadFolders, uploadGroups } from "../intake/upload";
 import { plateStillNames, plateThumbPath, relocatePrintsForToken } from "../services/printService";
 import { assignCategory, setPrintCategory } from "../services/printCategoryService";
-import { dismissDuplicates, duplicatesOf } from "../services/duplicateModels";
+import { currentDuplicateCheck, duplicateCheckOut, startDuplicateCheck } from "../services/duplicateCheck";
+import { dismissDuplicates, duplicateSets, duplicatesOf } from "../services/duplicateModels";
 import { mergeModels } from "../services/modelMergeService";
 import { galleryCardPicture } from "../services/previewImageService";
 import { galleryCover } from "../dto";
@@ -433,6 +434,23 @@ router.get(
     const quality = await printQuality(req.userId!, req.params.id);
     if (!quality) throw new HttpError(404, "Print not found");
     res.json(quality);
+  }),
+);
+
+// Every set of the user's models that hold the same model files, and the check that reads the files stored before a
+// hash was kept (services/duplicateCheck.ts).
+router.get(
+  "/prints/duplicates",
+  asyncHandler(async (req, res) => {
+    const found = await duplicateSets(req.userId!);
+    res.json({ ...found, check: duplicateCheckOut(currentDuplicateCheck(req.userId!)) });
+  }),
+);
+
+router.post(
+  "/prints/duplicates/check",
+  asyncHandler(async (req, res) => {
+    res.json({ check: duplicateCheckOut(startDuplicateCheck(req.userId!)) });
   }),
 );
 

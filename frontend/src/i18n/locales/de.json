@@ -266,6 +266,10 @@
               "title": "Bibliotheksstatistik",
               "description": "Deine Summen sowie die meistangesehenen, meistgedruckten und neuesten Modelle."
             },
+            "find_duplicate_models": {
+              "title": "Doppelte Modelle finden",
+              "description": "Modelle finden, die dieselben Dateien enthalten."
+            },
             "list_model_files": {
               "title": "Dateien eines Modells auflisten",
               "description": "Die Dateien eines Modells sehen, damit eine davon abgerufen werden kann."
@@ -317,6 +321,14 @@
             "delete_model": {
               "title": "Modell löschen",
               "description": "Ein Modell mit seinen Dateien und Bildern endgültig löschen."
+            },
+            "merge_duplicate_models": {
+              "title": "Doppelte Modelle zusammenführen",
+              "description": "Duplikate mit dem Modell zusammenführen, das bleibt, und sie löschen."
+            },
+            "dismiss_duplicate_models": {
+              "title": "Als keine Duplikate markieren",
+              "description": "Festhalten, dass Modelle keine Duplikate sind."
             },
             "create_category": {
               "title": "Kategorie erstellen",
@@ -598,7 +610,11 @@
         "supportingFilesRemoved_other": "Ein Admin hat {{count}} Zusatzdateien ({{size}}) aus deinen Modellen gelöscht",
         "storedFileDeleted": "Ein Admin hat {{name}} aus „{{model}}“ gelöscht",
         "storedEntryRemoved": "Ein Admin hat den Eintrag der fehlenden Datei {{name}} aus „{{model}}“ entfernt",
-        "storedFileRestored": "Ein Admin hat {{name}} in „{{model}}“ wiederhergestellt"
+        "storedFileRestored": "Ein Admin hat {{name}} in „{{model}}“ wiederhergestellt",
+        "duplicatesFound_one": "{{count}} Gruppe doppelter Modelle gefunden",
+        "duplicatesFound_other": "{{count}} Gruppen doppelter Modelle gefunden",
+        "duplicatesMergedByAdmin_one": "Ein Administrator hat ein Duplikat mit „{{name}}“ zusammengeführt",
+        "duplicatesMergedByAdmin_other": "Ein Administrator hat {{count}} Duplikate mit „{{name}}“ zusammengeführt"
       }
     },
     "search": {
@@ -2627,6 +2643,8 @@
         "groupSize": "{{group}} {{size}}",
         "missing": "Fehlt",
         "missingCount": "Fehlt: {{files}}",
+        "duplicates": "Duplikate",
+        "duplicatesCount": "Duplikate: {{sets}}",
         "missingFromStorage": "Fehlt im Speicher",
         "origin": {
           "import": "von {{site}}",
@@ -8226,7 +8244,8 @@
     },
     "manager": {
       "title": "Kategorien & Ordner verwalten",
-      "repair": "Reparieren"
+      "repair": "Reparieren",
+      "duplicates": "Duplikate"
     },
     "categoryPicker": {
       "filter": "Kategorien filtern",
@@ -8708,7 +8727,30 @@
       "notDuplicates": "Keine Duplikate",
       "notDuplicatesHelp": "Sie werden nicht mehr als Duplikate dieses Modells angeboten.",
       "dismissed": "Sie werden nicht mehr als Duplikate dieses Modells angeboten.",
-      "dismissFailed": "Das konnte nicht gespeichert werden. Bitte versuche es erneut."
+      "dismissFailed": "Das konnte nicht gespeichert werden. Bitte versuche es erneut.",
+      "list": {
+        "summary_one": "{{count}} Duplikat-Gruppe",
+        "summary_other": "{{count}} Duplikat-Gruppen",
+        "help": "Deine Modelle mit denselben Modelldateien, erkannt am Inhalt der Dateien, nicht am Namen. Prüfe eine Gruppe, wähle das Modell, das bleibt, und führe die übrigen damit zusammen.",
+        "adminHelp": "Modelle einer Person mit denselben Modelldateien. Hier wird so zusammengeführt, wie es die Person selbst täte; sie wird benachrichtigt.",
+        "freesAll": "Zusammenführen macht etwa {{size}} frei",
+        "frees": "macht {{size}} frei",
+        "check": "Erneut prüfen",
+        "checkHelp": "Liest die Modelldateien, die gespeichert wurden, bevor Thingport Duplikate erkannte, und findet die Duplikate darunter. Es werden nur Dateien gelesen; bei einer großen Bibliothek dauert das eine Weile.",
+        "checking": "Dateien werden geprüft: {{done}} von {{total}}",
+        "checkingAny": "Dateien werden geprüft…",
+        "unchecked_one": "{{count}} ältere Datei noch nicht geprüft",
+        "unchecked_other": "{{count}} ältere Dateien noch nicht geprüft",
+        "unreadable_one": "{{count}} Datei konnte nicht gelesen werden",
+        "unreadable_other": "{{count}} Dateien konnten nicht gelesen werden",
+        "checkFailed": "Die Prüfung wurde vorzeitig beendet. Versuch es noch einmal.",
+        "loadFailed": "Duplikate konnten nicht gesucht werden.",
+        "empty": "Keine Duplikate gefunden",
+        "emptyDetail": "Modelle mit denselben Dateien erscheinen hier.",
+        "more": "Die ersten {{shown}} von {{count}} Gruppen werden angezeigt.",
+        "notDuplicatesHelp": "Keines davon ist dasselbe Design: Sie werden einander nicht mehr als Duplikate angeboten.",
+        "dismissed": "Sie werden nicht mehr als Duplikate angeboten."
+      }
     },
     "shareLinks": {
       "action": "Link teilen…",

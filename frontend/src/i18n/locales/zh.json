@@ -254,6 +254,10 @@
               "title": "模型库统计",
               "description": "你的各项总数，以及浏览最多、打印最多和最新的模型。"
             },
+            "find_duplicate_models": {
+              "title": "查找重复模型",
+              "description": "查找包含相同文件的模型。"
+            },
             "list_model_files": {
               "title": "列出模型的文件",
               "description": "查看某个模型的文件，以便获取其中一个。"
@@ -305,6 +309,14 @@
             "delete_model": {
               "title": "删除模型",
               "description": "永久删除模型及其文件和图片。"
+            },
+            "merge_duplicate_models": {
+              "title": "合并重复模型",
+              "description": "把重复模型合并到保留的模型中并删除它们。"
+            },
+            "dismiss_duplicate_models": {
+              "title": "标记为不是重复模型",
+              "description": "记住这些模型不是重复模型。"
             },
             "create_category": {
               "title": "创建分类",
@@ -574,7 +586,9 @@
         "supportingFilesRemoved_other": "管理员从你的模型中删除了 {{count}} 个附加文件（{{size}}）",
         "storedFileDeleted": "管理员从“{{model}}”删除了 {{name}}",
         "storedEntryRemoved": "管理员从“{{model}}”移除了缺失文件 {{name}} 的条目",
-        "storedFileRestored": "管理员向“{{model}}”恢复了 {{name}}"
+        "storedFileRestored": "管理员向“{{model}}”恢复了 {{name}}",
+        "duplicatesFound_other": "发现 {{count}} 组重复模型",
+        "duplicatesMergedByAdmin_other": "管理员已将 {{count}} 个重复模型合并到“{{name}}”"
       }
     },
     "search": {
@@ -2519,6 +2533,8 @@
         "groupSize": "{{group}} {{size}}",
         "missing": "缺失",
         "missingCount": "缺失：{{files}}",
+        "duplicates": "重复模型",
+        "duplicatesCount": "重复模型：{{sets}}",
         "missingFromStorage": "存储中缺失",
         "origin": {
           "import": "来自 {{site}}",
@@ -7891,7 +7907,8 @@
     },
     "manager": {
       "title": "管理分类和文件夹",
-      "repair": "修复"
+      "repair": "修复",
+      "duplicates": "重复模型"
     },
     "categoryPicker": {
       "filter": "筛选分类",
@@ -8324,7 +8341,27 @@
       "notDuplicates": "不是重复模型",
       "notDuplicatesHelp": "它们不会再被当作此模型的重复模型提示。",
       "dismissed": "它们不会再被当作此模型的重复模型提示。",
-      "dismissFailed": "无法保存，请重试。"
+      "dismissFailed": "无法保存，请重试。",
+      "list": {
+        "summary_other": "{{count}} 组重复模型",
+        "help": "你的模型中包含相同模型文件的那些：按文件内容识别，而不是按名称。查看一组，选择要保留的模型，并把其余的合并进去。",
+        "adminHelp": "同一个人的模型中包含相同模型文件的那些。在这里合并的方式与其所有者自己合并相同，所有者会收到通知。",
+        "freesAll": "全部合并可释放约 {{size}}",
+        "frees": "可释放 {{size}}",
+        "check": "重新检查",
+        "checkHelp": "读取 Thingport 能识别重复模型之前保存的模型文件，找出其中的重复模型。只读取文件；模型库较大时需要一些时间。",
+        "checking": "正在检查文件：{{done}} / {{total}}",
+        "checkingAny": "正在检查文件…",
+        "unchecked_other": "{{count}} 个较早的文件尚未检查",
+        "unreadable_other": "{{count}} 个文件无法读取",
+        "checkFailed": "检查提前停止了。请重试。",
+        "loadFailed": "无法查找重复模型。",
+        "empty": "未发现重复模型",
+        "emptyDetail": "包含相同文件的模型会显示在这里。",
+        "more": "显示 {{count}} 组中的前 {{shown}} 组。",
+        "notDuplicatesHelp": "它们都不是同一个设计：不会再被当作彼此的重复模型提示。",
+        "dismissed": "它们不会再被当作重复模型提示。"
+      }
     },
     "shareLinks": {
       "action": "分享链接…",

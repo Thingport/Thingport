@@ -42,53 +42,56 @@ The token works only in that header. Putting it in the address as `?token=...` i
 
 These read your library, and are on for a new token:
 
-| Tool                | What it does                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------- |
-| `search_models`     | Finds models by words in their title, tags, creator or description, plus matching collections and tags. |
-| `list_models`       | Lists models by tag, category, collection, author, licence or whether printed, newest or most viewed.   |
-| `get_model`         | One model's description, plates and supporting files, tags, category, author, collections and sites.    |
-| `list_collections`  | Your collections, model counts and what each syncs with, plus Favourites and Browsing History.          |
-| `get_collection`    | The models in one collection.                                                                           |
-| `list_tags`         | Your tags, most used first, narrowed by a word if you like.                                             |
-| `list_categories`   | Your category and folder tree.                                                                          |
-| `get_author`        | A designer, where to find them, and their models in your library.                                       |
-| `library_stats`     | Your totals, and your most viewed, most printed and newest models.                                      |
-| `get_import_status` | How an import that `import_model` left running is getting on.                                           |
-| `list_model_files`  | A model's files (plates, supporting files and sliced print), each with the id `get_model_file` takes.   |
-| `get_model_file`    | One of a model's files, base64-encoded up to 10 MB, e.g. for the assistant to slice or convert it.      |
-| `list_model_images` | A model's pictures, cover first, with the id `edit_model_images` takes, and the pictures if asked.      |
-| `widget_guide`      | How to write a [custom dashboard widget](custom-widgets.md), read before saving one.                    |
-| `list_widgets`      | Your custom dashboard widgets, optionally with their code.                                              |
-| `tool_guide`        | How to write a [tool](tools.md) for your Tools page, read before saving one.                            |
-| `list_tools`        | The tools you can open, installed and your own, optionally with their script, HTML and labels.          |
-| `list_icons`        | Thingport's own icons and the ones you uploaded, searched by name, e.g. for a widget's icon.            |
+| Tool                    | What it does                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `search_models`         | Finds models by words in their title, tags, creator or description, plus matching collections and tags.             |
+| `list_models`           | Lists models by tag, category, collection, author, licence or whether printed, newest or most viewed.               |
+| `get_model`             | One model's description, plates and supporting files, tags, category, author, collections and sites.                |
+| `list_collections`      | Your collections, model counts and what each syncs with, plus Favourites and Browsing History.                      |
+| `get_collection`        | The models in one collection.                                                                                       |
+| `list_tags`             | Your tags, most used first, narrowed by a word if you like.                                                         |
+| `list_categories`       | Your category and folder tree.                                                                                      |
+| `get_author`            | A designer, where to find them, and their models in your library.                                                   |
+| `library_stats`         | Your totals, and your most viewed, most printed and newest models.                                                  |
+| `find_duplicate_models` | Your models that hold the same files, as sets: all of them, or one model's [duplicates](../features/duplicates.md). |
+| `get_import_status`     | How an import that `import_model` left running is getting on.                                                       |
+| `list_model_files`      | A model's files (plates, supporting files and sliced print), each with the id `get_model_file` takes.               |
+| `get_model_file`        | One of a model's files, base64-encoded up to 10 MB, e.g. for the assistant to slice or convert it.                  |
+| `list_model_images`     | A model's pictures, cover first, with the id `edit_model_images` takes, and the pictures if asked.                  |
+| `widget_guide`          | How to write a [custom dashboard widget](custom-widgets.md), read before saving one.                                |
+| `list_widgets`          | Your custom dashboard widgets, optionally with their code.                                                          |
+| `tool_guide`            | How to write a [tool](tools.md) for your Tools page, read before saving one.                                        |
+| `list_tools`            | The tools you can open, installed and your own, optionally with their script, HTML and labels.                      |
+| `list_icons`            | Thingport's own icons and the ones you uploaded, searched by name, e.g. for a widget's icon.                        |
 
 These change your library. `save_widget`, `save_tool` and `upload_icon` are on for a new token; the rest are off until
 you turn them on:
 
-| Tool                     | What it does                                                                                               |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `import_model`           | Imports a model from its page on a supported site, as **Add > Import** does, optionally into a collection. |
-| `upload_model`           | Adds a model made from your own files, as **Add > Upload files** does, with pictures and a collection.     |
-| `edit_model`             | Changes a model's title, description, creator, tags, category and whether it's a favourite.                |
-| `edit_model_images`      | Adds pictures to a model, removes some, or reorders them; the first is its cover.                          |
-| `add_model_files`        | Adds plates, supporting files or a sliced print to one of your models.                                     |
-| `remove_model_file`      | Deletes one of a model's files: a plate (not its only one), a supporting file or its sliced print.         |
-| `rename_model_file`      | Renames one of a model's files: a plate, a supporting file or its sliced print.                            |
-| `set_model_file_role`    | Makes one of a model's files a plate, a supporting file or its prepared print.                             |
-| `delete_model`           | Deletes a model with its files and pictures, as its page's **Delete** does.                                |
-| `create_category`        | Creates a category or folder, e.g. to file a model under with `edit_model`.                                |
-| `create_collection`      | Creates a new, empty collection.                                                                           |
-| `add_to_collection`      | Adds models from your library to one of your collections.                                                  |
-| `remove_from_collection` | Takes models out of one of your collections; they stay in your library.                                    |
-| `save_widget`            | Creates one of your own [dashboard widgets](custom-widgets.md), or replaces one it or you saved earlier.   |
-| `save_tool`              | Creates one of your own [tools](tools.md), or replaces one it or you saved earlier.                        |
-| `upload_icon`            | Adds an image (an SVG, or a PNG, JPEG or WebP) to your icons, as the icon browser's **Upload** does.       |
+| Tool                       | What it does                                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `import_model`             | Imports a model from its page on a supported site, as **Add > Import** does, optionally into a collection. |
+| `upload_model`             | Adds a model made from your own files, as **Add > Upload files** does, with pictures and a collection.     |
+| `edit_model`               | Changes a model's title, description, creator, tags, category and whether it's a favourite.                |
+| `edit_model_images`        | Adds pictures to a model, removes some, or reorders them; the first is its cover.                          |
+| `add_model_files`          | Adds plates, supporting files or a sliced print to one of your models.                                     |
+| `remove_model_file`        | Deletes one of a model's files: a plate (not its only one), a supporting file or its sliced print.         |
+| `rename_model_file`        | Renames one of a model's files: a plate, a supporting file or its sliced print.                            |
+| `set_model_file_role`      | Makes one of a model's files a plate, a supporting file or its prepared print.                             |
+| `delete_model`             | Deletes a model with its files and pictures, as its page's **Delete** does.                                |
+| `merge_duplicate_models`   | Merges duplicates into the one model you keep, and deletes them, as **Merge duplicates** does.             |
+| `dismiss_duplicate_models` | Remembers that models aren't duplicates, so they aren't offered as such again.                             |
+| `create_category`          | Creates a category or folder, e.g. to file a model under with `edit_model`.                                |
+| `create_collection`        | Creates a new, empty collection.                                                                           |
+| `add_to_collection`        | Adds models from your library to one of your collections.                                                  |
+| `remove_from_collection`   | Takes models out of one of your collections; they stay in your library.                                    |
+| `save_widget`              | Creates one of your own [dashboard widgets](custom-widgets.md), or replaces one it or you saved earlier.   |
+| `save_tool`                | Creates one of your own [tools](tools.md), or replaces one it or you saved earlier.                        |
+| `upload_icon`              | Adds an image (an SVG, or a PNG, JPEG or WebP) to your icons, as the icon browser's **Upload** does.       |
 
 Only `import_model`, `upload_model`, `add_model_files`, `create_category`, `create_collection`, `add_to_collection` and
-`upload_icon` just add. The rest change or take away what's there, so they're marked as destructive and an assistant's app may ask you
-before calling them: `delete_model`, `edit_model_images` and `remove_model_file` delete models, pictures and files for
-good, `edit_model`, `rename_model_file` and `set_model_file_role` overwrite what they change,
+`upload_icon` just add, and `dismiss_duplicate_models` only records that models differ. The rest change or take away what's there, so they're marked as destructive and an assistant's app may ask you
+before calling them: `delete_model`, `merge_duplicate_models`, `edit_model_images` and `remove_model_file` delete
+models, pictures and files for good, `edit_model`, `rename_model_file` and `set_model_file_role` overwrite what they change,
 `remove_from_collection` takes models out of a collection (not your library), and `save_widget` and `save_tool` replace
 a widget or a tool with the same folder name.
 
