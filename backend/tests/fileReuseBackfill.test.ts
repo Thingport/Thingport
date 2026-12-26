@@ -181,7 +181,8 @@ describe("recording hashes", () => {
     const description = (await saveDescriptionImage(a.print.id, await uniqueImage(), null))!;
     const home = (await prisma.print.findUniqueOrThrow({ where: { id: a.print.id } })).assetsPath;
     await prisma.previewImage.update({ where: { id: image.id }, data: { size: null } });
-    expect((await prisma.plate.findUniqueOrThrow({ where: { id: b.plate.id } })).contentSha256).toBeNull();
+    // As from before a plate's hash was recorded as it's stored.
+    await prisma.plate.updateMany({ where: { id: { in: [a.plate.id, b.plate.id] } }, data: { contentSha256: null } });
 
     fs.rmSync(managedPrintFilePath(gone));
     fs.rmSync(managedPrintFilePath(fifo));

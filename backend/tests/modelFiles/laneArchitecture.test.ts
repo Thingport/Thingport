@@ -100,6 +100,8 @@ const TIMER_SITES: Record<string, number> = {
   "services/customWidgetGuide.ts": 1,
   "services/databaseSettingsService.ts": 1,
   "services/descriptionImageService.ts": 1,
+  // Waits for a storage move to end before it reads the next file, in no turn.
+  "services/duplicateCheck.ts": 1,
   "services/fileReuseBackfill.ts": 1,
   "services/flaresolverr.ts": 3,
   "services/guardedFetch.ts": 1,

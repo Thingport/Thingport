@@ -161,7 +161,12 @@ export default function DuplicateSetsList({ source, onCount, onChanged, onUnauth
       }
       showToast({ message: t("models:duplicates.list.dismissed"), severity: "info" });
     } catch (err) {
-      fail(err, t("models:duplicates.dismissFailed"));
+      // A toast, as reading the list again clears what's shown in it.
+      if (err instanceof UnauthorizedError) told.current.onUnauthorized?.();
+      else {
+        const message = err instanceof Error ? err.message : t("models:duplicates.dismissFailed");
+        showToast({ message, severity: "error" });
+      }
     } finally {
       setDismissing(null);
       await reload();

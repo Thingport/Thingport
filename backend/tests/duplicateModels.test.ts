@@ -6,15 +6,22 @@ import request from "supertest";
 import { createApp } from "../src/app";
 import { STORAGE } from "../src/config";
 import { prisma } from "../src/db";
+import { withModel } from "../src/modelFiles/lane";
 import { modelUrl } from "../src/providers/index.generated";
 import { PROVIDERS } from "../src/providers/registry";
 import { checkImportStatus, findImportedExternalIds } from "../src/services/importService";
 import { findLibraryPrints } from "../src/services/collectionSyncService";
+import { currentStorageMove } from "../src/services/storageMoveService";
 import { checkLibraryInvariants, faults, useStorageKit, type KitModel, type KitUser } from "./harness";
 
 // A person's models that hold the same model files are found by content, and merged into the one they keep: the
 // others' sources become its links, a file is removed only when it and the kept model's were read and are the same,
 // and what the kept model lacks comes along.
+
+vi.mock("../src/services/storageMoveService", async (original) => {
+  const actual = await original<typeof import("../src/services/storageMoveService")>();
+  return { ...actual, currentStorageMove: vi.fn<typeof actual.currentStorageMove>(actual.currentStorageMove) };
+});
 
 const app = createApp();
 const kit = useStorageKit(app);
@@ -513,6 +520,32 @@ describe("listing every set", () => {
     const told = await prisma.notification.findMany({ where: { userId: owner.id } });
     expect(told.map((each) => each.internalPath)).toEqual(["/models?manage=duplicates"]);
     expect(told[0].message).toEqual({ key: "duplicatesFound", values: { count: 1 } });
+  });
+});
+
+describe("a check during a storage move", () => {
+  it("reads a file where the move put it", async () => {
+    const owner = await kit.user();
+    const bytes = kit.distinctBytes();
+    const model = await kit.model(owner, { plates: [{ name: "a.stl", bytes }] });
+    const [plate] = model.plates;
+    await prisma.plate.updateMany({ where: { id: plate.id }, data: { contentSha256: null } });
+    const movedTo = path.join(path.dirname(plate.storagePath), "moved.stl");
+    // The check has read the row by the time it asks; the file moves before it's told the move ended.
+    vi.mocked(currentStorageMove).mockImplementationOnce(() => {
+      fs.renameSync(at(plate.storagePath), at(movedTo));
+      return { running: true } as ReturnType<typeof currentStorageMove>;
+    });
+    vi.mocked(currentStorageMove).mockImplementationOnce(() => {
+      void withModel(model.print.id, "test", () =>
+        prisma.plate.update({ where: { id: plate.id }, data: { storagePath: movedTo } }),
+      );
+      return { running: true } as ReturnType<typeof currentStorageMove>;
+    });
+
+    await request(app).post("/api/prints/duplicates/check").set(owner.auth);
+    expect((await checked(() => sets(owner))).check).toMatchObject({ hashed: 1, skipped: 0 });
+    expect((await platesOf(model.print.id))[0].contentSha256).toBe(sha256(bytes));
   });
 });
 

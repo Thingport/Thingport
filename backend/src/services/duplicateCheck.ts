@@ -99,8 +99,12 @@ async function run(state: DuplicateCheck, userId: string | null): Promise<void> 
       });
       if (!rows.length) break;
       for (const row of rows) {
-        // A move changes where files are: a file read mid-move would only be skipped, so wait for it.
-        while (currentStorageMove()?.running) await sleep(1000);
+        // A move changes where files are: a file read mid-move would only be skipped, so wait for it, then read the rows
+        // again, as they say where the files were.
+        if (currentStorageMove()?.running) {
+          while (currentStorageMove()?.running) await sleep(1000);
+          break;
+        }
         // A person's own check is reading theirs: left to it, so no file is read twice and they're told once.
         if (userId === null && checks.get(row.print.userId)?.running) {
           state.done += 1;

@@ -42,7 +42,8 @@ Choose the badge, or **Review** on a set in a list, to open **Merge duplicates**
 What a merge does:
 
 - The other models are deleted, with the files that are identical to the kept model's. Thingport reads both files again
-  before it removes one, so a file that changed on disk is kept, not lost.
+  before it removes one, so with **Files it doesn't have** on, a file that changed on disk comes along instead. With it
+  off, every file of theirs goes, changed or not.
 - The sites the others came from become links on the kept model. Importing one of those pages again answers that it's
   already in your library, and adds nothing.
 - Tags, collections, favourite and print history are combined.

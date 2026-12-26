@@ -80,8 +80,9 @@ export function matchOf(a: ReadonlySet<string>, b: ReadonlySet<string>): Duplica
  *  sure to be the same design does. */
 function mostAlike<T>(models: T[], matchWith: (model: T) => DuplicateMatch | null): T[] {
   if (models.length <= MAX_DUPLICATES) return models;
-  const partial = models.filter((model) => matchWith(model) === "partial");
-  const sure = models.filter((model) => !partial.includes(model));
+  const partial: T[] = [];
+  const sure: T[] = [];
+  for (const model of models) (matchWith(model) === "partial" ? partial : sure).push(model);
   const kept = new Set([...sure, ...partial].slice(0, MAX_DUPLICATES));
   return models.filter((model) => kept.has(model));
 }

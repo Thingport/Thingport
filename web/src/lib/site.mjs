@@ -219,6 +219,15 @@ export const DOCS = [
       "Categories, folders, collections, tags, favourites and bookmarks, bulk actions and merges, a filter by site, sorting by name or anything else, plus search across your whole library.",
   },
   {
+    slug: "features/duplicates",
+    source: "docs/features/duplicates.md",
+    group: "Features",
+    title: "Duplicate models",
+    nav: "Duplicates",
+    description:
+      "Finds models you have more than once by the files themselves, whatever they're named, and merges them into the one you keep.",
+  },
+  {
     slug: "features/dashboard",
     source: "docs/features/dashboard.md",
     group: "Features",
