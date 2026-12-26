@@ -8,9 +8,6 @@ Thingport runs on a Synology NAS as a project in **Container Manager**, Synology
 paste in one file and start it. There are no passwords or secrets to make up: Thingport runs its own database and makes
 its own sign-in secret.
 
-> **Not tried on a Synology NAS yet.** We've tested the compose file, and the steps follow Synology's own help pages. If
-> something looks different on yours, [tell us](https://github.com/Thingport/Thingport/issues) and we'll fix this page.
-
 You need DSM 7.2 or later, and a model that Container Manager is available for: search for it in **Package Center**. At
 rest, Thingport and FlareSolverr use about 300 MB of memory, and more while they import. On a NAS with 1 GB or less, leave
 [FlareSolverr](#flaresolverr) out.
@@ -86,8 +83,7 @@ Thingport 2 never arrives by surprise.
 3. In **Image**, delete `ghcr.io/thingport/thingport` and `ghcr.io/flaresolverr/flaresolverr` if they're still listed.
 4. Back in **Project**, click **Action** → **Build**, which downloads the newest ones, then **Action** → **Start**.
 
-> **Don't use Delete.** Synology says it deletes "the data of this project", and we haven't checked whether that includes
-> your folders.
+> **Don't use Delete.** Synology says it deletes "the data of this project", which may include your folders.
 
 ### Update another compose file
 

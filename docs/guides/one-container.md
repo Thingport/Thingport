@@ -351,7 +351,7 @@ Your data stays in `/DATA/AppData/thingport`. If `WEB_PORT` isn't set, the new f
 ### Synology
 
 For a project in Container Manager. **Don't use Clean or Delete**: Clean removes the project's volumes, and with them your
-library. We haven't tried these steps on a Synology NAS yet, so make the [backup](#2-back-up) first.
+library. Make the [backup](#2-back-up) first.
 
 1. **Project** → your Thingport project → **Action** → **Stop**.
 2. **Details** → **YAML Configurations**: make the change from [your own compose file](#your-own-compose-file), and deploy
