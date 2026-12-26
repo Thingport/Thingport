@@ -442,8 +442,9 @@ router.get(
 router.get(
   "/prints/duplicates",
   asyncHandler(async (req, res) => {
-    const found = await duplicateSets(req.userId!);
-    res.json({ ...found, check: duplicateCheckOut(currentDuplicateCheck(req.userId!)) });
+    // Read before the list: one that ends meanwhile is still running here, so whoever polls reads what it found.
+    const check = duplicateCheckOut(currentDuplicateCheck(req.userId!));
+    res.json({ ...(await duplicateSets(req.userId!)), check });
   }),
 );
 

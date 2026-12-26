@@ -52,13 +52,13 @@ What a merge does:
 
 A merge can't be undone.
 
-**Not duplicates** tells Thingport these models are different designs. They aren't offered as duplicates of each other
-again.
+**Not duplicates** tells Thingport that the model you opened this from is a different design than the others. It isn't
+offered as a duplicate of them again, though the others still are of each other if they match.
 
 ## All your duplicates
 
 Open **Manage models** (the cog on the Models page) and choose **Duplicates**. Each set is a block: its models, what is
-identical and what merging frees, with **Review** and **Not duplicates**.
+identical and what merging frees, with **Review** and **Not duplicates**, which here goes for every pair in the set.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/68_models_duplicates_list.png">

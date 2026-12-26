@@ -12,7 +12,10 @@ import { PROVIDERS } from "../src/providers/registry";
 import { checkImportStatus, findImportedExternalIds } from "../src/services/importService";
 import { findLibraryPrints } from "../src/services/collectionSyncService";
 import { currentStorageMove } from "../src/services/storageMoveService";
-import { checkLibraryInvariants, faults, useStorageKit, type KitModel, type KitUser } from "./harness";
+import { currentDuplicateCheck } from "../src/services/duplicateCheck";
+import { duplicateSets } from "../src/services/duplicateModels";
+import { mergeModels } from "../src/services/modelMergeService";
+import { checkLibraryInvariants, faults, pauseAt, useStorageKit, type KitModel, type KitUser } from "./harness";
 
 // A person's models that hold the same model files are found by content, and merged into the one they keep: the
 // others' sources become its links, a file is removed only when it and the kept model's were read and are the same,
@@ -21,6 +24,11 @@ import { checkLibraryInvariants, faults, useStorageKit, type KitModel, type KitU
 vi.mock("../src/services/storageMoveService", async (original) => {
   const actual = await original<typeof import("../src/services/storageMoveService")>();
   return { ...actual, currentStorageMove: vi.fn<typeof actual.currentStorageMove>(actual.currentStorageMove) };
+});
+
+vi.mock("../src/services/duplicateModels", async (original) => {
+  const actual = await original<typeof import("../src/services/duplicateModels")>();
+  return { ...actual, duplicateSets: vi.fn<typeof actual.duplicateSets>(actual.duplicateSets) };
 });
 
 const app = createApp();
@@ -354,6 +362,31 @@ describe("merging duplicates", () => {
     expect(fs.readFileSync(at(plates[1].storagePath)).equals(edited)).toBe(true);
   });
 
+  it("keeps a copy edited after it was compared, and brings it when merged again", async () => {
+    const owner = await kit.user();
+    const bytes = kit.distinctBytes();
+    const kept = await kit.model(owner, { plates: [{ name: "clip.stl", bytes }] });
+    const other = await kit.model(owner, { plates: [{ name: "clip.stl", bytes }] });
+    const copy = at(other.plates[0].storagePath);
+    const edited = kit.distinctBytes(bytes.length);
+
+    const look = pauseAt("fileState:journal.remove", 1, { path: copy });
+    const merging = kit.start(() =>
+      mergeModels(owner.id, kept.print.id, [other.print.id], { files: true, pictures: false }),
+    );
+    await look.reachedBy(merging);
+    fs.writeFileSync(copy, edited);
+    look.release();
+    await expect(merging).rejects.toMatchObject({ status: 500 });
+    expect(fs.readFileSync(copy).equals(edited)).toBe(true);
+
+    expect((await merge(owner, kept.print.id, [other.print.id])).status).toBe(200);
+    const plates = await platesOf(kept.print.id);
+    expect(plates.map((plate) => plate.id)).toEqual([kept.plates[0].id, other.plates[0].id]);
+    expect(fs.readFileSync(at(plates[1].storagePath)).equals(edited)).toBe(true);
+    expect(await checkLibraryInvariants(kit.scope())).toEqual([]);
+  });
+
   it("treats supporting files the same way, and keeps only the kept model's licence", async () => {
     const owner = await kit.user();
     const [plate, guide, notes] = [kit.distinctBytes(), kit.distinctBytes(), kit.distinctBytes()];
@@ -566,6 +599,41 @@ describe("a check during a storage move", () => {
     await request(app).post("/api/prints/duplicates/check").set(owner.auth);
     expect((await checked(() => sets(owner))).check).toMatchObject({ hashed: 1, skipped: 0 });
     expect((await platesOf(model.print.id))[0].contentSha256).toBe(sha256(bytes));
+  });
+});
+
+describe("a check that ends while the list is read", () => {
+  it.each([
+    ["a person's", "/api/prints/duplicates", false],
+    ["everyone's", "/api/admin/duplicates", true],
+  ])("is still running in %s answer, whose list is from before it ended", async (_whose, route, admin) => {
+    const owner = await kit.user();
+    if (admin) await prisma.user.update({ where: { id: owner.id }, data: { role: "ADMIN" } });
+    const model = await kit.model(owner);
+    await prisma.plate.updateMany({ where: { printId: model.print.id }, data: { contentSha256: null } });
+    const { duplicateSets: read } = await vi.importActual<typeof import("../src/services/duplicateModels")>(
+      "../src/services/duplicateModels",
+    );
+    // Held as by a storage move, until the list has been read.
+    let held = true;
+    vi.mocked(currentStorageMove).mockImplementation(() =>
+      held ? ({ running: true } as ReturnType<typeof currentStorageMove>) : null,
+    );
+    try {
+      expect((await request(app).post(`${route}/check`).set(owner.auth)).status).toBe(200);
+      vi.mocked(duplicateSets).mockImplementationOnce(async (...asked) => {
+        const found = await read(...asked);
+        held = false;
+        while (currentDuplicateCheck(admin ? null : owner.id)?.running) await new Promise((r) => setTimeout(r, 25));
+        return found;
+      });
+      const { body } = await request(app).get(route).set(owner.auth);
+      expect(body.check.running).toBe(true);
+      expect((await request(app).get(route).set(owner.auth)).body.check.running).toBe(false);
+    } finally {
+      held = false;
+      vi.mocked(currentStorageMove).mockReset();
+    }
   });
 });
 

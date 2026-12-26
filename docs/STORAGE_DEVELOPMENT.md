@@ -257,8 +257,8 @@ below, in the same pull request, with the test that pins it.
   it and the kept model's file are still the files read, and hashed the same (Fs 3). Any other file of the others comes
   along, or goes with its model when its owner asked for none; the licence text never comes. The rows that come move
   in the merge's transaction, and each other model then goes by the one delete in the same turn, so what it still
-  holds is removed by identity (Journal 5); one that can't be removed stays without what moved, and merging again
-  removes it. The others' sources become links of the kept model (`addedBy` "merge", `services/mergedSources.ts`):
+  holds is removed by identity (Journal 5), and a copy only while it's still the file that was compared; one that can't
+  be removed stays without what moved, and merging again removes it, or brings what changed. The others' sources become links of the kept model (`addedBy` "merge", `services/mergedSources.ts`):
   importing such a page again answers with the kept model and fetches nothing. Pinned by
   `tests/duplicateModels.test.ts`.
 - **A model's files change by one request each.** `services/modelFileEdits.ts` is how the REST API

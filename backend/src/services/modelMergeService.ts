@@ -570,10 +570,11 @@ async function mergeIn(lane: Lane, userId: string, ids: string[], dup?: Duplicat
   const didNot = (step: string) => (error: unknown) => log.warn(`couldn't ${step}`, { print: primary.id, error });
   const left = new Set<string>();
   if (dup) {
+    const compared = new Map([...dup.hashed].map(([abs, { stamp }]) => [abs, stamp]));
     // In this turn, so nothing is added to one between its part moving and its going.
     for (const other of others) {
       try {
-        await removeModelIn(lane, other.id);
+        await removeModelIn(lane, other.id, compared);
       } catch (error) {
         left.add(other.id);
         log.warn("couldn't remove a merged duplicate", { print: other.id, error });

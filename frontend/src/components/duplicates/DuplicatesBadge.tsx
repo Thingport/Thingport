@@ -108,7 +108,8 @@ export default function DuplicatesBadge({ print, onUpdated, onGone, onUnauthoriz
             // rest can be merged again.
             void reload().then((here) => {
               if (here) {
-                if (keptId === print.id) onUpdated(null);
+                // Kept or not: some of its files may be the other's by now.
+                onUpdated(null);
                 return;
               }
               setOpen(false);

@@ -7,7 +7,7 @@ import { removeGalleryFiles } from "../services/previewImageService";
 import { printFilePathOrNull } from "../services/printFileService";
 import { PENDING_STORAGE_PATH } from "./pending";
 import { managedPlatePath, removeAssetHome, removePlatePictures } from "../services/printService";
-import { abandon, beginOp, commit, intend, removalOf } from "./journal";
+import { abandon, beginOp, commit, intend, removalOf, type Stamp } from "./journal";
 import { withModel, type Lane } from "./lane";
 
 // One way a model goes, for the owner's delete, an admin's, the discard of a model that couldn't be made, and an
@@ -36,12 +36,22 @@ export function removeModel(printId: string): Promise<RemovedModel | null> {
   return withModel(printId, "delete", (lane) => removeNow(lane, printId));
 }
 
-/** The same in a turn that holds the model already: a merge of duplicates', for each model it merged away. */
-export function removeModelIn(lane: Lane, printId: string): Promise<RemovedModel | null> {
-  return removeNow(lane, printId);
+/** The same in a turn that holds the model already: a merge of duplicates', for each model it merged away. `compared`
+ *  is what the files it took for copies were when it read them: one that's another file by now stops the delete, as
+ *  nothing else has what it holds. */
+export function removeModelIn(
+  lane: Lane,
+  printId: string,
+  compared: ReadonlyMap<string, Stamp>,
+): Promise<RemovedModel | null> {
+  return removeNow(lane, printId, compared);
 }
 
-async function removeNow(lane: Lane, printId: string): Promise<RemovedModel | null> {
+async function removeNow(
+  lane: Lane,
+  printId: string,
+  compared?: ReadonlyMap<string, Stamp>,
+): Promise<RemovedModel | null> {
   const gone = await prisma.print.findUnique({
     where: { id: printId },
     include: {
@@ -58,7 +68,16 @@ async function removeNow(lane: Lane, printId: string): Promise<RemovedModel | nu
   try {
     // Looked at first: a disk that can't answer stops the delete before anything goes.
     const removals = [];
-    for (const abs of filesOf(gone)) removals.push(await removalOf(abs));
+    for (const abs of filesOf(gone)) {
+      const removal = await removalOf(abs);
+      const was = compared?.get(abs);
+      // Asked of what's journalled, which is what the removal holds the file to.
+      const now = removal.t === "remove" ? removal.identity : null;
+      if (was && now && (now.size !== was.size || now.mtimeNs !== was.mtimeNs || now.ino !== was.ino)) {
+        throw new Error("A file changed after it was compared with the kept model's");
+      }
+      removals.push(removal);
+    }
     await intend(op, removals);
   } catch (err) {
     throw await abandon(op, err);
