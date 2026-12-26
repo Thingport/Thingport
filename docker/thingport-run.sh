@@ -68,6 +68,9 @@ start_database() {
   if [ ! -s "$pgdata/PG_VERSION" ]; then
     say "setting up its own database in $pgdata, as this is its first start"
     secret 32 "$password_file" || fail "couldn't write $password_file"
+    # Made here rather than by initdb, which doesn't check what mode a folder it makes ends up with: where a NAS's access
+    # rules open new folders to everyone, Postgres would refuse to start on it. The official image does the same.
+    mkdir -p "$pgdata" && chmod 700 "$pgdata" || fail "couldn't make $pgdata readable by its owner only"
     "$pg_bin/initdb" --pgdata="$pgdata" --username=thingport --pwfile="$password_file" --auth=scram-sha-256 \
       --encoding=UTF8 --locale=C.UTF-8 > /dev/null || fail "couldn't set up the database in $pgdata"
   fi

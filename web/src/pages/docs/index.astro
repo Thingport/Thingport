@@ -13,7 +13,7 @@ const docsUrl = (slug: string) => {
 };
 
 const STEPS = [
-  { title: "Install", text: "Docker Compose, Unraid, TrueNAS SCALE or CasaOS", href: docsUrl("install") },
+  { title: "Install", text: "Docker Compose, Unraid, TrueNAS SCALE, Synology or CasaOS", href: docsUrl("install") },
   { title: "Connect providers", text: "The sign-ins and keys each site needs", href: docsUrl("providers") },
   { title: "Add Thingport Grab", text: "Import from model pages in Chrome, Edge or Firefox", href: docsUrl("grab") },
   {
@@ -37,7 +37,7 @@ const TOPICS = DOCS_GROUPS.filter(({ group }) => group !== "Getting started" && 
   frontmatter={{
     title: "Thingport docs",
     description:
-      "Install Thingport with Docker Compose, on Unraid, TrueNAS SCALE or CasaOS, connect MakerWorld, Thingiverse and the other sites you import from, bring in your existing model library, and set up the Thingport Grab and Bridge companion apps.",
+      "Install Thingport with Docker Compose, on Unraid, TrueNAS SCALE, Synology or CasaOS, connect MakerWorld, Thingiverse and the other sites you import from, bring in your existing model library, and set up the Thingport Grab and Bridge companion apps.",
     head: [{ tag: "title", content: "Documentation · Thingport" }],
     tableOfContents: false,
     // A page of links: as a search result it would only crowd out the pages it links to.

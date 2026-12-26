@@ -68,6 +68,14 @@ export const DOCS = [
     description: "Install Thingport from the TrueNAS community app catalog, or run it as a Custom App or over SSH.",
   },
   {
+    slug: "install/synology",
+    source: "docs/install/synology/README.md",
+    group: "Getting started",
+    title: "Install on Synology",
+    nav: "Synology",
+    description: "Run Thingport on a Synology NAS as a Container Manager project, with no secrets to set up.",
+  },
+  {
     slug: "install/casaos",
     source: "docs/install/casaos/README.md",
     group: "Getting started",
