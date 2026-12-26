@@ -474,17 +474,40 @@
         font-weight: 700;
         color: var(--heading);
       }
+      /* install-*: small enough for the README to show all four in one row */
+      .badge.install {
+        width: 197px;
+        height: 60px;
+        border-radius: 12px;
+        gap: 9px;
+        padding: 0 12px;
+      }
+      .badge.install .logo {
+        width: 27px;
+        height: 27px;
+      }
+      .badge.install small {
+        font-size: 11px;
+      }
+      .badge.install b {
+        font-size: 15px;
+        white-space: nowrap;
+      }
+      .badge.install .go {
+        font-size: 15px;
+      }
+
       /* install-synology: the name is Synology's own wordmark, unaltered and with clear space around it, as its logo
          guide asks (https://www.synology.com/company/branding). */
-      .badge.wordmark {
-        gap: 16px;
+      .badge.install.wordmark {
+        gap: 14px;
       }
-      .badge.wordmark .label {
+      .badge.install.wordmark .label {
         flex: none;
       }
-      .badge.wordmark .logo {
-        width: 113px;
-        height: 29px;
+      .badge.install.wordmark .logo {
+        width: 86px;
+        height: 22px;
         margin-right: auto;
       }
       .badge .go {
@@ -524,8 +547,8 @@
       const copy = ({ eyebrow, title, text, button }) =>
         `<div class="copy"><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${text}</p><span class="button">${button}</span></div>`;
       // A small button: a logo, a line saying what it does and the name under it (the store buttons, the install ones).
-      const button = (logoFile, what, name) =>
-        `<div class="art badge">${logo(logoFile)}<span class="label"><small>${what}</small><b>${name}</b></span><span class="go">→</span></div>`;
+      const button = (logoFile, what, name, kind = "") =>
+        `<div class="art badge ${kind}">${logo(logoFile)}<span class="label"><small>${what}</small><b>${name}</b></span><span class="go">→</span></div>`;
 
       const ART = {
         "demo-video": (theme) =>
@@ -593,11 +616,11 @@
         ...Object.fromEntries(
           Object.entries(PLATFORMS).map(([id, name]) => [
             `install-${id}`,
-            () => button(`docs/assets/platforms/${id}.svg`, "Install on", name),
+            () => button(`docs/assets/platforms/${id}.svg`, "Install on", name, "install"),
           ]),
         ),
         "install-synology": (theme) =>
-          `<div class="art badge wordmark"><span class="label"><small>Install on</small></span>${logo(`docs/assets/platforms/synology-${theme}.png`)}<span class="go">→</span></div>`,
+          `<div class="art badge install wordmark"><span class="label"><small>Install on</small></span>${logo(`docs/assets/platforms/synology-${theme}.png`)}<span class="go">→</span></div>`,
       };
 
       /** Draws one picture, and resolves once its fonts and images have loaded. */
