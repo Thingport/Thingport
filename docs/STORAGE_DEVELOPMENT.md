@@ -241,11 +241,23 @@ below, in the same pull request, with the test that pins it.
   model still keeps); copies still read by path. A system that can't reopen a handle by a path (no `/proc/self/fd` or `/dev/fd`: a backend run natively
   on Windows) reads the file by its path just after the row check instead. Pinned by `tests/modelFiles/serveByHandle.test.ts` and `tests/modelFiles/door.zip.test.ts`.
 - **One delete.** Every way a model goes runs `removeModel` (`modelFiles/removeModel.ts`): the owner's delete, an
-  admin's, the discard of a model that couldn't be made, and an account's tool models. It looks at the model's files
+  admin's, the discard of a model that couldn't be made, an account's tool models, and a duplicate merged into another
+  model (`removeModelIn`, in the merge's turn). It looks at the model's files
   first, and again under the model's row lock at any added since, so a disk error stops it with nothing removed; takes
   its rows down in one transaction under that lock, so a failure leaves the model whole; then removes every file and
   picture they named, in its folder and the old shared ones. A file it can't remove is logged and left; a picture is
   still removed quietly, as pictures aren't under these rules yet. Pinned by `tests/modelFiles/removeModel.test.ts`.
+- **Duplicates are told by content, and a merge removes a copy only on a fresh read.** A plate's hash is recorded as
+  it's stored, whatever Identical files is set to, and a model's plates without one are hashed when it's asked about
+  (`services/duplicateModels.ts`); what that finds is only offered. Merging duplicates (`mergeModels` with
+  `duplicates`) hashes the files that could be copies before the turn, and in the turn takes one for a copy only while
+  it and the kept model's file are still the files read, and hashed the same (Fs 3). Any other file of the others comes
+  along, or goes with its model when its owner asked for none; the licence text never comes. The rows that come move
+  in the merge's transaction, and each other model then goes by the one delete in the same turn, so what it still
+  holds is removed by identity (Journal 5); one that can't be removed stays without what moved, and merging again
+  removes it. The others' sources become links of the kept model (`addedBy` "merge", `services/mergedSources.ts`):
+  importing such a page again answers with the kept model and fetches nothing. Pinned by
+  `tests/duplicateModels.test.ts`.
 - **A model's files change by one request each.** `services/modelFileEdits.ts` is how the REST API
   (`POST /print/:id/files` and `PATCH /print/:id/files/:fileId`) and the MCP tools add files, rename them and change what
   they are to the model. Each file of an addition takes its own turn of the model's lane, so two additions to one model

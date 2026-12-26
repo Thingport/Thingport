@@ -176,7 +176,9 @@ export default function SiteLinkBadges({ print, canEdit, onUpdated, onLinkRemove
               </Box>
               {link.added_by === "publish"
                 ? t("models:siteLinks.publishedOn", { date: date(link.created_at) })
-                : t("models:siteLinks.addedOn", { date: date(link.created_at) })}
+                : link.added_by === "merge"
+                  ? t("models:siteLinks.mergedFrom", { date: date(link.created_at) })
+                  : t("models:siteLinks.addedOn", { date: date(link.created_at) })}
             </>
           }
         >

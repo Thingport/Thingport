@@ -36,6 +36,11 @@ export function removeModel(printId: string): Promise<RemovedModel | null> {
   return withModel(printId, "delete", (lane) => removeNow(lane, printId));
 }
 
+/** The same in a turn that holds the model already: a merge of duplicates', for each model it merged away. */
+export function removeModelIn(lane: Lane, printId: string): Promise<RemovedModel | null> {
+  return removeNow(lane, printId);
+}
+
 async function removeNow(lane: Lane, printId: string): Promise<RemovedModel | null> {
   const gone = await prisma.print.findUnique({
     where: { id: printId },

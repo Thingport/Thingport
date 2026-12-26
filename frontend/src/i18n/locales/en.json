@@ -6936,6 +6936,7 @@
       "badge": "{{provider}}: open the model's page",
       "addedOn": "Added {{date}}",
       "publishedOn": "Published {{date}}",
+      "mergedFrom": "From a merged duplicate, imported {{date}}",
       "menu": "{{provider}} link",
       "open": "Open on {{provider}}",
       "copy": "Copy link",
@@ -8659,6 +8660,45 @@
       "filamentChip": "{{name}}, colour {{color}}",
       "tooLong": "At most {{max}} characters.",
       "clearPrinter": "Clear printer"
+    },
+    "duplicates": {
+      "badge_one": "You have this model {{count}} more time",
+      "badge_other": "You have this model {{count}} more times",
+      "toast": "You have this model more than once. See the badge next to 3D Preview.",
+      "review": "Review",
+      "title": "Merge duplicates",
+      "keep": "Keep",
+      "keepHelp": "Click the model to keep: it keeps its name, description, category, licence and source. The ticked ones are merged into it and deleted.",
+      "include": "Merge into the kept one",
+      "stays": "Left as it is",
+      "printed": "printed {{n}}×",
+      "match": {
+        "all": "All files identical",
+        "some": "{{identical}} of {{total}} files identical",
+        "none": "No identical files",
+        "onlyHere": "{{n}} only here"
+      },
+      "bring": "Also bring over",
+      "files": "Files it doesn't have",
+      "filesCount": "Files it doesn't have ({{n}})",
+      "filesHelp": "The others' model files and supporting files that the kept model has no copy of. When off, they're deleted with their model.",
+      "pictures": "Their pictures",
+      "picturesCount": "Their pictures ({{n}})",
+      "picturesHelp": "A picture the kept model already has isn't added again. When off, their pictures are deleted with their model.",
+      "always": "Tags, collections, favourite and print history always come along.",
+      "nothingTicked": "Tick at least one other model to merge.",
+      "after": {
+        "removed": "Deleted: {{what}}.",
+        "freed": "Frees about {{size}}.",
+        "links": "Links added: {{sites}}.",
+        "keeps": "“{{name}}” keeps its name, description, category, licence and source.",
+        "shareLink_one": "{{names}} has a share link, which stops working.",
+        "shareLink_other": "{{names}} have share links, which stop working."
+      },
+      "notDuplicates": "Not duplicates",
+      "notDuplicatesHelp": "They aren't offered as duplicates of this model again.",
+      "dismissed": "They won't be offered as duplicates of this model again.",
+      "dismissFailed": "Couldn't save that. Please try again."
     },
     "shareLinks": {
       "action": "Share link…",

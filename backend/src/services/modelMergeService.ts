@@ -11,7 +11,15 @@ import { FORGOTTEN_AI_DESCRIPTION } from "./aiDescriptionService";
 import { pruneDescriptionImages } from "./descriptionImageService";
 import { assetKindOf, assetPath, galleryImageFile, ownedAssetFiles, plateThumbFile, removeAsset } from "./modelAssets";
 import { pruneWhatModelsLeft } from "./printEditService";
+import { managedPlatePath } from "./printService";
+import { printFilePathOrNull } from "./printFileService";
+import { sha256OfRegularFile } from "./fileReuse";
+import { MERGED_SOURCE } from "./mergedSources";
 import { SITE_LINK_LIMIT } from "./siteLinkService";
+import { buildImportSourceUrl } from "../sources/sourceUrls";
+import { stayed, type Stamp } from "../modelFiles/journal";
+import { PENDING_STORAGE_PATH } from "../modelFiles/pending";
+import { removeModelIn } from "../modelFiles/removeModel";
 import {
   ensureAssetHome,
   freePlateFilename,
@@ -24,13 +32,15 @@ import {
 } from "./printService";
 import { assertLane, raiseRevision, withModel, withModels, type Lane } from "../modelFiles/lane";
 
-// Merging models into one, for a model whose parts each arrived as a model of their own. Only the user's own uploads:
-// an imported model is tied to its source, which knows nothing of the others' files.
+// Merging models into one. Of parts, for a model whose parts each arrived as a model of their own: only the user's own
+// uploads, as an imported model is tied to its source, which knows nothing of the others' files. Of duplicates, for a
+// design kept more than once (services/duplicateModels.ts): imported ones too, as the kept model stays tied to its own
+// source and only links to the others'.
 
 const log = createLogger("model-merge");
 
 /** The models in the order given, first the one kept; refuses all of them if any can't be merged. */
-async function mergeableModels(userId: string, ids: string[]) {
+async function mergeableModels(userId: string, ids: string[], duplicates = false) {
   const unique = [...new Set(ids)];
   const rows = await prisma.print.findMany({
     where: { id: { in: unique }, userId },
@@ -38,19 +48,21 @@ async function mergeableModels(userId: string, ids: string[]) {
       plates: { orderBy: { position: "asc" } },
       previewImages: { orderBy: { position: "asc" } },
       descriptionImages: { select: { id: true } },
+      files: true,
     },
   });
   if (rows.length !== unique.length) throw new HttpError(404, "Print not found");
-  const refused = rows.find((row) => !isOwnUpload(row));
+  // Duplicates are the same design whatever brought each; parts are only the user's own uploads.
+  const refused = rows.find((row) => (duplicates ? Boolean(row.toolId) : !isOwnUpload(row)));
   if (refused) {
-    throw new HttpError(
-      409,
-      `"${refused.title || refused.name}" was imported or belongs to a tool, so it can't be merged`,
-    );
+    const why = duplicates ? "belongs to a tool" : "was imported or belongs to a tool";
+    throw new HttpError(409, `"${refused.title || refused.name}" ${why}, so it can't be merged`);
   }
   const byId = new Map(rows.map((row) => [row.id, row]));
   return unique.map((id) => byId.get(id)!);
 }
+
+type Mergeable = Awaited<ReturnType<typeof mergeableModels>>[number];
 
 type Described = Pick<Print, "name" | "title" | "notes">;
 
@@ -117,6 +129,84 @@ async function withPicturesCopied<T>(
   }
 }
 
+/** What a merge of duplicates brings to the kept model beside what always comes (its links, tags, collections and
+ *  print records): the others' files it has no copy of, and their pictures. */
+export type DuplicatesTaking = { files: boolean; pictures: boolean };
+
+/** A file's hash, with what the file was when it was read. */
+type Hashed = Map<string, { sha: string; stamp: Stamp }>;
+type Duplicates = DuplicatesTaking & { hashed: Hashed };
+
+const sameFile = (a: Stamp, b: Stamp) =>
+  a.ino === b.ino && a.size === b.size && a.mtimeNs === b.mtimeNs && a.ctimeNs === b.ctimeNs;
+
+/** Where the model's own files are, each with its row's id: its plates and supporting files. Not a tool's file a plate
+ *  reads, the licence text Thingport writes, or a file not yet in its place. */
+function storedFilesOf(model: Mergeable): { id: string; abs: string; size: number }[] {
+  const plates = model.plates
+    .filter((plate) => !plate.sourcePath)
+    .map((plate) => ({ id: plate.id, abs: managedPlatePath(plate), size: plate.size }));
+  const files = model.files.flatMap((file) => {
+    const abs = file.role === "LICENSE" || file.storagePath === PENDING_STORAGE_PATH ? null : printFilePathOrNull(file);
+    return abs ? [{ id: file.id, abs, size: file.size }] : [];
+  });
+  return [...plates, ...files];
+}
+
+/** Hashes, before the turn (Lane 4), the files that could be another's copy: those whose size another of the merge's
+ *  files has. Each hash is kept with the file as it was read, and counts in the turn only while the file still is that
+ *  one (Fs 3). A file that can't be read has none, so it's never taken for a copy. */
+async function hashFiles(models: Mergeable[]): Promise<Hashed> {
+  const files = models.flatMap(storedFilesOf);
+  const sizes = new Map<number, number>();
+  for (const file of files) sizes.set(file.size, (sizes.get(file.size) ?? 0) + 1);
+  const hashed: Hashed = new Map();
+  for (const { abs, size } of files) {
+    if (!size || sizes.get(size)! < 2) continue;
+    try {
+      const before = await stayed(abs);
+      if (before === "missing") continue;
+      const sha = await sha256OfRegularFile(abs);
+      const after = await stayed(abs);
+      if (after !== "missing" && sameFile(before, after)) hashed.set(abs, { sha, stamp: after });
+    } catch (error) {
+      log.warn("couldn't read a file to compare it", { file: abs, error });
+    }
+  }
+  return hashed;
+}
+
+/** In the turn: the rows of the others' files the kept model has no copy of. A file is a copy only when it and the
+ *  kept model's are still the files that were hashed, and hashed the same; anything else comes along, so no file is
+ *  removed on the word of a hash on record. One the others have twice comes once. */
+async function filesToBring(primary: Mergeable, others: Mergeable[], hashed: Hashed): Promise<Set<string>> {
+  const contentAt = async (abs: string) => {
+    const known = hashed.get(abs);
+    if (!known) return null;
+    const now = await stayed(abs).catch(() => "missing" as const);
+    return now !== "missing" && sameFile(now, known.stamp) ? `${known.sha}:${now.size}` : null;
+  };
+  const held = new Set<string>();
+  for (const { abs } of storedFilesOf(primary)) {
+    const content = await contentAt(abs);
+    if (content) held.add(content);
+  }
+  const bring = new Set<string>();
+  for (const other of others) {
+    const stored = new Map(storedFilesOf(other).map((file) => [file.id, file.abs]));
+    for (const row of [...other.plates, ...other.files]) {
+      // Only the kept model's licence stays, and its own text says it.
+      if ("role" in row && row.role === "LICENSE") continue;
+      const abs = stored.get(row.id);
+      const content = abs ? await contentAt(abs) : null;
+      if (content && held.has(content)) continue;
+      if (content) held.add(content);
+      bring.add(row.id);
+    }
+  }
+  return bring;
+}
+
 /**
  * Moves everything of `ids` into `primaryId` and deletes them: files after its files, pictures after its pictures with
  * our own renders behind every real one, and descriptions, tags and collections combined. It keeps its name and its
@@ -124,19 +214,26 @@ async function withPicturesCopied<T>(
  *
  * The pictures are in place before the rows change (withPicturesCopied). Plates and supporting files are found by their
  * own stored paths, so they can follow afterwards, and a move that fails then leaves them working where they were.
+ *
+ * With `duplicates`, the models are the same design kept more than once, imported ones among them: the kept model
+ * keeps its description and its source, the others' sources become links of its own, and of their files only those it
+ * has no copy of come along, if asked for. Each other model then goes as any model does (removeModel), with the files
+ * it still has.
  */
 export async function mergeModels(
   userId: string,
   primaryId: string,
   ids: string[],
+  duplicates?: DuplicatesTaking,
 ): Promise<{ primary: Print; merged: Print[] }> {
   // Whose they are is checked before their lanes (Lane 5), and again in the turn, which takes them all in sorted order.
-  const asked = await mergeableModels(userId, [primaryId, ...ids]);
+  const asked = await mergeableModels(userId, [primaryId, ...ids], Boolean(duplicates));
   if (asked.length < 2) throw new HttpError(400, "Pick at least one other model to merge");
-  const { primary, others, home, cover } = await withModels(
+  const dup = duplicates && { ...duplicates, hashed: duplicates.files ? await hashFiles(asked) : new Map() };
+  const { primary, others, home, cover, left } = await withModels(
     asked.map((model) => model.id),
     "merge",
-    (lane) => mergeIn(lane, userId, [primaryId, ...ids]),
+    (lane) => mergeIn(lane, userId, [primaryId, ...ids], dup),
   );
   // The merge stands from here on, so nothing below fails it. What follows takes the kept model's turns of its own.
   const didNot = (step: string) => (error: unknown) => log.warn(`couldn't ${step}`, { print: primary.id, error });
@@ -151,13 +248,19 @@ export async function mergeModels(
   // The merged models' LICENSE.txt files came along with their other files: only the kept model's licence stays.
   await afterLicenseChange(primary.id);
   await pruneDescriptionImages(primary.id).catch(didNot("remove description images nothing uses"));
-  await pruneWhatModelsLeft(userId, others).catch(didNot("tidy what the merged models left"));
-  return { primary, merged: others };
+  const merged = others.filter((other) => !left.has(other.id));
+  await pruneWhatModelsLeft(userId, merged).catch(didNot("tidy what the merged models left"));
+  if (left.size) {
+    // Everything of theirs is the kept model's by now, so merging again only has them to remove.
+    throw new HttpError(500, "The models were merged, but a duplicate couldn't be removed. Merge them again.");
+  }
+  return { primary, merged };
 }
 
-/** The merge's rows and files, in the turn holding every model it takes. */
-async function mergeIn(lane: Lane, userId: string, ids: string[]) {
-  const [primary, ...others] = await mergeableModels(userId, ids);
+/** The merge's rows and files, in the turn holding every model it takes. `left`: the duplicates that couldn't be
+ *  removed once their part was the kept model's. */
+async function mergeIn(lane: Lane, userId: string, ids: string[], dup?: Duplicates) {
+  const [primary, ...others] = await mergeableModels(userId, ids, Boolean(dup));
   for (const model of [primary, ...others]) assertLane(lane, model.id);
   if (!others.length) throw new HttpError(400, "Pick at least one other model to merge");
   const otherIds = others.map((other) => other.id);
@@ -165,19 +268,56 @@ async function mergeIn(lane: Lane, userId: string, ids: string[]) {
 
   const everyone = [primary, ...others];
   const everyoneIds = everyone.map((print) => print.id);
-  const ownerIds = (print: (typeof everyone)[number]) =>
+  const ownerIds = (print: Mergeable) =>
     [...print.plates, ...print.previewImages, ...print.descriptionImages].map((row) => row.id);
+
+  // What a merge of duplicates takes of the others; a merge of parts takes it all.
+  const bring = dup ? (dup.files ? await filesToBring(primary, others, dup.hashed) : new Set<string>()) : null;
+  const comes = (row: { id: string }) => !bring || bring.has(row.id);
+  // The kept model's description stays; with none, it takes the first of the others', and its pictures.
+  const describes = dup && !primary.notes?.trim() ? others.find((other) => other.notes?.trim()) : undefined;
+  const heldPictures = new Set(primary.previewImages.flatMap((image) => image.contentSha256 ?? []));
+  const pictures = new Map(
+    others.map((other) => [
+      other.id,
+      !dup
+        ? other.previewImages
+        : dup.pictures
+          ? other.previewImages.filter((image) => {
+              if (!image.contentSha256) return true;
+              if (heldPictures.has(image.contentSha256)) return false;
+              heldPictures.add(image.contentSha256);
+              return true;
+            })
+          : [],
+    ]),
+  );
+  const movingPictures = new Set([...pictures.values()].flat().map((image) => image.id));
+  const takenOf = (other: Mergeable) =>
+    dup
+      ? [
+          ...other.plates.filter(comes).map((plate) => plate.id),
+          ...pictures.get(other.id)!.map((image) => image.id),
+          ...(other.id === describes?.id ? other.descriptionImages.map((image) => image.id) : []),
+        ]
+      : ownerIds(other);
+
   const pictureCopies: [string, string][] = [];
   for (const other of others) {
     if (!other.assetsPath) continue;
-    const pictures = await ownedAssetFiles(other.assetsPath, ownerIds(other));
-    for (const file of pictures.filter((picture) => assetKindOf(picture) !== "thumb")) {
+    const owned = await ownedAssetFiles(other.assetsPath, takenOf(other));
+    for (const file of owned.filter((picture) => assetKindOf(picture) !== "thumb")) {
       pictureCopies.push([path.join(STORAGE, other.assetsPath, file), path.join(STORAGE, home, file)]);
     }
   }
 
-  // The commit deletes them.
-  const notMerged = async () => (await prisma.print.count({ where: { id: { in: otherIds } } })) > 0;
+  // The commit deletes them, or, of duplicates, which go after it, raises the kept model's revision.
+  const notMerged = dup
+    ? async () =>
+        (await prisma.print.findUnique({ where: { id: primary.id }, select: { revision: true } }))?.revision ===
+        primary.revision
+    : async () => (await prisma.print.count({ where: { id: { in: otherIds } } })) > 0;
+  const mergeable = (row: Print) => (dup ? !row.toolId : isOwnUpload(row));
   const cover = await withPicturesCopied(pictureCopies, notMerged, () =>
     prisma.$transaction(
       async (tx) => {
@@ -188,7 +328,16 @@ async function mergeIn(lane: Lane, userId: string, ids: string[]) {
         const added =
           (await tx.plate.count({ where: unread })) +
           (await tx.previewImage.count({ where: unread })) +
-          (await tx.descriptionImage.count({ where: unread }));
+          (await tx.descriptionImage.count({ where: unread })) +
+          // Of duplicates, a file that wasn't looked at would go with its model.
+          (dup
+            ? await tx.printFile.count({
+                where: {
+                  printId: { in: everyoneIds },
+                  id: { notIn: everyone.flatMap((print) => print.files.map((file) => file.id)) },
+                },
+              })
+            : 0);
         // Read again, as what's written below would overwrite any change since. A model that's no longer an upload
         // can't be merged, and one whose pictures moved has them somewhere other than where they were copied.
         const rows = await tx.print.findMany({ where: { id: { in: everyoneIds } } });
@@ -196,18 +345,23 @@ async function mergeIn(lane: Lane, userId: string, ids: string[]) {
         const changed =
           current.length !== everyone.length ||
           current.some(
-            (row, index) => !isOwnUpload(row) || row.assetsPath !== (index ? everyone[index].assetsPath : home),
+            (row, index) => !mergeable(row) || row.assetsPath !== (index ? everyone[index].assetsPath : home),
           );
         if (added || changed) {
           throw new HttpError(409, "These models changed while they were being merged. Please try again.");
         }
         const [keptNow, ...othersNow] = current;
-        const notes = mergedNotes(keptNow, othersNow);
+        const notes = !dup
+          ? mergedNotes(keptNow, othersNow)
+          : keptNow.notes?.trim()
+            ? keptNow.notes
+            : (othersNow.find((other) => other.id === describes?.id)?.notes ?? keptNow.notes);
         // A model whose first plate is a sliced print already has what a prepared file would be.
         const adoptedPrepared =
           keptNow.preparedFileId || keptNow.preparedMetadata !== null
             ? null
-            : (othersNow.find((other) => other.preparedFileId)?.preparedFileId ?? null);
+            : (othersNow.find((other) => other.preparedFileId && comes({ id: other.preparedFileId }))?.preparedFileId ??
+              null);
 
         await tx.print.updateMany({ where: { id: { in: otherIds } }, data: { preparedFileId: null } });
 
@@ -230,11 +384,12 @@ async function mergeIn(lane: Lane, userId: string, ids: string[]) {
         };
         for (const plate of keptPlates) namesIn(plate.folder).add(plate.filename.toLowerCase());
         const instances = new Set(keptPlates.flatMap((plate) => plate.sourceInstanceId ?? []));
-        for (const plate of otherIds.flatMap((id) => platesOf(id))) {
+        for (const plate of otherIds.flatMap((id) => platesOf(id)).filter(comes)) {
           const filename = freePlateFilename(plate.filename, namesIn(plate.folder));
           namesIn(plate.folder).add(filename.toLowerCase());
+          // A duplicate's profile is its own source's, which isn't the kept model's: it keeps what was read of it.
           const instance =
-            plate.sourceInstanceId && !instances.has(plate.sourceInstanceId) ? plate.sourceInstanceId : null;
+            !dup && plate.sourceInstanceId && !instances.has(plate.sourceInstanceId) ? plate.sourceInstanceId : null;
           if (instance) instances.add(instance);
           await tx.plate.update({
             where: { id: plate.id },
@@ -248,7 +403,12 @@ async function mergeIn(lane: Lane, userId: string, ids: string[]) {
           });
         }
 
-        await tx.printFile.updateMany({ where: { printId: { in: otherIds } }, data: { printId: primary.id } });
+        await tx.printFile.updateMany({
+          where: { printId: { in: otherIds }, ...(bring ? { id: { in: [...bring] } } : {}) },
+          // A duplicate's file would be asked for again at its own site, not the kept model's: it's a file someone
+          // added from now on.
+          data: { printId: primary.id, ...(dup ? { importedFrom: null } : {}) },
+        });
         const demoted = othersNow.flatMap((other) =>
           other.preparedFileId && other.preparedFileId !== adoptedPrepared ? [other.preparedFileId] : [],
         );
@@ -264,6 +424,7 @@ async function mergeIn(lane: Lane, userId: string, ids: string[]) {
         });
         const gallery = everyoneIds
           .flatMap((id) => images.filter((image) => image.printId === id))
+          .filter((image) => !dup || image.printId === primary.id || movingPictures.has(image.id))
           .toSorted((a, b) => Number(a.generated) - Number(b.generated));
 
         // Two phases, as in previewImageService, to avoid (printId, position) collisions.
@@ -277,7 +438,10 @@ async function mergeIn(lane: Lane, userId: string, ids: string[]) {
           await tx.previewImage.update({ where: { id: image.id }, data: { position: index } });
         }
 
-        await tx.descriptionImage.updateMany({ where: { printId: { in: otherIds } }, data: { printId: primary.id } });
+        await tx.descriptionImage.updateMany({
+          where: { printId: { in: dup ? (describes ? [describes.id] : []) : otherIds } },
+          data: { printId: primary.id },
+        });
 
         // Their pages on other sites are the merged model's, where it doesn't have them already, within the limit a
         // model's links have: past it, the merge is refused rather than any of them dropped.
@@ -287,7 +451,18 @@ async function mergeIn(lane: Lane, userId: string, ids: string[]) {
           where: { printId: { in: otherIds } },
           orderBy: { createdAt: "asc" },
         });
-        const joining = theirs.filter((link) => {
+        // A duplicate's own source is one of the kept model's pages from now on, under the id an import knows it by,
+        // so importing that page again finds the kept model (importService's findExistingImportedPrint).
+        const sources = (dup ? othersNow : []).flatMap((other) => {
+          const url = buildImportSourceUrl(other.sourceProvider, other.sourceExternalId);
+          if (!url || !other.sourceProvider || !other.sourceExternalId) return [];
+          const source = { provider: other.sourceProvider, externalId: other.sourceExternalId };
+          return [{ ...source, url, addedBy: MERGED_SOURCE, createdAt: other.createdAt }];
+        });
+        if (dup && keptNow.sourceProvider && keptNow.sourceExternalId) {
+          pages.add(page({ provider: keptNow.sourceProvider, externalId: keptNow.sourceExternalId }));
+        }
+        const joining = [...sources, ...theirs].filter((link) => {
           if (pages.has(page(link))) return false;
           pages.add(page(link));
           return true;
@@ -300,7 +475,14 @@ async function mergeIn(lane: Lane, userId: string, ids: string[]) {
           );
         }
         await tx.printSiteLink.createMany({
-          data: joining.map(({ id: _id, printId: _printId, ...link }) => ({ ...link, printId: primary.id })),
+          data: joining.map(({ provider, externalId, url, addedBy, createdAt }) => ({
+            provider,
+            externalId,
+            url,
+            addedBy,
+            createdAt,
+            printId: primary.id,
+          })),
         });
 
         await tx.printRecord.updateMany({ where: { printId: { in: otherIds } }, data: { printId: primary.id } });
@@ -343,7 +525,8 @@ async function mergeIn(lane: Lane, userId: string, ids: string[]) {
             ...(notes === keptNow.notes ? {} : FORGOTTEN_AI_DESCRIPTION),
           },
         });
-        await tx.print.deleteMany({ where: { id: { in: otherIds } } });
+        // Duplicates go after the commit, each as any model does, with the files it still has.
+        if (!dup) await tx.print.deleteMany({ where: { id: { in: otherIds } } });
         return gallery.at(0);
       },
       // Sequential writes, per plate and picture of every model.
@@ -353,9 +536,21 @@ async function mergeIn(lane: Lane, userId: string, ids: string[]) {
 
   // The merge stands from here on, so nothing below fails it.
   const didNot = (step: string) => (error: unknown) => log.warn(`couldn't ${step}`, { print: primary.id, error });
-  for (const other of others) {
+  const left = new Set<string>();
+  if (dup) {
+    // In this turn, so nothing is added to one between its part moving and its going.
+    for (const other of others) {
+      try {
+        await removeModelIn(lane, other.id);
+      } catch (error) {
+        left.add(other.id);
+        log.warn("couldn't remove a merged duplicate", { print: other.id, error });
+      }
+    }
+  }
+  for (const other of others.filter((model) => !left.has(model.id))) {
     for (const plate of other.plates) await removeAsset(other.assetsPath, plateThumbFile(plate.id));
     await removeAssetHome(other.assetsPath, ownerIds(other)).catch(didNot("clear a merged model's pictures"));
   }
-  return { primary, others, home, cover };
+  return { primary, others, home, cover, left };
 }

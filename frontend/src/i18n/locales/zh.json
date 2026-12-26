@@ -6669,6 +6669,7 @@
       "badge": "{{provider}}：打开模型页面",
       "addedOn": "添加于 {{date}}",
       "publishedOn": "发布于 {{date}}",
+      "mergedFrom": "来自已合并的重复模型，导入于 {{date}}",
       "menu": "{{provider}} 链接",
       "open": "在 {{provider}} 中打开",
       "copy": "复制链接",
@@ -8287,6 +8288,43 @@
       "filamentChip": "{{name}}，颜色 {{color}}",
       "tooLong": "最多 {{max}} 个字符。",
       "clearPrinter": "清除打印机"
+    },
+    "duplicates": {
+      "badge_other": "此模型你还有 {{count}} 份",
+      "toast": "此模型你有不止一份。请查看“3D 预览”旁的标记。",
+      "review": "查看",
+      "title": "合并重复模型",
+      "keep": "保留",
+      "keepHelp": "点击要保留的模型：它保留自己的名称、描述、分类、许可协议和来源。勾选的模型会合并到它里面，然后被删除。",
+      "include": "合并到保留的模型",
+      "stays": "保持不变",
+      "printed": "已打印 {{n}} 次",
+      "match": {
+        "all": "所有文件相同",
+        "some": "{{total}} 个文件中有 {{identical}} 个相同",
+        "none": "没有相同的文件",
+        "onlyHere": "仅此处有 {{n}} 个"
+      },
+      "bring": "同时带入",
+      "files": "它没有的文件",
+      "filesCount": "它没有的文件（{{n}}）",
+      "filesHelp": "其他模型中，保留的模型没有副本的模型文件和附加文件。关闭后，它们会随所属模型一起删除。",
+      "pictures": "它们的图片",
+      "picturesCount": "它们的图片（{{n}}）",
+      "picturesHelp": "保留的模型已有的图片不会重复添加。关闭后，它们的图片会随所属模型一起删除。",
+      "always": "标签、合集、收藏和打印历史始终会带入。",
+      "nothingTicked": "请至少勾选一个要合并的其他模型。",
+      "after": {
+        "removed": "删除：{{what}}。",
+        "freed": "可释放约 {{size}}。",
+        "links": "添加链接：{{sites}}。",
+        "keeps": "“{{name}}”保留自己的名称、描述、分类、许可协议和来源。",
+        "shareLink_other": "{{names}}有分享链接，合并后将失效。"
+      },
+      "notDuplicates": "不是重复模型",
+      "notDuplicatesHelp": "它们不会再被当作此模型的重复模型提示。",
+      "dismissed": "它们不会再被当作此模型的重复模型提示。",
+      "dismissFailed": "无法保存，请重试。"
     },
     "shareLinks": {
       "action": "分享链接…",

@@ -1,0 +1,46 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { UnauthorizedError } from "../../api/client";
+import { type Print, PrintGoneError, type PrintDuplicates, printsApi } from "../../api/prints";
+
+/** The user's other models that hold the same model files as the one shown. Only for their own model that no tool
+ *  made: another person's, or a tool's, isn't theirs to merge. */
+export function useDuplicates(print: Pick<Print, "id" | "owner" | "tool_id"> | null, onUnauthorized?: () => void) {
+  const id = print && !print.owner && !print.tool_id ? print.id : null;
+  const [found, setFound] = useState<PrintDuplicates | null>(null);
+  // The latest request's number: an answer to an older one is dropped.
+  const asked = useRef(0);
+  const unauthorized = useRef(onUnauthorized);
+  useEffect(() => {
+    unauthorized.current = onUnauthorized;
+  }, [onUnauthorized]);
+
+  /** Asks again. False when the model is gone, so nothing here is about it any more; true otherwise, also when the
+   *  answer didn't come. */
+  const reload = useCallback(async (): Promise<boolean> => {
+    if (!id) return true;
+    const mine = ++asked.current;
+    try {
+      const next = await printsApi.getDuplicates(id);
+      if (mine === asked.current) setFound(next);
+      return true;
+    } catch (err) {
+      if (mine !== asked.current) return true;
+      if (err instanceof PrintGoneError) {
+        setFound(null);
+        return false;
+      }
+      if (err instanceof UnauthorizedError) unauthorized.current?.();
+      // Otherwise the badge just doesn't show: it's an extra, not something to raise an error over.
+      else console.error(err);
+      return true;
+    }
+  }, [id]);
+
+  // A model's first answer; asking for the next model drops one still on its way for the last.
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  // The last model's answer is never the next one's.
+  return { found: found && found.model.id === id ? found : null, reload };
+}

@@ -6943,6 +6943,7 @@
       "badge": "{{provider}}: Seite des Modells öffnen",
       "addedOn": "Hinzugefügt am {{date}}",
       "publishedOn": "Veröffentlicht am {{date}}",
+      "mergedFrom": "Aus einem zusammengeführten Duplikat, importiert am {{date}}",
       "menu": "{{provider}}-Link",
       "open": "Auf {{provider}} öffnen",
       "copy": "Link kopieren",
@@ -8669,6 +8670,45 @@
       "filamentChip": "{{name}}, Farbe {{color}}",
       "tooLong": "Höchstens {{max}} Zeichen.",
       "clearPrinter": "Drucker leeren"
+    },
+    "duplicates": {
+      "badge_one": "Du hast dieses Modell noch {{count}}-mal",
+      "badge_other": "Du hast dieses Modell noch {{count}}-mal",
+      "toast": "Du hast dieses Modell mehrfach. Sieh dir das Zeichen neben der 3D-Vorschau an.",
+      "review": "Ansehen",
+      "title": "Duplikate zusammenführen",
+      "keep": "Behalten",
+      "keepHelp": "Klicke auf das Modell, das bleiben soll: Es behält Namen, Beschreibung, Kategorie, Lizenz und Quelle. Die angehakten werden mit ihm zusammengeführt und gelöscht.",
+      "include": "Mit dem behaltenen zusammenführen",
+      "stays": "Bleibt, wie es ist",
+      "printed": "{{n}}× gedruckt",
+      "match": {
+        "all": "Alle Dateien identisch",
+        "some": "{{identical}} von {{total}} Dateien identisch",
+        "none": "Keine identischen Dateien",
+        "onlyHere": "{{n}} nur hier"
+      },
+      "bring": "Auch übernehmen",
+      "files": "Dateien, die es nicht hat",
+      "filesCount": "Dateien, die es nicht hat ({{n}})",
+      "filesHelp": "Modelldateien und Zusatzdateien der anderen, von denen das behaltene Modell keine Kopie hat. Ausgeschaltet werden sie mit ihrem Modell gelöscht.",
+      "pictures": "Ihre Bilder",
+      "picturesCount": "Ihre Bilder ({{n}})",
+      "picturesHelp": "Ein Bild, das das behaltene Modell schon hat, kommt nicht doppelt dazu. Ausgeschaltet werden ihre Bilder mit ihrem Modell gelöscht.",
+      "always": "Tags, Sammlungen, Favorit und Druckverlauf kommen immer mit.",
+      "nothingTicked": "Hake mindestens ein weiteres Modell zum Zusammenführen an.",
+      "after": {
+        "removed": "Gelöscht: {{what}}.",
+        "freed": "Macht etwa {{size}} frei.",
+        "links": "Neue Links: {{sites}}.",
+        "keeps": "„{{name}}“ behält Namen, Beschreibung, Kategorie, Lizenz und Quelle.",
+        "shareLink_one": "{{names}} hat einen Link zum Teilen, der dann nicht mehr funktioniert.",
+        "shareLink_other": "{{names}} haben Links zum Teilen, die dann nicht mehr funktionieren."
+      },
+      "notDuplicates": "Keine Duplikate",
+      "notDuplicatesHelp": "Sie werden nicht mehr als Duplikate dieses Modells angeboten.",
+      "dismissed": "Sie werden nicht mehr als Duplikate dieses Modells angeboten.",
+      "dismissFailed": "Das konnte nicht gespeichert werden. Bitte versuche es erneut."
     },
     "shareLinks": {
       "action": "Link teilen…",

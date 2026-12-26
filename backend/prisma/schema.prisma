@@ -323,6 +323,9 @@ model Print {
   siteLinks                PrintSiteLink[]
   publishJobs              PublishJob[]
   shareLink                ShareLink?
+  // The pairs this model is in that its owner said aren't duplicates (services/duplicateModels.ts).
+  notDuplicatesA           DuplicateDismissal[]     @relation("DuplicateDismissalA")
+  notDuplicatesB           DuplicateDismissal[]     @relation("DuplicateDismissalB")
 
   @@unique([userId, categoryId, nameNormalized])
   @@unique([userId, sourceProvider, sourceExternalId])
@@ -361,6 +364,20 @@ model PrintSiteLink {
 /// One operation that places, moves or removes a model's files (src/modelFiles/journal.ts). Written before storage
 /// changes: its entries list every place it may put a file and every file it will remove, and its status, flipped in
 /// the transaction that writes the rows, says what a crash or a lost answer left behind.
+/// Two of a user's models that share files and that their owner said aren't duplicates
+/// (services/duplicateModels.ts). The smaller id is A, so a pair is one row. Goes with either model.
+model DuplicateDismissal {
+  id        String   @id @default(cuid())
+  printAId  String
+  printA    Print    @relation("DuplicateDismissalA", fields: [printAId], references: [id], onDelete: Cascade)
+  printBId  String
+  printB    Print    @relation("DuplicateDismissalB", fields: [printBId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([printAId, printBId])
+  @@index([printBId])
+}
+
 model ModelOperation {
   id        String               @id
   /// The model; no relation, as the row outlives a delete.
@@ -828,8 +845,9 @@ model Plate {
   // What the model page shows of that profile -- its name, time, filament, plates, printer and settings -- read from
   // its provider and its 3MF (services/printProfileService.ts StoredProfile). Null until first read.
   profile          Json?
-  // SHA-256 of the file, recorded when it's stored (with file reuse on) or when first needed. The file may be edited
-  // outside Thingport, so this is checked against the file before it's relied on.
+  // SHA-256 of the file, recorded when it's stored, or when first needed for one from before that. It's what finds
+  // the same file in another of its owner's models (services/duplicateModels.ts). The file may be edited outside
+  // Thingport, so this is checked against the file before it's relied on.
   contentSha256    String?
   // What the file was when the file reuse backfill last made it share its bytes with an identical one (its inode and
   // ctime, in nanoseconds): a file that still matches is left alone on the next run. Any change to the file, or a new
