@@ -389,7 +389,12 @@ async function mergeIn(lane: Lane, userId: string, ids: string[], dup?: Duplicat
           names.set(folder ?? "", taken);
           return taken;
         };
-        for (const plate of keptPlates) namesIn(plate.folder).add(plate.filename.toLowerCase());
+        const files = await tx.printFile.findMany({
+          where: { printId: { in: everyoneIds }, role: { not: "LICENSE" } },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        });
+        const keptFiles = files.filter((file) => file.printId === primary.id);
+        for (const row of [...keptPlates, ...keptFiles]) namesIn(row.folder).add(row.filename.toLowerCase());
         const instances = new Set(keptPlates.flatMap((plate) => plate.sourceInstanceId ?? []));
         for (const plate of otherIds.flatMap((id) => platesOf(id)).filter(comes)) {
           const filename = freePlateFilename(plate.filename, namesIn(plate.folder));
@@ -410,6 +415,11 @@ async function mergeIn(lane: Lane, userId: string, ids: string[], dup?: Duplicat
           });
         }
 
+        for (const file of otherIds.flatMap((id) => files.filter((one) => one.printId === id)).filter(comes)) {
+          const filename = freePlateFilename(file.filename, namesIn(file.folder));
+          namesIn(file.folder).add(filename.toLowerCase());
+          if (filename !== file.filename) await tx.printFile.update({ where: { id: file.id }, data: { filename } });
+        }
         await tx.printFile.updateMany({
           where: { printId: { in: otherIds }, ...(bring ? { id: { in: [...bring] } } : {}) },
           // A duplicate's file would be asked for again at its own site, not the kept model's: it's a file someone

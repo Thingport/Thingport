@@ -386,6 +386,26 @@ describe("merging duplicates", () => {
     expect(await checkLibraryInvariants(kit.scope())).toEqual([]);
   });
 
+  it("numbers a file that comes along under a name the kept model has", async () => {
+    const owner = await kit.user();
+    const bytes = kit.distinctBytes();
+    const spec = () => ({
+      plates: [{ name: "a.stl", bytes }],
+      supporting: [{ name: "Guide.pdf", bytes: kit.distinctBytes() }],
+    });
+    const kept = await kit.model(owner, spec());
+    const other = await kit.model(owner, spec());
+
+    expect((await merge(owner, kept.print.id, [other.print.id])).status).toBe(200);
+
+    const files = await prisma.printFile.findMany({ where: { printId: kept.print.id } });
+    expect(Object.fromEntries(files.map((file) => [file.id, file.filename]))).toEqual({
+      [kept.files[0].id]: "Guide.pdf",
+      [other.files[0].id]: "Guide (2).pdf",
+    });
+    expect(await checkLibraryInvariants(kit.scope())).toEqual([]);
+  });
+
   it("brings the others' pictures only when asked, and their description only where the kept model has none", async () => {
     const owner = await kit.user();
     const bytes = kit.distinctBytes();

@@ -73,6 +73,8 @@ export default function DuplicateSetsList({ source, onCount, onChanged, onUnauth
   const admin = Boolean(source.mergeBy);
   const [found, setFound] = useState<DuplicateSets | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Apart, as reading the list again clears the other.
+  const [dismissError, setDismissError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [dismissing, setDismissing] = useState<string | null>(null);
   // The set under review stays while its dialog fades out.
@@ -150,7 +152,7 @@ export default function DuplicateSetsList({ source, onCount, onChanged, onUnauth
   /** None of the set's models is another's duplicate: every pair among them is remembered. */
   const dismiss = async (set: DuplicateSet) => {
     setDismissing(set.model.id);
-    setError(null);
+    setDismissError(null);
     try {
       const models = [set.model, ...set.duplicates];
       for (const [index, model] of models.slice(0, -1).entries()) {
@@ -161,12 +163,8 @@ export default function DuplicateSetsList({ source, onCount, onChanged, onUnauth
       }
       showToast({ message: t("models:duplicates.list.dismissed"), severity: "info" });
     } catch (err) {
-      // A toast, as reading the list again clears what's shown in it.
       if (err instanceof UnauthorizedError) told.current.onUnauthorized?.();
-      else {
-        const message = err instanceof Error ? err.message : t("models:duplicates.dismissFailed");
-        showToast({ message, severity: "error" });
-      }
+      else setDismissError(err instanceof Error ? err.message : t("models:duplicates.dismissFailed"));
     } finally {
       setDismissing(null);
       await reload();
@@ -223,6 +221,11 @@ export default function DuplicateSetsList({ source, onCount, onChanged, onUnauth
       )}
       {!checking && last?.failed && <Alert severity="warning">{t("models:duplicates.list.checkFailed")}</Alert>}
       {error && <Alert severity="error">{error}</Alert>}
+      {dismissError && (
+        <Alert severity="error" onClose={() => setDismissError(null)}>
+          {dismissError}
+        </Alert>
+      )}
     </>
   );
 

@@ -23,7 +23,8 @@ share some files show in the lists below.
 
 Choose the badge, or **Review** on a set in a list, to open **Merge duplicates**:
 
-1. Click the model to keep. It keeps its name, description, category, licence and source.
+1. Click the model to keep. It keeps its name, description, category, licence and source. If it has
+   no description, it takes another's.
 2. Tick the ones to merge into it. The ones sure to be the same design are ticked already; one that shares only some
    files waits for your tick.
 3. Under **Also bring over**, choose what comes along from the others.

@@ -52,8 +52,9 @@ Uploads from the browser leave your originals untouched. The consume folder move
 so copy into it rather than moving your only copy there.
 
 Uploading the same folder twice reuses the folders Thingport already made for it, but the models are added again, with
-" (2)" after their names. Thingport then lists them as [duplicates](../features/duplicates.md), which you can merge
-back into one, but importing each folder once saves the work.
+" (2)" after their names. Thingport then lists those with the same 3D files as
+[duplicates](../features/duplicates.md), which you can merge back into one, but importing each folder once saves the
+work.
 
 ## Afterwards
 

@@ -94,17 +94,12 @@ async function run(state: DuplicateCheck, userId: string | null): Promise<void> 
         where: { ...where, id: { gt: after } },
         orderBy: { id: "asc" },
         take: PAGE,
-        // What hashOne reads a plate by (STORED.plate.select), and whose it is.
-        select: { id: true, storagePath: true, sourcePath: true, print: { select: { userId: true } } },
+        select: { id: true, print: { select: { userId: true } } },
       });
       if (!rows.length) break;
       for (const row of rows) {
-        // A move changes where files are: a file read mid-move would only be skipped, so wait for it, then read the rows
-        // again, as they say where the files were.
-        if (currentStorageMove()?.running) {
-          while (currentStorageMove()?.running) await sleep(1000);
-          break;
-        }
+        // A move changes where files are: a file read mid-move would only be skipped, so wait for it.
+        while (currentStorageMove()?.running) await sleep(1000);
         // A person's own check is reading theirs: left to it, so no file is read twice and they're told once.
         if (userId === null && checks.get(row.print.userId)?.running) {
           state.done += 1;
@@ -112,7 +107,9 @@ async function run(state: DuplicateCheck, userId: string | null): Promise<void> 
           continue;
         }
         try {
-          const result = await hashOne("plate", row);
+          // Where it is now, not when the page was read: its model may have been renamed or moved since.
+          const plate = await prisma.plate.findUnique({ where: { id: row.id }, select: STORED.plate.select });
+          const result = plate ? await hashOne("plate", plate) : "it was removed";
           if (result === true) {
             state.hashed += 1;
             owners.add(row.print.userId);
