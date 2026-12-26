@@ -338,7 +338,8 @@ function StatusPill({ kept, label }: { kept: boolean; label: string }) {
   );
 }
 
-function Outcome({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+/** One line of what a merge does, under its icon. */
+export function Outcome({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <Stack component="li" direction="row" spacing={1} alignItems="flex-start">
       <Box sx={{ display: "flex", mt: "1px" }}>{icon}</Box>

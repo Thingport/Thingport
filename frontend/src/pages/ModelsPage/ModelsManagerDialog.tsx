@@ -2,19 +2,21 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
+import FilterNoneRoundedIcon from "@mui/icons-material/FilterNoneRounded";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import HealingOutlinedIcon from "@mui/icons-material/HealingOutlined";
 import type { Category, CategoryKind, CategoryMetaInput } from "../../api/categories";
-import type { Print } from "../../api/prints";
+import { type Print, printsApi } from "../../api/prints";
 import { aiCategorizationApi } from "../../api/aiCategorization";
 import { categoriesApi, resetIsNoop } from "../../api/categories";
 import { UnauthorizedError } from "../../api/client";
+import DuplicateSetsList, { OWN_DUPLICATES } from "../../components/duplicates/DuplicateSetsList";
 import SectionedDialog from "../../components/SectionedDialog";
 import MissingFilesTabs from "../../components/missingFiles/MissingFilesTabs";
 import CategoryManager from "./CategoryManager";
 import AiCategorizationPanel from "./AiCategorizationPanel";
 
-export type ModelsManagerSection = "categories" | "folders" | "ai" | "repair";
+export type ModelsManagerSection = "categories" | "folders" | "ai" | "repair" | "duplicates";
 
 type Props = {
   /** The section to open on, or null when closed. */
@@ -71,6 +73,25 @@ export default function ModelsManagerDialog({
     };
   }, [open, onUnauthorized]);
 
+  // How many sets of duplicates there are, for the section's count: asked on opening, and kept by the list after.
+  const [duplicateSets, setDuplicateSets] = useState<number | null>(null);
+  const isOpen = Boolean(open);
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    void printsApi
+      .listDuplicateSets()
+      .then((found) => {
+        if (active) setDuplicateSets(found.total);
+      })
+      .catch((err: unknown) => {
+        if (active && err instanceof UnauthorizedError) onUnauthorized?.();
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, onUnauthorized]);
+
   // Null until known; the reset button stays off meanwhile, as a reset at the defaults changes nothing.
   const [categoriesAtDefaults, setCategoriesAtDefaults] = useState<boolean | null>(null);
   useEffect(() => {
@@ -116,6 +137,12 @@ export default function ModelsManagerDialog({
       : []),
     // Always here, so a library that looks broken has a way back to the repair after the dialog was waved off.
     { id: "repair" as const, label: t("models:manager.repair"), icon: <HealingOutlinedIcon fontSize="small" /> },
+    {
+      id: "duplicates" as const,
+      label: t("models:manager.duplicates"),
+      icon: <FilterNoneRoundedIcon fontSize="small" />,
+      ...(duplicateSets ? { count: duplicateSets } : {}),
+    },
   ];
 
   const managerFor = (kind: CategoryKind) => (
@@ -153,6 +180,14 @@ export default function ModelsManagerDialog({
         />
       )}
       {section === "repair" && <MissingFilesTabs onStarted={onClose} />}
+      {section === "duplicates" && (
+        <DuplicateSetsList
+          source={OWN_DUPLICATES}
+          onCount={setDuplicateSets}
+          onChanged={onLibraryChanged}
+          onUnauthorized={onUnauthorized}
+        />
+      )}
     </SectionedDialog>
   );
 }

@@ -20,6 +20,8 @@ import { createUploadedModel, type UploadedFile } from "../services/uploadServic
 import { uploadFolders, uploadGroups } from "../intake/upload";
 import { plateStillNames, plateThumbPath, relocatePrintsForToken } from "../services/printService";
 import { assignCategory, setPrintCategory } from "../services/printCategoryService";
+import { currentDuplicateCheck, duplicateCheckOut, startDuplicateCheck } from "../services/duplicateCheck";
+import { dismissDuplicates, duplicateSets, duplicatesOf } from "../services/duplicateModels";
 import { mergeModels } from "../services/modelMergeService";
 import { galleryCardPicture } from "../services/previewImageService";
 import { galleryCover } from "../dto";
@@ -432,6 +434,44 @@ router.get(
     const quality = await printQuality(req.userId!, req.params.id);
     if (!quality) throw new HttpError(404, "Print not found");
     res.json(quality);
+  }),
+);
+
+// Every set of the user's models that hold the same model files, and the check that reads the files stored before a
+// hash was kept (services/duplicateCheck.ts).
+router.get(
+  "/prints/duplicates",
+  asyncHandler(async (req, res) => {
+    const found = await duplicateSets(req.userId!);
+    res.json({ ...found, check: duplicateCheckOut(currentDuplicateCheck(req.userId!)) });
+  }),
+);
+
+router.post(
+  "/prints/duplicates/check",
+  asyncHandler(async (req, res) => {
+    res.json({ check: duplicateCheckOut(startDuplicateCheck(req.userId!)) });
+  }),
+);
+
+// The user's other models that hold the same model files as this one.
+router.get(
+  "/print/:id/duplicates",
+  asyncHandler(async (req, res) => {
+    const found = await duplicatesOf(req.userId!, req.params.id);
+    if (!found) throw new HttpError(404, "Print not found");
+    res.json(found);
+  }),
+);
+
+// `ids` aren't duplicates of this model: they aren't offered as such again.
+const dismissDuplicatesSchema = z.object({ ids: z.array(z.string()).min(1).max(100) });
+router.post(
+  "/print/:id/duplicates/dismiss",
+  asyncHandler(async (req, res) => {
+    const body = parseBody(dismissDuplicatesSchema, req.body);
+    await dismissDuplicates(req.userId!, req.params.id, body.ids);
+    res.status(204).end();
   }),
 );
 
@@ -1194,18 +1234,28 @@ router.post(
   }),
 );
 
-// `ids` are merged into `primary_id` and deleted; it may list `primary_id` too.
-const mergeModelsSchema = z.object({ primary_id: z.string(), ids: z.array(z.string()).min(1).max(500) });
+// `ids` are merged into `primary_id` and deleted; it may list `primary_id` too. With `duplicates`, they're the same
+// design kept more than once: their sources become links of the kept model, and of their files and pictures only what
+// it asks for comes along (services/modelMergeService.ts).
+const mergeModelsSchema = z.object({
+  primary_id: z.string(),
+  ids: z.array(z.string()).min(1).max(500),
+  duplicates: z.object({ files: z.boolean(), pictures: z.boolean() }).optional(),
+});
 router.post(
   "/prints/merge",
   asyncHandler(async (req, res) => {
     const body = parseBody(mergeModelsSchema, req.body);
-    const { primary, merged } = await mergeModels(req.userId!, body.primary_id, body.ids);
+    const { primary, merged } = await mergeModels(req.userId!, body.primary_id, body.ids, body.duplicates);
     void createLog({
       userId: req.userId!,
       action: "models_merged",
       targetId: primary.id,
-      details: { name: primary.name, merged: merged.map((print) => print.name) },
+      details: {
+        name: primary.name,
+        merged: merged.map((print) => print.name),
+        ...(body.duplicates ? { duplicates: true } : {}),
+      },
     });
     // The others are gone by now, so an error here would offer a retry that can only answer 404.
     const print = await printOutById(req.userId!, primary.id).catch((error: unknown) => {

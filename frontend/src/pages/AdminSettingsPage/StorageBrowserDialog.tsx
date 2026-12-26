@@ -39,6 +39,7 @@ import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import SearchIcon from "@mui/icons-material/Search";
 import ThreeDRotationOutlinedIcon from "@mui/icons-material/ThreeDRotationOutlined";
 import ViewInArOutlinedIcon from "@mui/icons-material/ViewInArOutlined";
+import FilterNoneRoundedIcon from "@mui/icons-material/FilterNoneRounded";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import {
   adminApi,
@@ -52,6 +53,7 @@ import {
   type StorageSearchResult,
   type SupportingFilter,
 } from "../../api/admin";
+import DuplicateSetsList, { EVERYONES_DUPLICATES } from "../../components/duplicates/DuplicateSetsList";
 import { UnauthorizedError } from "../../api/client";
 import ShareBar from "../../components/charts/ShareBar";
 import { segmentFill } from "../../components/charts/SegmentedBar";
@@ -143,6 +145,26 @@ export default function StorageBrowserDialog({ onClose, onUnauthorized, supporti
   const [searchError, setSearchError] = React.useState<{ key: string; message: string } | null>(null);
   const [menu, setMenu] = React.useState<{ file: StorageFile; anchor: MenuAnchor; inResults: boolean } | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
+  // Everyone's duplicate models in place of the files, until a folder is opened or the search or a filter changes:
+  // kept as the query it was turned on under. And how many sets there are, once that's known.
+  const [duplicatesFor, setDuplicatesFor] = React.useState<BrowserQuery | null>(null);
+  const duplicates = duplicatesFor === query;
+  const [duplicateSets, setDuplicateSets] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    let active = true;
+    // Only the count for the chip: the list reads it again when it's opened.
+    adminApi.duplicateSets().then(
+      (found) => {
+        if (active) setDuplicateSets(found.total);
+      },
+      (err: unknown) => {
+        if (active && err instanceof UnauthorizedError) onUnauthorized?.();
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [onUnauthorized]);
   // Bumped when files change: what was read before is read again.
   const [version, setVersion] = React.useState(0);
   const generation = React.useRef(0);
@@ -223,6 +245,7 @@ export default function StorageBrowserDialog({ onClose, onUnauthorized, supporti
     });
 
   const openFolder = (path: string) => {
+    setDuplicatesFor(null);
     setFolder(path);
     setExpanded((prev) => new Set([...prev, ...ancestorsOf(path)]));
   };
@@ -466,10 +489,36 @@ export default function StorageBrowserDialog({ onClose, onUnauthorized, supporti
                   : t("adminSettings.storageBrowser.missing")
               }
             />
+            <Chip
+              size="small"
+              clickable
+              aria-pressed={duplicates}
+              color="primary"
+              variant={duplicates ? "filled" : "outlined"}
+              onClick={() => setDuplicatesFor(duplicates ? null : query)}
+              icon={<FilterNoneRoundedIcon />}
+              label={
+                duplicateSets
+                  ? t("adminSettings.storageBrowser.duplicatesCount", {
+                      sets: new Intl.NumberFormat(i18n.language).format(duplicateSets),
+                    })
+                  : t("adminSettings.storageBrowser.duplicates")
+              }
+            />
           </Stack>
 
           <Box sx={{ flex: 1, overflowY: "auto" }}>
-            {searchKey ? (
+            {duplicates ? (
+              <Box sx={{ p: 2, ...appearing }}>
+                <DuplicateSetsList
+                  source={EVERYONES_DUPLICATES}
+                  onCount={setDuplicateSets}
+                  // A merge removed files and moved others.
+                  onChanged={reload}
+                  onUnauthorized={onUnauthorized}
+                />
+              </Box>
+            ) : searchKey ? (
               <>
                 {shownError && (
                   <Alert severity="error" sx={{ m: 2 }}>

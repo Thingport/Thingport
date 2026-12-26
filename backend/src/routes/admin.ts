@@ -40,6 +40,10 @@ import {
 } from "../services/supportingCleanup";
 import { KINDS, type Kind } from "../files/kinds";
 import { currentFileReuseBackfill } from "../services/fileReuseBackfill";
+import { currentDuplicateCheck, duplicateCheckOut, startDuplicateCheck } from "../services/duplicateCheck";
+import { duplicateSets } from "../services/duplicateModels";
+import { mergeModels } from "../services/modelMergeService";
+import { createNotification } from "../services/notificationService";
 import { PHOTO_KEEP_OPTIONS, type PhotoKeep } from "../services/settingsService";
 import { deleteUser, deleteUserModels, permissionsOver, setUserRole } from "../services/userAdminService";
 import { getHealthReport, HEALTH_COMPONENTS, testHealth } from "../services/systemHealthService";
@@ -301,6 +305,61 @@ router.post(
         supporting: body.supporting && supportingFilterOf(body.supporting),
       }),
     );
+  }),
+);
+
+// Everyone's sets of duplicate models, each with its owner, and the check that reads every file stored before a hash
+// was kept (services/duplicateCheck.ts).
+router.get(
+  "/duplicates",
+  asyncHandler(async (req, res) => {
+    const found = await duplicateSets(null, req.userId!);
+    res.json({ ...found, check: duplicateCheckOut(currentDuplicateCheck(null)) });
+  }),
+);
+
+router.post(
+  "/duplicates/check",
+  asyncHandler(async (_req, res) => {
+    res.json({ check: duplicateCheckOut(startDuplicateCheck(null)) });
+  }),
+);
+
+// One person's duplicates merged as they would merge them: every model has to be theirs. They're told, as their
+// models changed without them.
+const mergeDuplicatesSchema = z.object({
+  primary_id: z.string(),
+  ids: z.array(z.string()).min(1).max(500),
+  duplicates: z.object({ files: z.boolean(), pictures: z.boolean() }),
+});
+router.post(
+  "/duplicates/merge",
+  asyncHandler(async (req, res) => {
+    const body = parseBody(mergeDuplicatesSchema, req.body);
+    const kept = await prisma.print.findUnique({ where: { id: body.primary_id }, select: { userId: true } });
+    if (!kept) throw new HttpError(404, "Print not found");
+    const { primary, merged } = await mergeModels(kept.userId, body.primary_id, body.ids, body.duplicates);
+    void createLog({
+      userId: req.userId!,
+      action: "models_merged",
+      targetId: primary.id,
+      details: {
+        name: primary.name,
+        merged: merged.map((print) => print.name),
+        duplicates: true,
+        owner: kept.userId,
+      },
+    });
+    if (kept.userId !== req.userId) {
+      const name = primary.title || primary.name;
+      await createNotification(kept.userId, {
+        type: "general",
+        title: `An administrator merged ${merged.length === 1 ? "a duplicate" : `${merged.length} duplicates`} into “${name}”`,
+        message: { key: "duplicatesMergedByAdmin", values: { count: merged.length, name } },
+        internalPath: `/models/${primary.id}`,
+      }).catch((error: unknown) => console.error("Couldn't tell a model's owner about a merge:", error));
+    }
+    res.json({ print: null, merged_ids: merged.map((other) => other.id) });
   }),
 );
 

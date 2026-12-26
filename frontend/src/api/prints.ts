@@ -263,12 +263,70 @@ export type SiteLink = {
   id: string;
   provider: string;
   url: string;
-  added_by: "owner" | "publish";
+  /** "merge": the page of a duplicate that was merged into this model. */
+  added_by: "owner" | "publish" | "merge";
   created_at: string;
 };
 
 /** Why the backend refused a link, by the code it gives: SITE_LINK_EXISTS, SITE_LINK_IS_SOURCE, SITE_LINK_LIMIT or
  *  NOT_A_MODEL_LINK. */
+/** "same": each has every file of the other. "contains": one has every file of the other, and more. "partial": they
+ *  share some, and each has files the other lacks. */
+export type DuplicateMatch = "same" | "contains" | "partial";
+
+export type DuplicateModel = {
+  id: string;
+  name: string;
+  source_provider: string | null;
+  thumb_url: string | null;
+  /** Its model files. `key` is the same for the same content in any model, and null for a file that wasn't read. */
+  files: { name: string; key: string | null; size: number }[];
+  supporting_files: number;
+  /** Its own pictures, without the renders Thingport drew. */
+  pictures: number;
+  print_count: number;
+  has_share_link: boolean;
+  created_at: string;
+  /** How its files stand to the asked model's; null on the asked model. */
+  match: DuplicateMatch | null;
+};
+
+export type PrintDuplicates = { model: DuplicateModel; duplicates: DuplicateModel[] };
+
+/** One set of duplicates: its oldest model and the models that share a file with it. `owner` only in an admin's
+ *  list of everyone's. */
+export type DuplicateSet = PrintDuplicates & { owner?: { id: string; name: string } };
+
+/** The check that reads the model files stored before duplicates were told. */
+export type DuplicateCheck = {
+  running: boolean;
+  started_at: string;
+  finished_at: string | null;
+  total: number;
+  done: number;
+  hashed: number;
+  /** Files it couldn't read. */
+  skipped: number;
+  failed: boolean;
+};
+
+export type DuplicateSets = {
+  sets: DuplicateSet[];
+  /** How many sets there are; more than `sets` holds past its limit. */
+  total: number;
+  /** Model files not read yet, so nothing says whether another model has them. */
+  unchecked: number;
+  check: DuplicateCheck | null;
+};
+
+/** The model asked about isn't there, or isn't the user's. */
+export class PrintGoneError extends Error {
+  constructor(message = "Print not found") {
+    super(message);
+    this.name = "PrintGoneError";
+  }
+}
+
 export class SiteLinkError extends Error {
   readonly code: string | null;
   constructor(message: string, code: string | null) {
@@ -1449,15 +1507,57 @@ export const printsApi = {
 
   /** Moves the others' files, pictures and descriptions into `primaryId` and deletes them. `print` is null when the
    *  merge went through but the model couldn't be read back. */
-  merge: async (primaryId: string, ids: string[]): Promise<{ print: Print | null; merged_ids: string[] }> => {
+  merge: async (
+    primaryId: string,
+    ids: string[],
+    /** The others are the same design kept more than once: their sources become links of `primaryId`, and of their
+     *  files and pictures only what's asked for here comes along. */
+    duplicates?: { files: boolean; pictures: boolean },
+  ): Promise<{ print: Print | null; merged_ids: string[] }> => {
     const res = await fetch(`${apiBase()}/prints/merge`, {
       method: "POST",
       headers: authHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ primary_id: primaryId, ids }),
+      body: JSON.stringify({ primary_id: primaryId, ids, ...(duplicates ? { duplicates } : {}) }),
     });
     if (res.status === 401) throw new UnauthorizedError();
     if (!res.ok) throw new Error(await readErrorMessage(res, "Merge failed"));
     return res.json();
+  },
+
+  /** The user's other models that hold the same model files as this one, the oldest first. */
+  getDuplicates: async (id: string): Promise<PrintDuplicates> => {
+    const res = await fetch(`${apiBase()}/print/${id}/duplicates`, { headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (res.status === 404) throw new PrintGoneError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to look for duplicates"));
+    return res.json();
+  },
+
+  /** Every set of the user's models that hold the same model files, the oldest first. */
+  listDuplicateSets: async (): Promise<DuplicateSets> => {
+    const res = await fetch(`${apiBase()}/prints/duplicates`, { headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to look for duplicates"));
+    return res.json();
+  },
+
+  /** Starts reading the user's model files that weren't read yet, in the background. */
+  checkDuplicates: async (): Promise<{ check: DuplicateCheck | null }> => {
+    const res = await fetch(`${apiBase()}/prints/duplicates/check`, { method: "POST", headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to start the check"));
+    return res.json();
+  },
+
+  /** `ids` aren't duplicates of this model: they aren't offered as such again. */
+  dismissDuplicates: async (id: string, ids: string[]): Promise<void> => {
+    const res = await fetch(`${apiBase()}/print/${id}/duplicates/dismiss`, {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ ids }),
+    });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to save"));
   },
 
   /** Each model on its own: imported ones are skipped, ones that fail are counted, the rest still get the category. A

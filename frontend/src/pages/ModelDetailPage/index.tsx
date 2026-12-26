@@ -16,7 +16,7 @@ import ViewInArIcon from "@mui/icons-material/ViewInAr";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { UnauthorizedError } from "../../api/client";
-import { type License, printsApi } from "../../api/prints";
+import { type License, type Print, printsApi } from "../../api/prints";
 import { collectionsApi } from "../../api/collections";
 import type { AuthUser } from "../../api/auth";
 import { type ResolvedTheme } from "../../constants/settingsOptions";
@@ -48,6 +48,7 @@ import Skeleton from "@mui/material/Skeleton";
 import { useQualityCheck } from "./QualityCheck/useQualityCheck";
 import QualityScanOverlay from "./QualityCheck/QualityScanOverlay";
 import QualityBadge from "./QualityCheck/QualityBadge";
+import DuplicatesBadge from "../../components/duplicates/DuplicatesBadge";
 import { usePrintProfilesView } from "../../hooks/usePrintProfilesView";
 import { usePrintProfiles } from "./PrintProfiles/usePrintProfiles";
 import { profileEntries } from "./PrintProfiles/entries";
@@ -154,6 +155,28 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
     ),
     onUnauthorized,
   );
+
+  // Duplicates merged into the model shown: it has their links and files now.
+  const onDuplicatesMerged = useCallback(
+    (merged: Print | null) => {
+      if (merged) {
+        updatePrintLinks(merged);
+        return;
+      }
+      const id = routeId.current;
+      if (!id) return;
+      printsApi
+        .get(id)
+        .then(updatePrintLinks)
+        .catch((err: unknown) => {
+          if (err instanceof UnauthorizedError) onUnauthorized?.();
+          else console.error(err);
+        });
+    },
+    [updatePrintLinks, onUnauthorized],
+  );
+  // The model shown was merged into another, which takes its place.
+  const onMergedAway = useCallback((keptId: string) => navigate(`/models/${keptId}`, { replace: true }), [navigate]);
 
   // Returns wherever the user came from; useSmartBack skips same-route history entries.
   const goBack = useSmartBack();
@@ -507,6 +530,12 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
                   </Button>
                 )}
                 <QualityBadge quality={quality} isAdmin={viewer?.role === "ADMIN"} />
+                <DuplicatesBadge
+                  print={print}
+                  onUpdated={onDuplicatesMerged}
+                  onGone={onMergedAway}
+                  onUnauthorized={onUnauthorized}
+                />
               </Stack>
               {/* What the installed tools draw on the picture, top right. */}
               {imageTools.length > 0 && (

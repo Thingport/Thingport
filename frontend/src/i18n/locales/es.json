@@ -281,6 +281,10 @@
               "title": "Estadísticas de la biblioteca",
               "description": "Tus totales y los modelos más vistos, más impresos y más recientes."
             },
+            "find_duplicate_models": {
+              "title": "Buscar modelos duplicados",
+              "description": "Busca los modelos que tienen los mismos archivos."
+            },
             "list_model_files": {
               "title": "Ver los archivos de un modelo",
               "description": "Ver los archivos de un modelo para poder obtener uno."
@@ -332,6 +336,14 @@
             "delete_model": {
               "title": "Borrar un modelo",
               "description": "Borra para siempre un modelo con sus archivos e imágenes."
+            },
+            "merge_duplicate_models": {
+              "title": "Fusionar modelos duplicados",
+              "description": "Fusiona los duplicados en el modelo que se conserva y los borra."
+            },
+            "dismiss_duplicate_models": {
+              "title": "Marcar como no duplicados",
+              "description": "Recuerda que unos modelos no son duplicados."
             },
             "create_category": {
               "title": "Crear una categoría",
@@ -619,7 +631,13 @@
         "supportingFilesRemoved_many": "Un administrador borró {{count}} archivos adjuntos ({{size}}) de tus modelos",
         "storedFileDeleted": "Un administrador eliminó {{name}} de «{{model}}»",
         "storedEntryRemoved": "Un administrador quitó la entrada del archivo que falta {{name}} de «{{model}}»",
-        "storedFileRestored": "Un administrador restauró {{name}} en «{{model}}»"
+        "storedFileRestored": "Un administrador restauró {{name}} en «{{model}}»",
+        "duplicatesFound_one": "Se encontró {{count}} grupo de modelos duplicados",
+        "duplicatesFound_many": "Se encontraron {{count}} grupos de modelos duplicados",
+        "duplicatesFound_other": "Se encontraron {{count}} grupos de modelos duplicados",
+        "duplicatesMergedByAdmin_one": "Un administrador fusionó un duplicado en «{{name}}»",
+        "duplicatesMergedByAdmin_many": "Un administrador fusionó {{count}} duplicados en «{{name}}»",
+        "duplicatesMergedByAdmin_other": "Un administrador fusionó {{count}} duplicados en «{{name}}»"
       },
       "minutesAgo_many": "hace {{count}} minutos",
       "hoursAgo_many": "hace {{count}} horas",
@@ -2735,6 +2753,8 @@
         "groupSize": "{{group}} {{size}}",
         "missing": "Falta",
         "missingCount": "Faltan: {{files}}",
+        "duplicates": "Duplicados",
+        "duplicatesCount": "Duplicados: {{sets}}",
         "missingFromStorage": "Falta en el almacenamiento",
         "origin": {
           "import": "de {{site}}",
@@ -7207,6 +7227,7 @@
       "badge": "{{provider}}: abrir la página del modelo",
       "addedOn": "Añadido el {{date}}",
       "publishedOn": "Publicado el {{date}}",
+      "mergedFrom": "De un duplicado fusionado, importado el {{date}}",
       "menu": "Enlace de {{provider}}",
       "open": "Abrir en {{provider}}",
       "copy": "Copiar enlace",
@@ -8544,7 +8565,8 @@
     },
     "manager": {
       "title": "Gestionar categorías y carpetas",
-      "repair": "Reparar"
+      "repair": "Reparar",
+      "duplicates": "Duplicados"
     },
     "categoryPicker": {
       "filter": "Filtrar categorías",
@@ -9037,6 +9059,73 @@
       "filamentChip": "{{name}}, color {{color}}",
       "tooLong": "Como máximo {{max}} caracteres.",
       "clearPrinter": "Borrar impresora"
+    },
+    "duplicates": {
+      "badge_one": "Tienes este modelo {{count}} vez más",
+      "badge_many": "Tienes este modelo {{count}} veces más",
+      "badge_other": "Tienes este modelo {{count}} veces más",
+      "toast": "Tienes este modelo más de una vez. Consulta la insignia junto a Vista previa 3D.",
+      "review": "Revisar",
+      "title": "Fusionar duplicados",
+      "keep": "Conservar",
+      "keepHelp": "Haz clic en el modelo que quieres conservar: mantiene su nombre, descripción, categoría, licencia y origen. Los marcados se fusionan con él y se eliminan.",
+      "include": "Fusionar con el que se conserva",
+      "stays": "Se queda como está",
+      "printed": "impreso {{n}}×",
+      "match": {
+        "all": "Todos los archivos son idénticos",
+        "some": "{{identical}} de {{total}} archivos idénticos",
+        "none": "Ningún archivo idéntico",
+        "onlyHere": "{{n}} solo aquí"
+      },
+      "bring": "Traer también",
+      "files": "Archivos que no tiene",
+      "filesCount": "Archivos que no tiene ({{n}})",
+      "filesHelp": "Los archivos de modelo y archivos adjuntos de los otros de los que el modelo conservado no tiene copia. Si está desactivado, se eliminan con su modelo.",
+      "pictures": "Sus imágenes",
+      "picturesCount": "Sus imágenes ({{n}})",
+      "picturesHelp": "Una imagen que el modelo conservado ya tiene no se añade otra vez. Si está desactivado, sus imágenes se eliminan con su modelo.",
+      "always": "Las etiquetas, las colecciones, el favorito y el historial de impresión siempre se traen.",
+      "nothingTicked": "Marca al menos otro modelo para fusionar.",
+      "after": {
+        "removed": "Se elimina: {{what}}.",
+        "freed": "Libera unos {{size}}.",
+        "links": "Enlaces añadidos: {{sites}}.",
+        "keeps": "«{{name}}» conserva su nombre, descripción, categoría, licencia y origen.",
+        "shareLink_one": "{{names}} tiene un enlace para compartir, que dejará de funcionar.",
+        "shareLink_many": "{{names}} tienen enlaces para compartir, que dejarán de funcionar.",
+        "shareLink_other": "{{names}} tienen enlaces para compartir, que dejarán de funcionar."
+      },
+      "notDuplicates": "No son duplicados",
+      "notDuplicatesHelp": "No se volverán a ofrecer como duplicados de este modelo.",
+      "dismissed": "No se volverán a ofrecer como duplicados de este modelo.",
+      "dismissFailed": "No se pudo guardar. Inténtalo de nuevo.",
+      "list": {
+        "summary_one": "{{count}} grupo de duplicados",
+        "summary_many": "{{count}} grupos de duplicados",
+        "summary_other": "{{count}} grupos de duplicados",
+        "help": "Tus modelos que tienen los mismos archivos de modelo, reconocidos por el contenido de los archivos, no por su nombre. Revisa un grupo para elegir el que se conserva y fusionar los demás en él.",
+        "adminHelp": "Modelos de una misma persona que tienen los mismos archivos de modelo. Aquí se fusionan como lo haría su propietario, que recibe una notificación.",
+        "freesAll": "Fusionarlos libera unos {{size}}",
+        "frees": "libera {{size}}",
+        "check": "Comprobar de nuevo",
+        "checkHelp": "Lee los archivos de modelo guardados antes de que Thingport reconociera duplicados, para encontrar los que haya entre ellos. Solo lee archivos; en una biblioteca grande tarda un rato.",
+        "checking": "Comprobando archivos: {{done}} de {{total}}",
+        "checkingAny": "Comprobando archivos…",
+        "unchecked_one": "{{count}} archivo antiguo sin comprobar",
+        "unchecked_many": "{{count}} archivos antiguos sin comprobar",
+        "unchecked_other": "{{count}} archivos antiguos sin comprobar",
+        "unreadable_one": "No se pudo leer {{count}} archivo",
+        "unreadable_many": "No se pudieron leer {{count}} archivos",
+        "unreadable_other": "No se pudieron leer {{count}} archivos",
+        "checkFailed": "La comprobación se detuvo antes de tiempo. Inténtalo de nuevo.",
+        "loadFailed": "No se pudieron buscar duplicados.",
+        "empty": "No se encontraron duplicados",
+        "emptyDetail": "Aquí aparecen los modelos que tienen los mismos archivos.",
+        "more": "Se muestran los primeros {{shown}} de {{count}} grupos.",
+        "notDuplicatesHelp": "Ninguno es el mismo diseño: no se volverán a ofrecer como duplicados entre sí.",
+        "dismissed": "No se volverán a ofrecer como duplicados."
+      }
     },
     "shareLinks": {
       "action": "Enlace para compartir…",
