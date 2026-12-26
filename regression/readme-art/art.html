@@ -474,6 +474,19 @@
         font-weight: 700;
         color: var(--heading);
       }
+      /* install-synology: the name is Synology's own wordmark, unaltered and with clear space around it, as its logo
+         guide asks (https://www.synology.com/company/branding). */
+      .badge.wordmark {
+        gap: 16px;
+      }
+      .badge.wordmark .label {
+        flex: none;
+      }
+      .badge.wordmark .logo {
+        width: 113px;
+        height: 29px;
+        margin-right: auto;
+      }
       .badge .go {
         position: relative;
         color: var(--accent-text);
@@ -583,6 +596,8 @@
             () => button(`docs/assets/platforms/${id}.svg`, "Install on", name),
           ]),
         ),
+        "install-synology": (theme) =>
+          `<div class="art badge wordmark"><span class="label"><small>Install on</small></span>${logo(`docs/assets/platforms/synology-${theme}.png`)}<span class="go">→</span></div>`,
       };
 
       /** Draws one picture, and resolves once its fonts and images have loaded. */

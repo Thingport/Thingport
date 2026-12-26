@@ -1,6 +1,11 @@
-The logos in this folder are from Dashboard Icons (https://github.com/homarr-labs/dashboard-icons, commit a428b110352c),
+The SVG logos in this folder are from Dashboard Icons (https://github.com/homarr-labs/dashboard-icons, commit a428b110352c),
 under the Apache License 2.0 below. The README's install tiles show them. The logos themselves are trademarks of their
 owners.
+
+synology-light.png and synology-dark.png aren't under that license. They are Synology's own logo, standard and all white,
+used under its logo guide (https://www.synology.com/company/branding) to show that Thingport runs on a Synology NAS. The
+guide asks for this line wherever the logo is shown: The "Synology" logo are trademarks of Synology, Inc., registered in
+the Republic of China (Taiwan) and other regions.
 
                                  Apache License
                            Version 2.0, January 2004

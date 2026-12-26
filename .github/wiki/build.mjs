@@ -28,7 +28,7 @@ const pages = [
     source: "README.md",
     body:
       readme.slice(0, installStart) +
-      "\n## Installation\n\nSee **[Installation](Installation)** for Docker Compose, and the sidebar for Unraid, TrueNAS SCALE and CasaOS.\n" +
+      "\n## Installation\n\nSee **[Installation](Installation)** for Docker Compose, and the sidebar for Unraid, TrueNAS SCALE, Synology and CasaOS.\n" +
       readme.slice(installEnd),
   },
   {

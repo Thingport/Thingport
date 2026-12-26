@@ -61,8 +61,12 @@ Your collection stays yours — offline, organised, and ready whenever you need 
 <p align="center">
   <a href="docs/install/unraid/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-unraid-dark.webp"><img src="docs/assets/readme/install-unraid-light.webp" width="263" alt="Install on Unraid"></picture></a>
   <a href="docs/install/truenas/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-truenas-dark.webp"><img src="docs/assets/readme/install-truenas-light.webp" width="263" alt="Install on TrueNAS SCALE"></picture></a>
+  <br />
+  <a href="docs/install/synology/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-synology-dark.webp"><img src="docs/assets/readme/install-synology-light.webp" width="263" alt="Install on Synology"></picture></a>
   <a href="docs/install/casaos/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-casaos-dark.webp"><img src="docs/assets/readme/install-casaos-light.webp" width="263" alt="Install on CasaOS"></picture></a>
 </p>
+
+<p align="center"><sub>The “Synology” logo are trademarks of Synology, Inc., registered in the Republic of China (Taiwan) and other regions.</sub></p>
 
 These guides, and the one for Docker Compose below, are also on the **[Thingport website](https://thingport.net/docs/)**.
 
