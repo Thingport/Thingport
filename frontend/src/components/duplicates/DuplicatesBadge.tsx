@@ -48,6 +48,8 @@ export default function DuplicatesBadge({ print, onUpdated, onGone, onUnauthoriz
     if (current?.model.id !== modelId) return;
     setShown(current);
     setOpen(true);
+    // Read again: pictures, links or supporting files may have been added since the page loaded.
+    void reload();
   };
   const modelId = found?.model.id;
   useEffect(() => {

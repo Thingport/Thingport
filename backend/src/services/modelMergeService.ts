@@ -481,15 +481,15 @@ async function mergeIn(lane: Lane, userId: string, ids: string[], dup?: Duplicat
           pages.add(page({ provider: keptNow.sourceProvider, externalId: keptNow.sourceExternalId }));
         }
         // An import finds a merged model by these pages, whoever else linked to one: they come before another's link to
-        // the same page, and a link the kept model has already becomes one of them.
+        // the same page, and a link the kept model has already becomes one of them, dated by its import as they are.
         const isMerged = (link: { addedBy: string }) => link.addedBy === MERGED_SOURCE;
         const imported = [...sources, ...theirs.filter(isMerged)];
-        const importedPages = new Set(imported.map(page));
-        const known = linked.filter((link) => !isMerged(link) && importedPages.has(page(link)));
-        if (known.length) {
-          await tx.printSiteLink.updateMany({
-            where: { id: { in: known.map((link) => link.id) } },
-            data: { addedBy: MERGED_SOURCE },
+        for (const link of linked.filter((had) => !isMerged(had))) {
+          const from = imported.find((other) => page(other) === page(link));
+          if (!from) continue;
+          await tx.printSiteLink.update({
+            where: { id: link.id },
+            data: { addedBy: MERGED_SOURCE, createdAt: from.createdAt },
           });
         }
         const joining = [...imported, ...theirs].filter((link) => {

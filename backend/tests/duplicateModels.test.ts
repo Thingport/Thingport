@@ -289,6 +289,8 @@ describe("merging duplicates", () => {
     await imported(kept, "printables");
     const page = await imported(other, "thingiverse");
     await linked(kept, page.provider, page.externalId);
+    const importedAt = new Date("2026-01-02T03:04:05.000Z");
+    await prisma.print.update({ where: { id: other.print.id }, data: { createdAt: importedAt } });
     // One short of the most a model has: its own source isn't one of them.
     for (let index = 0; index < 28; index++) await linked(kept, "cults3d", `clip-${index}`);
     await imported(third, "thingiverse");
@@ -298,6 +300,10 @@ describe("merging duplicates", () => {
       already_imported: true,
       print_id: kept.print.id,
     });
+    // The link says when the duplicate was imported, not when it was added here by hand.
+    expect(
+      await prisma.printSiteLink.findFirst({ where: { printId: kept.print.id, externalId: page.externalId } }),
+    ).toMatchObject({ addedBy: "merge", createdAt: importedAt });
     expect((await merge(owner, kept.print.id, [third.print.id])).status).toBe(200);
     expect(await prisma.printSiteLink.count({ where: { printId: kept.print.id } })).toBe(30);
   });

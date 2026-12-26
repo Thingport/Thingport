@@ -58,7 +58,8 @@ offered as a duplicate of them again, though the others still are of each other 
 ## All your duplicates
 
 Open **Manage models** (the cog on the Models page) and choose **Duplicates**. Each set is a block: its models, what is
-identical and what merging frees, with **Review** and **Not duplicates**, which here goes for every pair in the set.
+identical and what merging frees, with **Review** and **Not duplicates**, which here goes for every pair in the set. In
+the dialog **Review** opens, **Not duplicates** is about the set's first model, the one it's named after.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/68_models_duplicates_list.png">
