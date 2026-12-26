@@ -5,6 +5,7 @@ import { modelUrl, parseModelUrl, type ProviderId } from "../providers/index.gen
 import { HttpError } from "../utils/fileUtils";
 import { createLog } from "./auditLog";
 import { assertNotToolModel } from "./printEditService";
+import { MERGED_SOURCE } from "./mergedSources";
 
 // A model's pages on other sites, beside the source it was imported from. A link is only recorded: nothing is fetched
 // to add one, so it works offline, and the page's details stay there (linking a source is what brings those).
@@ -12,8 +13,9 @@ import { assertNotToolModel } from "./printEditService";
 /** Links a model may have, past which another is refused. */
 export const SITE_LINK_LIMIT = 30;
 
-/** Who added it: the model's owner, or Thingport when it published the model there. */
-export type SiteLinkAddedBy = "owner" | "publish";
+/** Who added it: the model's owner, Thingport when it published the model there, or a merge of duplicates, for the
+ *  page a merged model was imported from. */
+export type SiteLinkAddedBy = "owner" | "publish" | "merge";
 
 export type SiteLinkOut = {
   id: string;
@@ -28,7 +30,7 @@ export function siteLinkOut(link: PrintSiteLink): SiteLinkOut {
     id: link.id,
     provider: link.provider,
     url: link.url,
-    added_by: link.addedBy === "publish" ? "publish" : "owner",
+    added_by: link.addedBy === "publish" || link.addedBy === MERGED_SOURCE ? link.addedBy : "owner",
     created_at: link.createdAt.toISOString(),
   };
 }

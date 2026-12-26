@@ -88,6 +88,21 @@ export default function ModelsPage({
   const panelKind = categoriesView === "folders" ? "folder" : "category";
   const panelCategories = useMemo(() => categories.filter((c) => c.kind === panelKind), [categories, panelKind]);
   const [managerSection, setManagerSection] = useState<ModelsManagerSection | null>(null);
+  // ?manage=duplicates opens Manage models on its Duplicates section, as the notification about them does; the
+  // address is tidied so going back doesn't open it again.
+  const manageParam = searchParams.get("manage");
+  useEffect(() => {
+    if (manageParam === null) return;
+    if (manageParam === "duplicates") setManagerSection("duplicates");
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("manage");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [manageParam, setSearchParams]);
   // Bumped when AI categorization changes many models at once, to refetch the grid.
   const [libraryVersion, setLibraryVersion] = useState(0);
   const refreshLibrary = useCallback(() => setLibraryVersion((version) => version + 1), []);

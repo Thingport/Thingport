@@ -476,6 +476,8 @@ describe("the tools that write", () => {
     "rename_model_file",
     "set_model_file_role",
     "delete_model",
+    "merge_duplicate_models",
+    "dismiss_duplicate_models",
     "create_category",
     "create_collection",
     "add_to_collection",
@@ -489,6 +491,7 @@ describe("the tools that write", () => {
     "rename_model_file",
     "set_model_file_role",
     "delete_model",
+    "merge_duplicate_models",
     "remove_from_collection",
   ];
   // A public IP literal passes the SSRF check without a DNS lookup; fetch is mocked below.
@@ -1460,6 +1463,47 @@ describe("the tools that write", () => {
     expect((await callTool(writer.token, "delete_model", { model_id: id })).isError).toBe(true);
     expect((await callTool(writer.token, "delete_model", { model_id: bobSecretId })).isError).toBe(true);
     expect(await prisma.print.count({ where: { id: bobSecretId } })).toBe(1);
+  });
+
+  it("find_duplicate_models lists the user's copies of a model, and merge_duplicate_models merges only those", async () => {
+    // The same bytes twice: upload() writes a file from its name.
+    const one = await upload(writer.session, "twice.stl");
+    const two = await upload(writer.session, "twice.stl");
+    const other = await upload(writer.session, "once.stl");
+    const idsOf = (set: { models: { id: string }[] }) => set.models.map((model) => model.id);
+
+    const found = await callTool(writer.token, "find_duplicate_models", { model_id: one });
+    expect(found.data.sets.map(idsOf)).toEqual([[one, two]]);
+    expect(found.data.sets[0].models[1].match).toBe("same");
+    const all = await callTool(writer.token, "find_duplicate_models");
+    expect(all.data.sets.map(idsOf)).toContainEqual([one, two]);
+    expect((await callTool(writer.token, "find_duplicate_models", { model_id: bobSecretId })).isError).toBe(true);
+
+    // Only what holds one of its files, and only the user's own.
+    for (const stranger of [other, bobSecretId]) {
+      const refused = await callTool(writer.token, "merge_duplicate_models", {
+        keep_id: one,
+        duplicate_ids: [stranger],
+      });
+      expect(refused.isError).toBe(true);
+    }
+    const merged = await callTool(writer.token, "merge_duplicate_models", { keep_id: one, duplicate_ids: [two] });
+    expect(merged.data.kept.id).toBe(one);
+    expect(merged.data.merged.map((model: { id: string }) => model.id)).toEqual([two]);
+    expect(await prisma.print.count({ where: { id: { in: [one, two, other, bobSecretId] } } })).toBe(3);
+  });
+
+  it("dismiss_duplicate_models leaves a pair out of what find_duplicate_models lists", async () => {
+    const one = await upload(writer.session, "pair.stl");
+    const two = await upload(writer.session, "pair.stl");
+    const result = await callTool(writer.token, "dismiss_duplicate_models", { model_id: one, other_ids: [two] });
+    expect(result.data.dismissed).toBe(true);
+    expect((await callTool(writer.token, "find_duplicate_models", { model_id: two })).data.sets).toEqual([]);
+    const strangers = await callTool(writer.token, "dismiss_duplicate_models", {
+      model_id: one,
+      other_ids: [bobSecretId],
+    });
+    expect(strangers.isError).toBe(true);
   });
 
   it("remove_from_collection takes models out, leaving them in the library", async () => {

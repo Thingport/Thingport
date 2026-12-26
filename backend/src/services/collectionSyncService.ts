@@ -4,6 +4,7 @@
 
 import type { Collection, CollectionSync } from "@prisma/client";
 import { prisma } from "../db";
+import { mergedSourcePrints } from "./mergedSources";
 import { HttpError } from "../utils/fileUtils";
 import { isProviderId, modelUrl, parseListUrl, type ProviderId, URLS } from "../providers/index.generated";
 import { PROFILE_PROVIDERS, PROVIDERS } from "../providers/registry";
@@ -111,11 +112,18 @@ export async function findLibraryPrints(
   externalIds: string[],
 ): Promise<Map<string, string>> {
   if (!externalIds.length) return new Map();
-  const prints = await prisma.print.findMany({
-    where: { userId, sourceProvider: provider, sourceExternalId: { in: externalIds } },
-    select: { id: true, sourceExternalId: true },
-  });
-  return new Map(prints.flatMap((p) => (p.sourceExternalId ? [[p.sourceExternalId, p.id] as const] : [])));
+  const [prints, merged] = await Promise.all([
+    prisma.print.findMany({
+      where: { userId, sourceProvider: provider, sourceExternalId: { in: externalIds } },
+      select: { id: true, sourceExternalId: true },
+    }),
+    // A duplicate merged into another model is that model.
+    mergedSourcePrints(userId, provider, externalIds),
+  ]);
+  return new Map([
+    ...merged,
+    ...prints.flatMap((p) => (p.sourceExternalId ? [[p.sourceExternalId, p.id] as const] : [])),
+  ]);
 }
 
 export type EnableSyncInput = {

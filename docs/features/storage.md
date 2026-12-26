@@ -63,6 +63,8 @@ theirs goes. Free up space's supporting files dry run has **Show these files** t
   <img src="../../frontend/src/assets/screenshots/light/65_admin_storage_browser.png" alt="Browse files: the storage folder tree with each folder's size, and the biggest folders listed beside it, each split by kind" width="100%">
 </picture>
 
+Its **Duplicates** chip lists every person's [duplicate models](duplicates.md#for-admins) in place of the files.
+
 ## Disk space
 
 The top of **Administration → Storage** shows how much of the disk Thingport's storage takes, split by kind: model

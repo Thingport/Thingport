@@ -206,6 +206,9 @@ export async function stagePlate(input: NewPlateInput): Promise<StagedPlate> {
       // Sharing only saves space: stored as usual, with no hash recorded.
       log.warn("couldn't share a stored copy of a plate", { error: err });
     }
+    // Recorded with the setting off too: it's what finds the same file in another of its owner's models
+    // (services/duplicateModels.ts). Only bookkeeping, so a file that can't be read here is stored without one.
+    contentSha256 ??= await sha256OfRegularFile(from).catch(() => null);
     const submittedSha256 = input.submittedSha256 ?? (await digest(contentSha256));
     if (shared) return { file: clone, contentSha256, shared, submittedSha256, dispose };
     if (input.tempFilePath) return { file: input.tempFilePath, contentSha256, shared, submittedSha256, dispose };

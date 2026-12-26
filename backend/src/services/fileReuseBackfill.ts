@@ -301,8 +301,9 @@ function stop(state: FileReuseBackfillRun): false {
   return false;
 }
 
-/** True when the hash was recorded, else why not. A row that already has one by now isn't touched. */
-async function hashOne(kind: StoredKind, row: any): Promise<true | string> {
+/** True when the hash was recorded, else why not. A row that already has one by now isn't touched. Read-only on disk,
+ *  so the check for duplicate models (duplicateCheck.ts) records hashes by it too, whatever Identical files is set to. */
+export async function hashOne(kind: StoredKind, row: any): Promise<true | string> {
   const abs = managedPathOf(STORED[kind].toRow(row));
   const location = abs && (await realLocation(abs));
   if (!location) return "not a file in the storage folder";
