@@ -124,7 +124,8 @@ export async function makeMainSource(userId: string, printId: string, linkId: st
         linkBefore(print.mainSourceLink) ??
         (uploadedLinkedAt
           ? { addedBy: "owner", createdAt: uploadedLinkedAt }
-          : { addedBy: FILES_SOURCE, createdAt: print.createdAt });
+          : // A copy of a model whose main source was changed: its files came from another page than this one.
+            { addedBy: samePage(files, before) ? FILES_SOURCE : "owner", createdAt: print.createdAt });
       const previous = await tx.printSiteLink.upsert({
         where: { printId_provider_externalId: { printId, ...before } },
         create: { printId, ...before, url: from, ...asBefore },

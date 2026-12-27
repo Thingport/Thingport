@@ -222,6 +222,22 @@ describe("changing a model's main source", () => {
     ]);
   });
 
+  it("doesn't say a copy's files came from the main source it was copied with", async () => {
+    const model = await imported();
+    // As a copy of a model whose main source was changed is stored: both pages, and not how the main one was listed.
+    await prisma.print.update({
+      where: { id: model.id },
+      data: { filesProvider: "thingiverse", filesExternalId: nextId() },
+    });
+
+    expect((await makeMain(model.id, model.linkId)).status).toBe(200);
+
+    expect(await linksOf(model.id)).toMatchObject([
+      { provider: "printables", externalId: model.externalId, addedBy: "owner" },
+    ]);
+    expect(await row(model.id)).toMatchObject({ sourceProvider: "makerworld", filesProvider: "thingiverse" });
+  });
+
   it("doesn't say an upload's files came from the page it was linked to", async () => {
     const model = await imported();
     await prisma.log.create({
