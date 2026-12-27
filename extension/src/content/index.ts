@@ -338,7 +338,7 @@ async function init(): Promise<void> {
         if (isStale()) return;
         // Which of the page's print profiles the library's model lacks, for a model it has.
         const gap =
-          status.already_imported && status.print_id
+          status.already_imported && status.print_id && status.takes_profiles !== false
             ? await profileGap(classification.provider, url, status.imported_profile_ids)
             : "none";
         if (isStale()) return;

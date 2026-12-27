@@ -399,7 +399,8 @@ function requestedProfileOf(provider: string, url: string): string | null {
  *  missing details" could fill on the library's model. `imported_profile_ids` are the source's
  *  print profile ids the library's model has a file of, so Grab can tell which of a page's
  *  profiles are missing without asking about each one; files from before profiles were tracked,
- *  or added by hand, aren't in it. */
+ *  or added by hand, aren't in it. `takes_profiles` is false for a page the model's files didn't come from, whose
+ *  profiles can't be added to it. */
 export type ImportStatus = {
   recognized: boolean;
   already_imported: boolean;
@@ -407,6 +408,7 @@ export type ImportStatus = {
   state: "not_imported" | "imported" | "profile_missing" | "profile_unknown";
   gaps: SourceGap[];
   imported_profile_ids: string[];
+  takes_profiles?: false;
 };
 
 /** Never fetches the provider's page, so it's cheap enough for the extension to call on every
@@ -450,7 +452,8 @@ export async function checkImportStatus(userId: string, url: string): Promise<Im
     const model = await prisma.print.findUnique({ where: { id: merged }, include });
     const isSource = model?.sourceProvider === source.provider && pages.get(model.sourceExternalId!) === merged;
     const gaps = model && isSource ? openSourceGaps(model, model.previewImages) : [];
-    return { ...notImported, recognized: true, already_imported: true, print_id: merged, state: "imported", gaps };
+    const held = { print_id: merged, gaps, takes_profiles: false } as const;
+    return { ...notImported, recognized: true, already_imported: true, state: "imported", ...held };
   }
   const gaps = openSourceGaps(print, print.previewImages);
   const profileIds = [...new Set(print.plates.flatMap((plate) => plate.sourceInstanceId ?? []))];

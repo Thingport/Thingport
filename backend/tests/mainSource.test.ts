@@ -287,6 +287,7 @@ describe("changing a model's main source", () => {
 
     const files = await status(`https://www.printables.com/model/${model.externalId}`);
     expect(files.body).toMatchObject({ already_imported: true, print_id: model.id, imported_profile_ids: ["111"] });
+    expect(files.body).not.toHaveProperty("takes_profiles");
     // Its profiles aren't this page's: none is said to be missing.
     const main = await status(`https://makerworld.com/en/models/${model.design}#profileId-222`);
     expect(main.body).toMatchObject({
@@ -295,6 +296,7 @@ describe("changing a model's main source", () => {
       state: "imported",
       gaps: ["category", "images"],
       imported_profile_ids: [],
+      takes_profiles: false,
     });
     expect(await findImportedExternalIds(userId, "makerworld", [model.design])).toEqual(new Set([model.design]));
     expect(await findImportedExternalIds(userId, "printables", [model.externalId])).toEqual(

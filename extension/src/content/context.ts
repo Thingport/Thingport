@@ -20,10 +20,13 @@ export type LibraryState = {
  *  profiles (profileGap); null for one it hasn't got. "complete" once nothing's left to bring over. Profiles it can't
  *  tell the model has are offered as the page's own, as with the instance's "profile_unknown": the model may lack
  *  them, so it isn't called complete. A model the instance doesn't name has nothing to fill in, so it's complete. */
-export function libraryStateOf(status: ImportStatus, gap: MissingProfiles | "none" | null): LibraryState | null {
+export function libraryStateOf(status: ImportStatus, pageGap: MissingProfiles | "none" | null): LibraryState | null {
   const printId = status.print_id ?? null;
   const gaps = status.gaps ?? [];
-  const heldProfiles = status.imported_profile_ids ?? null;
+  // A model that takes none of the page's profiles lacks none of them.
+  const takesProfiles = status.takes_profiles !== false;
+  const gap = takesProfiles ? pageGap : "none";
+  const heldProfiles = (takesProfiles && status.imported_profile_ids) || null;
   if (!status.already_imported) {
     return status.state === "profile_missing" || status.state === "profile_unknown"
       ? { state: status.state, printId, gaps, heldProfiles }
