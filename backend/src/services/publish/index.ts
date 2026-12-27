@@ -41,6 +41,7 @@ import {
   type PublishStatus,
 } from "./types";
 import { plateFileToPublish } from "./files";
+import { modelPagesOf } from "../modelPages";
 
 const log = createLogger("publish");
 
@@ -146,7 +147,7 @@ export async function preparePublish(userId: string, printId: string, provider: 
   if (rules.content === "files" && !files.some((f) => f.kind === "plate" || f.role === "PREPARED")) {
     problems.push("no-files");
   }
-  if (print.sourceProvider === id) problems.push("already-there");
+  if (modelPagesOf(print).some((page) => page.provider === id)) problems.push("already-there");
   if (sourceLicenses && !fromSource) problems.push("license-forbids");
 
   // Its own pictures before Thingport's renders, as many as the site takes; one whose file is gone isn't offered.

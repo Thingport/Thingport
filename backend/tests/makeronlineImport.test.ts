@@ -154,7 +154,7 @@ describe("MakerOnline's signed files", () => {
     // the pipeline keeps it beside the model as a supporting file instead.
     const { kit, addProfiles } = stubKit({ "profile-78.zip": ["cable-box-draft.3mf", "cable-box.scad"] });
     const existing = {
-      print: { id: "print-1", userId: "user-1", sourceExternalId: SOURCE.externalId },
+      print: { id: "print-1", userId: "user-1", sourceProvider: "makeronline", sourceExternalId: SOURCE.externalId },
       plates: [{ sourceInstanceId: "77" }],
     };
 
@@ -178,7 +178,7 @@ describe("MakerOnline's signed files", () => {
       { filesMissing: true },
     );
     const existing = {
-      print: { id: "print-1", userId: "user-1", sourceExternalId: SOURCE.externalId },
+      print: { id: "print-1", userId: "user-1", sourceProvider: "makeronline", sourceExternalId: SOURCE.externalId },
       plates: [{ sourceInstanceId: "77" }],
     };
 
@@ -221,7 +221,7 @@ describe("MakerOnline's signed files", () => {
 describe("MakerOnline's extras (Q11)", () => {
   const listing = (...names: string[]) => names.map((name, index) => ({ key: `k${index}`, name }));
   const existing = {
-    print: { id: "print-1", userId: "user-1", sourceExternalId: SOURCE.externalId },
+    print: { id: "print-1", userId: "user-1", sourceProvider: "makeronline", sourceExternalId: SOURCE.externalId },
     plates: [{ sourceInstanceId: "77" }],
   };
 

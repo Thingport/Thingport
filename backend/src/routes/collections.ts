@@ -35,6 +35,7 @@ import { kickSharing, queueCollectionsGone, queueSharing } from "../federation/s
 import { syncToolModelsSoon } from "../services/toolsService";
 import { collectionOutsFor, libraryCopyIds, readableCollection, readablePrintWhere } from "../services/socialService";
 import { copyPrintToLibrary } from "../services/modelCopyService";
+import { PAGE_SELECT } from "../services/modelPages";
 
 const router = Router();
 
@@ -83,7 +84,7 @@ async function ownModelFor(userId: string, printId: string, copy: boolean): Prom
   if (own) return own.id;
   const shared = await prisma.print.findFirst({
     where: { id: printId, AND: [await readablePrintWhere(userId)] },
-    select: { id: true, originalId: true, sourceProvider: true, sourceExternalId: true },
+    select: { id: true, originalId: true, ...PAGE_SELECT },
   });
   if (!shared) return null;
   if (copy) return (await copyPrintToLibrary(userId, shared.id)).print.id;

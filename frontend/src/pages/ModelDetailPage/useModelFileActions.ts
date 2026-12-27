@@ -475,7 +475,7 @@ export function useModelFileActions(print: Print, onUpdated: (print: Print) => v
       try {
         const answer = await printsApi.restoreMissingFiles(print.id, fileIds);
         // What came back is known even when the model can't be read after it, which is said on its own.
-        const provider = print.source_provider;
+        const provider = print.files_provider ?? print.source_provider;
         const site = provider && isProviderId(provider) ? MANIFESTS[provider].name : null;
         showToast({ ...restoredToastText(answer, t, site), keep: true });
         await modelAfter(print.id, answer).then(onUpdated, failed);
@@ -487,7 +487,7 @@ export function useModelFileActions(print: Print, onUpdated: (print: Print) => v
         setMissingBusy(null);
       }
     },
-    [missingBusy, print.id, print.source_provider, onUpdated, showToast, t, failed],
+    [missingBusy, print.id, print.files_provider, print.source_provider, onUpdated, showToast, t, failed],
   );
 
   /** Removes the entries of the missing files `fileIds` names (one is `name`), else of every missing one, once the

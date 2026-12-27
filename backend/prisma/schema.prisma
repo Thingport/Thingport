@@ -243,6 +243,13 @@ model Print {
   // Dedupes re-imports of the same design. Null for uploads and unidentifiable sources.
   sourceProvider           String?
   sourceExternalId         String?
+  /// The page its files came from, once its owner made another its main source (services/mainSourceService.ts); null
+  /// while that's its source above. Its files, print profiles and their repair stay with this page.
+  filesProvider            String?
+  filesExternalId          String?
+  /// How its source above was among its links before it was made the main one: `{ addedBy, createdAt }`, given back to
+  /// that link when another takes its place. Null for the source its files came from.
+  mainSourceLink           Json?
   // Gaps (see services/sourceGaps.ts) the source had nothing for at the last fill.
   unfillableGaps           String[]                 @default([])
   // The source published the script this model is generated from, but its creator chose not to share it. Worth
@@ -331,6 +338,7 @@ model Print {
   @@unique([userId, sourceProvider, sourceExternalId])
   @@unique([userId, toolId, toolKey])
   @@unique([userId, originalId])
+  @@index([userId, filesProvider, filesExternalId])
   @@index([userId, categoryId, name])
   @@index([tags], type: Gin)
   @@index([authorId])
@@ -351,7 +359,8 @@ model PrintSiteLink {
   provider   String
   externalId String
   url        String
-  /// "owner", or "publish" for a page Thingport made.
+  /// "owner", "publish" for a page Thingport made, "merge" for a merged duplicate's (services/mergedSources.ts), or
+  /// "source" for the page the model's files came from, once another is its main source.
   addedBy    String   @default("owner")
   createdAt  DateTime @default(now())
 

@@ -275,8 +275,9 @@ export type SiteLink = {
   id: string;
   provider: string;
   url: string;
-  /** "merge": the page of a duplicate that was merged into this model. */
-  added_by: "owner" | "publish" | "merge";
+  /** "merge": the page of a duplicate that was merged into this model. "source": the page the model's files came from,
+   *  dated by its import, once another is its main source. */
+  added_by: "owner" | "publish" | "merge" | "source";
   created_at: string;
 };
 
@@ -439,6 +440,9 @@ export type Print = {
   is_favorite: boolean;
   source_provider?: string | null;
   source_url?: string | null;
+  /** The site its files came from: source_provider, unless another page was made its main source since. Absent from an
+   *  older backend. */
+  files_provider?: string | null;
   /** Null from list endpoints, which can't tell an images gap. */
   source_gaps?: SourceGap[] | null;
   /** Set on another user's model, from one of their public collections: whose it is. It can be opened, downloaded and
@@ -1498,6 +1502,38 @@ export const printsApi = {
     if (!res.ok) throw new Error(await readErrorMessage(res, "Linking this model failed"));
     const body = (await res.json()) as { print: Print; removed_site_links?: string[] };
     return { print: body.print, removedSiteLinks: body.removed_site_links };
+  },
+
+  /** Makes the page of the model's link its main source; the source it had becomes a link, `previousLinkId`, which
+   *  switches back. Nothing is fetched, and no detail changes. `removedSiteLinks`: the links it took out. */
+  makeMainSource: async (
+    id: string,
+    linkId: string,
+  ): Promise<{ print: Print; removedSiteLinks: string[]; previousLinkId: string | null }> => {
+    const res = await fetch(`${apiBase()}/print/${id}/main-source`, {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ link_id: linkId }),
+    });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) {
+      const { message, code } = await readCodedError(res, "Changing the main source failed");
+      throw new SiteLinkError(message, code);
+    }
+    const body = (await res.json()) as {
+      print: Print;
+      removed_site_links: string[];
+      previous_link_id: string | null;
+    };
+    return { print: body.print, removedSiteLinks: body.removed_site_links, previousLinkId: body.previous_link_id };
+  },
+
+  /** Reads the model's main source and gives the model its author and licence, where the page has them. */
+  takeSourceCredit: async (id: string): Promise<{ print: Print; author: boolean; license: boolean }> => {
+    const res = await fetch(`${apiBase()}/print/${id}/main-source/credit`, { method: "POST", headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Reading the main source failed"));
+    return res.json();
   },
 
   delete: async (id: string) => {

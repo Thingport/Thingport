@@ -18,6 +18,7 @@ import {
   type PrintListPage,
   type PrintSortMode,
 } from "./printQuery";
+import { modelPagesOf, PAGE_SELECT, samePage, standsFor, type PageColumns } from "./modelPages";
 
 // Social features: while an admin has them on, a collection its owner made public is shown to the instance's other
 // users on Explore, and every model in one can be opened, downloaded and copied by them -- what the owner can do with
@@ -305,41 +306,29 @@ export async function userCards(
   );
 }
 
-type CopySource = {
-  id: string;
-  originalId: string | null;
-  sourceProvider: string | null;
-  sourceExternalId: string | null;
-};
+type CopySource = { id: string; originalId: string | null } & PageColumns;
 
 /** The model a copy, or a copy of a copy, was first copied from; a model that's no copy is its own. */
 const originalOf = (print: Pick<CopySource, "id" | "originalId">) => print.originalId ?? print.id;
 
 /** For each model, `userId`'s own copy of it, where they have one: a model of theirs with the same original -- the
- *  original itself, or a copy of it however many copies along -- or the same model imported from the same source. */
+ *  original itself, or a copy of it however many copies along -- or one that stands for a page it does. */
 export async function libraryCopyIds(userId: string, sources: CopySource[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (!sources.length) return out;
   const originals = [...new Set(sources.map(originalOf))];
-  const pairs = sources.flatMap((source) =>
-    source.sourceProvider && source.sourceExternalId
-      ? [{ sourceProvider: source.sourceProvider, sourceExternalId: source.sourceExternalId }]
-      : [],
-  );
+  const pages = sources.flatMap(modelPagesOf);
   const mine = await prisma.print.findMany({
-    where: { userId, OR: [{ id: { in: originals } }, { originalId: { in: originals } }, ...pairs] },
-    select: { id: true, originalId: true, sourceProvider: true, sourceExternalId: true },
+    where: { userId, OR: [{ id: { in: originals } }, { originalId: { in: originals } }, standsFor(pages)] },
+    select: { id: true, originalId: true, ...PAGE_SELECT },
   });
   for (const source of sources) {
     const copy =
       mine.find((print) => originalOf(print) === originalOf(source)) ??
-      mine.find(
-        (print) =>
-          source.sourceProvider !== null &&
-          source.sourceExternalId !== null &&
-          print.sourceProvider === source.sourceProvider &&
-          print.sourceExternalId === source.sourceExternalId,
-      );
+      mine.find((print) => {
+        const theirs = modelPagesOf(source);
+        return modelPagesOf(print).some((page) => theirs.some((other) => samePage(page, other)));
+      });
     if (copy) out.set(source.id, copy.id);
   }
   return out;
@@ -380,7 +369,7 @@ export async function withOwners(viewerId: string, outs: PrintOut[]): Promise<Pr
   if (!outs.length) return outs;
   const rows = await prisma.print.findMany({
     where: { id: { in: outs.map((out) => out.id) }, userId: { not: viewerId } },
-    select: { id: true, userId: true, originalId: true, sourceProvider: true, sourceExternalId: true },
+    select: { id: true, userId: true, originalId: true, ...PAGE_SELECT },
   });
   if (!rows.length) return outs;
   const [owners, copies] = await Promise.all([

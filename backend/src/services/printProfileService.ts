@@ -22,6 +22,7 @@ import {
   type ProfileFilePlate,
 } from "./printProfileFile";
 import { rounded, type ProfileFilament, type ProviderProfileFacts } from "./printProfileFacts";
+import { filesPageOf, PAGE_SELECT, type PageColumns } from "./modelPages";
 
 /** Bumped when the 3MF reader learns something new, so stored profiles are read again. */
 export const PROFILE_FILE_VERSION = 2;
@@ -238,8 +239,7 @@ async function fillProfiles(printId: string): Promise<void> {
     where: { id: printId },
     select: {
       userId: true,
-      sourceProvider: true,
-      sourceExternalId: true,
+      ...PAGE_SELECT,
       plates: {
         where: PROFILE_FACT_PLATES,
         select: {
@@ -273,7 +273,8 @@ async function fillProfiles(printId: string): Promise<void> {
     stored.fileStamp = stamp;
   }
 
-  const read = await providerFactsReader(print.sourceProvider);
+  const page = filesPageOf(print);
+  const read = await providerFactsReader(page?.provider ?? null);
   // A profile saved from Studio is the person's own, and a 3MF that isn't a profile came from no site: none knows them.
   const wanted = read
     ? print.plates.filter(
@@ -283,16 +284,16 @@ async function fillProfiles(printId: string): Promise<void> {
           needsProvider(next.get(plate.id)!, now),
       )
     : [];
-  if (read && wanted.length && print.sourceExternalId) {
+  if (read && wanted.length && page) {
     let facts: Awaited<ReturnType<typeof read>> = null;
     try {
       facts = await read(
         print.userId,
-        print.sourceExternalId,
+        page.externalId,
         wanted.map((plate) => plate.sourceInstanceId!),
       );
     } catch (err) {
-      log.warn("couldn't read the model's print profiles", { print: printId, provider: print.sourceProvider, err });
+      log.warn("couldn't read the model's print profiles", { print: printId, provider: page.provider, err });
     }
     for (const plate of wanted) {
       const stored = next.get(plate.id)!;
@@ -394,7 +395,7 @@ export type PrintProfilesOut = {
  *  (profileFillRunning, taken before reading them): taken after, a fill finishing in between would say it's done while
  *  what was read is from before it, and a page following along would stop there, showing that. */
 export async function printProfilesOut(
-  print: { id: string; sourceProvider: string | null },
+  print: { id: string } & PageColumns,
   plates: ProfilePlate[],
   filling: boolean,
 ): Promise<PrintProfilesOut> {
@@ -405,7 +406,7 @@ export async function printProfilesOut(
     if (out) profiles[plate.id] = out;
   }
   return {
-    pending: profilesPending(factPlates, await providerReadsProfiles(print.sourceProvider)),
+    pending: profilesPending(factPlates, await providerReadsProfiles(filesPageOf(print)?.provider ?? null)),
     filling,
     profiles,
   };

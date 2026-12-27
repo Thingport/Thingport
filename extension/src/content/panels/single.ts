@@ -31,7 +31,7 @@ import {
   SITE_NAMES,
   zipFilesPhrases,
 } from "./funStatus";
-import { MANIFESTS, manifestOf } from "../../providers/index.generated";
+import { MANIFESTS, manifestOf, type ProviderId } from "../../providers/index.generated";
 
 // Several profile resolutions in a quick burst still look automated to MakerWorld.
 const PROFILE_GAP_MS = 2000;
@@ -322,13 +322,20 @@ function completeHtml(): string {
   `;
 }
 
+/** The site the library's model gets its missing details from: the page's, unless another is its main source. */
+function gapsProvider(): ProviderId {
+  const { library, classification } = ctx();
+  const from = library?.gapsFrom;
+  return from && Object.hasOwn(SITE_NAMES, from) ? (from as ProviderId) : classification.provider;
+}
+
 /** Everything's imported, but the library model has empty details the source can fill. */
 function fillGapsHtml(): string {
-  const { library, classification } = ctx();
+  const { library } = ctx();
   const gaps = library?.gaps ?? [];
   return `
     ${modelHeadHtml(t("inLibrary"))}
-    <div class="tg-hint">${t("fillGapsHint", { gaps: escapeHtml(gapList(gaps)), site: SITE_NAMES[classification.provider] })}</div>
+    <div class="tg-hint">${t("fillGapsHint", { gaps: escapeHtml(gapList(gaps)), site: SITE_NAMES[gapsProvider()] })}</div>
     ${fillGapsButtonHtml()}
     <a class="tg-btn tg-btn--secondary" href="${escapeHtml(libraryModelLink())}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("openModelInThingport"))}</a>
   `;
@@ -337,10 +344,10 @@ function fillGapsHtml(): string {
 /** Fills the library model's empty details and images from its source. Never overwrites anything
  *  and never adds files: which print profiles a model holds is the import's choice. */
 async function runFillGaps(): Promise<void> {
-  const { library, classification } = ctx();
+  const { library } = ctx();
   if (!library?.printId) return;
-  const site = SITE_NAMES[classification.provider];
-  renderFunStatus(fillingGapsPhrases(classification.provider));
+  const site = SITE_NAMES[gapsProvider()];
+  renderFunStatus(fillingGapsPhrases(gapsProvider()));
   try {
     const result = await api<FillGapsResult>("POST", `/print/${library.printId}/fill-gaps`);
     library.gaps = [];

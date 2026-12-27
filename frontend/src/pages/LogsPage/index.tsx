@@ -63,6 +63,7 @@ const ACTION_COLORS: Record<LogAction, ActionColor> = {
   model_edited: "warning",
   model_reimported: "info",
   model_linked: "info",
+  main_source_changed: "info",
   site_link_added: "info",
   site_link_removed: "warning",
   model_published: "success",
@@ -309,6 +310,7 @@ export default function LogsPage({ onUnauthorized }: Props) {
       case "model_reimported":
       case "model_linked":
         return typeof d.source_url === "string" ? d.source_url : "";
+      case "main_source_changed":
       case "site_link_added":
       case "site_link_removed":
       case "model_published":

@@ -31,6 +31,7 @@ import {
   saveThumbFromBytes,
 } from "./printService";
 import { assertLane, raiseRevision, withModel, withModels, type Lane } from "../modelFiles/lane";
+import { modelPagesOf } from "./modelPages";
 
 // Merging models into one. Of parts, for a model whose parts each arrived as a model of their own: only the user's own
 // uploads, as an imported model is tied to its source, which knows nothing of the others' files. Of duplicates, for a
@@ -469,17 +470,16 @@ async function mergeIn(lane: Lane, userId: string, ids: string[], dup?: Duplicat
           where: { printId: { in: otherIds } },
           orderBy: { createdAt: "asc" },
         });
-        // A duplicate's own source is one of the kept model's pages from now on, under the id an import knows it by,
-        // so importing that page again finds the kept model (importService's findExistingImportedPrint).
-        const sources = (dup ? othersNow : []).flatMap((other) => {
-          const url = buildImportSourceUrl(other.sourceProvider, other.sourceExternalId);
-          if (!url || !other.sourceProvider || !other.sourceExternalId) return [];
-          const source = { provider: other.sourceProvider, externalId: other.sourceExternalId };
-          return [{ ...source, url, addedBy: MERGED_SOURCE, createdAt: other.createdAt }];
-        });
-        if (dup && keptNow.sourceProvider && keptNow.sourceExternalId) {
-          pages.add(page({ provider: keptNow.sourceProvider, externalId: keptNow.sourceExternalId }));
-        }
+        // A duplicate's own source, and the page its files came from where that's another, are the kept model's pages
+        // from now on, under the ids an import knows them by, so importing one again finds the kept model
+        // (importService's findExistingImportedPrint).
+        const sources = (dup ? othersNow : []).flatMap((other) =>
+          modelPagesOf(other).flatMap((source) => {
+            const url = buildImportSourceUrl(source.provider, source.externalId);
+            return url ? [{ ...source, url, addedBy: MERGED_SOURCE, createdAt: other.createdAt }] : [];
+          }),
+        );
+        if (dup) for (const own of modelPagesOf(keptNow)) pages.add(page(own));
         // An import finds a merged model by these pages, whoever else linked to one: they come before another's link to
         // the same page, and a link the kept model has already becomes one of them, dated by its import as they are.
         const isMerged = (link: { addedBy: string }) => link.addedBy === MERGED_SOURCE;

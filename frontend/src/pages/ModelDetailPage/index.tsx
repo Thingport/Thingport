@@ -22,6 +22,7 @@ import type { AuthUser } from "../../api/auth";
 import { type ResolvedTheme } from "../../constants/settingsOptions";
 import { dividerBorderColor } from "../../theme";
 import { extOf } from "../../utils/fileExtensions";
+import { licenseSiteOf } from "../../components/license/licenseSite";
 import SiteLinkBadges, { siteLinkRevealSx } from "../../components/siteLinks/SiteLinkBadges";
 import { usePageSiteLinks } from "../../components/siteLinks/usePageSiteLinks";
 import { renderPreviewContent } from "../../components/media/renderPreviewContent";
@@ -566,6 +567,8 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
               canEdit={!print.owner && !print.tool_id}
               onUpdated={updatePrintLinks}
               onLinkRemoved={removeSiteLink}
+              onSourceChanged={updatePrintSource}
+              onDetailsUpdated={updatePrint}
               onUnauthorized={onUnauthorized}
             />
 
@@ -749,7 +752,7 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
                     loading={licenseFill.loading}
                     failed={licenseFill.failed}
                     onRetry={licenseFill.retry}
-                    provider={print.source_provider}
+                    provider={licenseSiteOf(print)}
                     credit={{
                       title: print.title || print.name,
                       // Named as the side panel names them.

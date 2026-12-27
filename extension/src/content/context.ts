@@ -12,6 +12,8 @@ export type LibraryState = {
   gaps: SourceGap[];
   /** The print profiles the model has a file of; null from an instance that doesn't say. */
   heldProfiles: string[] | null;
+  /** The site the gaps are filled from, where it isn't the page's. */
+  gapsFrom?: string;
   /** "complete": how many print profiles the page has, as counted when that was found out; 0 where it couldn't be. */
   profiles?: number;
 };
@@ -20,18 +22,22 @@ export type LibraryState = {
  *  profiles (profileGap); null for one it hasn't got. "complete" once nothing's left to bring over. Profiles it can't
  *  tell the model has are offered as the page's own, as with the instance's "profile_unknown": the model may lack
  *  them, so it isn't called complete. A model the instance doesn't name has nothing to fill in, so it's complete. */
-export function libraryStateOf(status: ImportStatus, gap: MissingProfiles | "none" | null): LibraryState | null {
+export function libraryStateOf(status: ImportStatus, pageGap: MissingProfiles | "none" | null): LibraryState | null {
   const printId = status.print_id ?? null;
   const gaps = status.gaps ?? [];
-  const heldProfiles = status.imported_profile_ids ?? null;
+  // A model that takes none of the page's profiles lacks none of them.
+  const takesProfiles = status.takes_profiles !== false;
+  const gap = takesProfiles ? pageGap : "none";
+  const heldProfiles = (takesProfiles && status.imported_profile_ids) || null;
+  const gapsFrom = status.source_provider;
   if (!status.already_imported) {
     return status.state === "profile_missing" || status.state === "profile_unknown"
-      ? { state: status.state, printId, gaps, heldProfiles }
+      ? { state: status.state, printId, gaps, heldProfiles, gapsFrom }
       : null;
   }
   const missing = gap === "none" ? null : gap;
   if (!printId) return { state: "complete", printId, gaps: [], heldProfiles, profiles: 0 };
-  if (gaps.length || missing?.all.length) return { state: "imported", printId, gaps, heldProfiles };
+  if (gaps.length || missing?.all.length) return { state: "imported", printId, gaps, heldProfiles, gapsFrom };
   if (gap === null) return { state: "profile_unknown", printId, gaps, heldProfiles };
   return { state: "complete", printId, gaps: [], heldProfiles, profiles: missing?.total ?? 0 };
 }

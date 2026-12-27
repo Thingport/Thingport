@@ -10,6 +10,7 @@ import { siteLinkProvidersOf, siteLinksOf, type SiteLinkOut } from "./siteLinkSe
 import { supportingStateOf } from "./missingFilesService";
 import { Prisma, type Category, type Plate, type PreviewImage, type Print, type PrintFile } from "@prisma/client";
 import { checkpoint } from "../modelFiles/checkpoints";
+import { filesPageOf } from "./modelPages";
 
 export type FullPrint = {
   print: Print & { author: AuthorWithMain | null; category: Category | null };
@@ -90,7 +91,7 @@ export async function printOutById(
     ...withProfiles,
     supporting_files: supportingFilesOut(
       full.files,
-      await supportingStateOf(full.files, full.plates, full.print.sourceProvider),
+      await supportingStateOf(full.files, full.plates, filesPageOf(full.print)?.provider ?? null),
     ),
     license_pending: licensePending(full.print),
     license_filling: licenseFillRunning(full.print.id),

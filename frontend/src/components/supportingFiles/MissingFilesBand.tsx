@@ -27,7 +27,7 @@ export default function MissingFilesBand({
   onRemove,
 }: {
   items: readonly SupportingItem[];
-  /** The provider the model came from (Print.source_provider); none for an upload. */
+  /** The provider the model's files came from (Print.files_provider); none for an upload. */
   provider?: string | null;
   /** What's under way, so its button waits and the other can't start. */
   busy?: "restore" | "remove" | null;

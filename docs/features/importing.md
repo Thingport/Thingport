@@ -137,6 +137,25 @@ of the sites' colours with how many there are, as a collection's sources do: cli
 in a list shows them the same way. A model can have up to 30 links, and its source's page isn't one of them: linking a
 model to a page it has a link to makes that page its source and removes the link.
 
+### Change the main source
+
+An imported model's **main source** is the site of its large badge: what lists filter and count it by, where **Open on**
+goes, and where its missing details are read from. When another of its pages is the better one to go by,
+such as where its creator keeps it up to date, right-click that page's badge (or tap it) and choose **Make main
+source**.
+
+- **It switches at once,** and works offline: the two pages trade places, and the model keeps its title, description,
+  tags, pictures, author and licence.
+- **Take its author and licence** in the message reads the new page and puts its author and licence in place of the
+  model's, a licence you picked included. What the page doesn't say stays. **Undo** beside it switches back.
+- **Your files stay as they are.** The page they came from is still where they're fetched from again if they go
+  missing, and where more print profiles are added from. Point at its badge to see that they came from there, and when.
+- **Importing either page again** finds this model rather than making a second one. The new main source's own files
+  aren't downloaded.
+
+A page another of your models was imported from can't be made the main source: [merge the two](duplicates.md) first if
+they're the same model.
+
 ## The import queue
 
 Imports run one at a time for the whole server, in the order they were added. Whatever you add in Thingport joins this

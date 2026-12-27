@@ -275,8 +275,10 @@ const getModel: McpToolDefinition = {
     "lists it or its owner picked: its id (SPDX where there is one), name, link, what it allows of share (pass the " +
     "files on unchanged), remix and commercial, whether it asks for credit or for remixes under the same licence, and " +
     "any terms the site or creator added; null when nothing says. Change it with edit_model. `site_links` are its " +
-    "pages on other sites beside the one it was imported from, oldest first: the site's id, the page's link, and " +
-    "whether its owner added it (`owner`) or Thingport published the model there (`publish`).",
+    "pages on other sites beside its main source, oldest first: the site's id, the page's link, and " +
+    "who added it: its owner (`owner`), Thingport by publishing the model there (`publish`), a merge of duplicates, " +
+    "for the page one was imported from (`merge`), or a change of its main source, for the page its files came from " +
+    "(`source`).",
   readOnly: true,
   inputSchema: { id: z.string().min(1).describe("The model's id, from search_models or list_models.") },
   async run(ctx, args) {

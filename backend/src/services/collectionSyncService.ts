@@ -16,6 +16,7 @@ import {
   providerNames,
   syncLikesUsername,
 } from "../providers/names";
+import { filesFrom, filesPageOf, PAGE_SELECT } from "./modelPages";
 
 export { providerName };
 import { addPrintsToCollection, findOrCreateCollectionByName, isSystemCollectionId } from "./collectionService";
@@ -114,15 +115,18 @@ export async function findLibraryPrints(
   if (!externalIds.length) return new Map();
   const [prints, merged] = await Promise.all([
     prisma.print.findMany({
-      where: { userId, sourceProvider: provider, sourceExternalId: { in: externalIds } },
-      select: { id: true, sourceExternalId: true },
+      where: { userId, ...filesFrom(provider, externalIds) },
+      select: { id: true, ...PAGE_SELECT },
     }),
-    // A duplicate merged into another model is that model.
+    // A duplicate merged into another model is that model, as is one whose main source the page is now.
     mergedSourcePrints(userId, provider, externalIds),
   ]);
   return new Map([
     ...merged,
-    ...prints.flatMap((p) => (p.sourceExternalId ? [[p.sourceExternalId, p.id] as const] : [])),
+    ...prints.flatMap((p) => {
+      const page = filesPageOf(p);
+      return page ? [[page.externalId, p.id] as const] : [];
+    }),
   ]);
 }
 

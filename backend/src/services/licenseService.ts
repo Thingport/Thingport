@@ -9,6 +9,7 @@ import { createLogger } from "../logger";
 import { isProviderId, MANIFESTS } from "../providers/index.generated";
 import { HttpError } from "../utils/fileUtils";
 import { outsideLanes, type Lane } from "../modelFiles/lane";
+import { filesPageOf, modelPagesOf, PAGE_SELECT, type ModelPage, type PageColumns } from "./modelPages";
 import { isProviderEnabled } from "./providerSettingsService";
 import {
   LICENSE_ACTIONS,
@@ -47,7 +48,7 @@ export type LicenseOut = {
   provider: string | null;
 };
 
-type LicenseFields = Pick<Print, "id" | "license" | "licenseReadAt" | "sourceProvider" | "sourceExternalId">;
+type LicenseFields = Pick<Print, "id" | "license" | "licenseReadAt"> & PageColumns;
 
 export function storedLicense(value: Prisma.JsonValue | null | undefined): StoredLicense | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -138,7 +139,8 @@ function markTried(printId: string, didFail: boolean): void {
   else failed.delete(printId);
 }
 
-function forgetTries(printId: string): void {
+/** Its source is asked again as soon as it's wanted: after a retry, or once another is its main source. */
+export function forgetLicenseTries(printId: string): void {
   triedAt.delete(printId);
   failed.delete(printId);
 }
@@ -148,10 +150,18 @@ export function licenseReadFailed(printId: string): boolean {
   return failed.has(printId);
 }
 
+/** The page the model's licence is read from: the one it was read from before, or for one never read, or read as none
+ *  stated, the page its files came from. Another made its main source gives it its own only when its owner takes that
+ *  (mainSourceService.ts). Null when it was read from neither. */
+function licensePageOf(print: Pick<LicenseFields, "license"> & PageColumns): ModelPage | null {
+  const from = storedLicense(print.license)?.provider ?? null;
+  return from ? (modelPagesOf(print).find((page) => page.provider === from) ?? null) : filesPageOf(print);
+}
+
 /** Reading the source now would find something: an import never read, or read before its provider's mapping changed.
  *  Never one whose owner picked the licence. */
 export function licensePending(print: LicenseFields, now = Date.now()): boolean {
-  if (!isProviderId(print.sourceProvider) || !print.sourceExternalId) return false;
+  if (!isProviderId(licensePageOf(print)?.provider)) return false;
   const stored = storedLicense(print.license);
   if (stored?.source === "user") return false;
   if (print.licenseReadAt && (!stored || stored.v >= LICENSE_MAP_VERSION)) return false;
@@ -159,7 +169,8 @@ export function licensePending(print: LicenseFields, now = Date.now()): boolean 
   return tried === undefined || now - tried >= RETRY_AFTER_MS;
 }
 
-async function readSourceLicense(
+/** The licence the page states: null for none, undefined when it can't be told from here. */
+export async function readSourceLicense(
   userId: string,
   provider: string,
   externalId: string,
@@ -188,23 +199,23 @@ async function fillLicense(printId: string, attempt: Attempt = { late: false }):
       notes: true,
       license: true,
       licenseReadAt: true,
-      sourceProvider: true,
-      sourceExternalId: true,
+      ...PAGE_SELECT,
     },
   });
-  if (!print || !licensePending(print)) return;
+  const page = print && licensePageOf(print);
+  if (!print || !page || !licensePending(print)) return;
   // An admin turned its site off: it's left alone, as by every other background job.
-  if (!(await isProviderEnabled(print.sourceProvider!))) {
+  if (!(await isProviderEnabled(page.provider))) {
     if (!attempt.late) markTried(print.id, true);
     return;
   }
   let license: ProviderLicense | null | undefined;
   try {
-    license = await readSourceLicense(print.userId, print.sourceProvider!, print.sourceExternalId!, print.notes);
+    license = await readSourceLicense(print.userId, page.provider, page.externalId, print.notes);
   } catch (err) {
     if (attempt.late) return;
     markTried(print.id, true);
-    log.warn("couldn't read the model's licence", { print: print.id, provider: print.sourceProvider, err });
+    log.warn("couldn't read the model's licence", { print: print.id, provider: page.provider, err });
     return;
   }
   if (attempt.late) return;
@@ -212,14 +223,15 @@ async function fillLicense(printId: string, attempt: Attempt = { late: false }):
     markTried(print.id, false);
     return;
   }
-  forgetTries(print.id);
-  // The owner may have picked one while it was read.
+  forgetLicenseTries(print.id);
+  // The owner may have picked one while it was read, or taken that of another page made its main source.
   const updated = await prisma.print.updateMany({
     where: {
       id: print.id,
+      licenseReadAt: print.licenseReadAt,
       OR: [{ license: { equals: Prisma.DbNull } }, { license: { path: ["source"], equals: "provider" } }],
     },
-    data: licenseData(license, "provider", print.sourceProvider),
+    data: licenseData(license, "provider", page.provider),
   });
   if (updated.count) await afterLicenseChange(print.id);
 }
@@ -255,7 +267,7 @@ function queueLicenseFill(printId: string): void {
     .finally(() => {
       running.delete(printId);
       if (retryAfter.delete(printId)) {
-        forgetTries(printId);
+        forgetLicenseTries(printId);
         startLicenseFill(printId);
       }
     });
@@ -301,7 +313,7 @@ export function retryLicenseFill(print: LicenseFields): void {
     retryAfter.add(print.id);
     return;
   }
-  forgetTries(print.id);
+  forgetLicenseTries(print.id);
   if (licensePending(print)) startLicenseFill(print.id);
 }
 
@@ -348,7 +360,7 @@ export async function setOwnerLicense(
       where: { id: print.id },
       data: { license: Prisma.DbNull, licenseAllows: [], licenseReadAt: null },
     });
-    forgetTries(print.id);
+    forgetLicenseTries(print.id);
     await afterLicenseChange(print.id);
     startLicenseFill(print.id);
     return;

@@ -168,12 +168,12 @@ const goesBy = (creator: Prisma.Sql) => Prisma.sql`(
   OR lower(ltrim(trim(a.handle), '@')) = lower(ltrim(trim(${creator}), '@'))
 )`;
 
-/** Models that only know their author by name, paired with the one author of the same provider who goes by it. A name
- *  two authors share matches nobody. */
+/** Models that only know their author by name, paired with the one author of the same provider who goes by it: of its
+ *  main source's, or its files', as the name may be from either. A name two authors share matches nobody. */
 const LINKABLE_PRINTS = Prisma.sql`
   SELECT p2.id AS print_id, min(a.id) AS author_id
   FROM "Print" p2
-  JOIN "Author" a ON a.provider = p2."sourceProvider" AND ${goesBy(Prisma.sql`p2.creator`)}
+  JOIN "Author" a ON a.provider IN (p2."sourceProvider", p2."filesProvider") AND ${goesBy(Prisma.sql`p2.creator`)}
   WHERE p2."authorId" IS NULL AND p2.creator IS NOT NULL AND trim(p2.creator) <> ''
   GROUP BY p2.id
   HAVING count(*) = 1

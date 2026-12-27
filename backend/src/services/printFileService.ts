@@ -36,6 +36,7 @@ import { stagingPath } from "../modelFiles/staging";
 import { Prisma } from "@prisma/client";
 import type { Print, PrintFile } from "@prisma/client";
 import { readFrom, type ReadFacts } from "./printCreation";
+import { FILES_SOURCE } from "./modelPages";
 
 const log = createLogger("model-files");
 
@@ -647,8 +648,18 @@ export async function resetPrintSource(printId: string): Promise<void> {
     lane.tx(async (tx) => {
       await tx.print.update({
         where: { id: printId },
-        data: { authorId: null, creator: null, sourceProvider: null, sourceExternalId: null },
+        data: {
+          authorId: null,
+          creator: null,
+          sourceProvider: null,
+          sourceExternalId: null,
+          filesProvider: null,
+          filesExternalId: null,
+          mainSourceLink: Prisma.DbNull,
+        },
       });
+      // The page its files came from is a link like any other now.
+      await tx.printSiteLink.updateMany({ where: { printId, addedBy: FILES_SOURCE }, data: { addedBy: "owner" } });
       await tx.printFile.updateMany({ where: { printId }, data: { importedFrom: null } });
     }),
   );

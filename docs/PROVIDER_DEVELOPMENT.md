@@ -277,6 +277,10 @@ Rules of thumb:
   redirects to a signed CloudFront link that needs no credentials.
 - **Snapmaker** and **NexPrint** return file links signed for whoever asked, so files only download with the user's
   token, even where the details are public.
+- **A model's main source can change** (`services/mainSourceService.ts`), while its files stay those of the page they
+  came from. Code that downloads, repairs or adds to a model already in the library asks `filesPageOf(print)`
+  (`services/modelPages.ts`) for the site and id, never `sourceProvider` and `sourceExternalId`, which name the page
+  its details are read from.
 - **Creality Cloud** links can name a model by an alias, so `keptId` maps the alias to the id it's kept under.
 - **Pinshape**'s download link for each file redirects a signed-in user to a signed S3 link, and anyone else to its
   sign-in page, which is how a refused sign-in shows.
