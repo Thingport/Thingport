@@ -102,6 +102,31 @@ afterAll(async () => {
 }, 60_000);
 
 describe("merging a working copy", () => {
+  it("leaves a claim on an author joined here with one somebody else claimed", async () => {
+    const nora = await person("claimer");
+    const rival = await prisma.user.create({
+      data: { email: `rival${tag}@example.com`, passwordHash: "x", displayName: "Rival" },
+    });
+    people.push(rival.id);
+    const author = (db: PrismaClient, provider: string, mainId: string | null = null) => {
+      const id = `${provider}:claimed${tag}`;
+      return db.author.create({ data: { id, provider, externalId: `claimed${tag}`, name: provider, mainId } });
+    };
+    const claim = (db: PrismaClient, userId: string, { id: authorId, provider }: { id: string; provider: string }) =>
+      db.authorLink.create({ data: { userId, authorId, provider } });
+    const theirs = await author(source, "printables");
+    const free = await author(source, "cults3d");
+    await claim(source, nora.sourceId, theirs);
+    await claim(source, nora.sourceId, free);
+    const shownHere = await author(prisma, "thingiverse");
+    await author(prisma, "printables", shownHere.id);
+    await claim(prisma, rival.id, shownHere);
+    await merge([nora.sourceId]);
+    const userId = await hereIdOf(nora.email);
+    const claims = await prisma.authorLink.findMany({ where: { userId }, select: { authorId: true } });
+    expect(claims).toEqual([{ authorId: free.id }]);
+  });
+
   it("brings an author joined with another site's joined, under the one shown for them here", async () => {
     const nora = await person("nora");
     const author = (db: PrismaClient, provider: string, mainId: string | null = null) => {

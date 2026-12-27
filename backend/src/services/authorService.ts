@@ -369,7 +369,12 @@ export async function linkAuthorToUser(userId: string, authorId: string): Promis
   if (claimed) {
     throw new HttpError(409, "This author is already linked to an account", "AUTHOR_ALREADY_LINKED");
   }
-  if (linkedAuthors.some((linked) => linked.provider === author.provider)) {
+  // Every site they're joined on, as the claim counts for them all: the order of two claims changes nothing.
+  const sites = await prisma.author.findMany({
+    where: { id: { in: await withJoinedAuthors([author.id]) } },
+    select: { provider: true },
+  });
+  if (linkedAuthors.some((linked) => sites.some((site) => site.provider === linked.provider))) {
     throw new HttpError(409, "You already have a linked author for this provider", "PROVIDER_ALREADY_LINKED");
   }
 

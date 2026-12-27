@@ -34,8 +34,9 @@ export function separateSite(draft: SitesDraft, id: string): SitesDraft {
   return { ...draft, separated: [...draft.separated, id] };
 }
 
-/** What Save sends for them; undefined when they're as stored. */
+/** What Save sends for them; undefined when they're as stored, or what's stored isn't known. */
 export function sitesPatch(draft: SitesDraft): AuthorPatch["sites"] {
+  if (!draft.base.length) return undefined;
   const change: NonNullable<AuthorPatch["sites"]> = {};
   if (draft.joined.length) change.join = draft.joined.map((site) => site.id);
   if (draft.separated.length) change.separate = draft.separated;

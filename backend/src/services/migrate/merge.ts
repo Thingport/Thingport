@@ -6,6 +6,7 @@ import { Prisma, type BookmarkType, type PrismaClient } from "@prisma/client";
 import { AVATARS, COVERS, ICONS, STORAGE, STUDIO_ASSETS } from "../../config";
 import { prisma } from "../../db";
 import { createLogger } from "../../logger";
+import { withJoinedAuthors } from "../authorSites";
 import { seedStarterSiteIdsFor } from "../categorySiteIds";
 import { normalizeCollectionName } from "../collectionService";
 import {
@@ -831,8 +832,13 @@ export class Merge {
     const links = await this.source.authorLink.findMany({ where: { userId: { in: sourceIds } } });
     for (const link of links) {
       await this.ensureAuthor(link.authorId);
+      const userId = this.users.get(link.userId)!;
+      // Said of any site they're joined on here, too: one person at most has them all.
+      const everySite = await withJoinedAuthors([link.authorId]);
+      const other = { authorId: { in: everySite }, userId: { not: userId } };
+      if (await prisma.authorLink.findFirst({ where: other, select: { authorId: true } })) continue;
       await prisma.authorLink
-        .createMany({ data: [{ ...link, userId: this.users.get(link.userId)! }], skipDuplicates: true })
+        .createMany({ data: [{ ...link, userId }], skipDuplicates: true })
         .catch((err) => this.fail("creator", link.authorId, err));
     }
   }

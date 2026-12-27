@@ -34,8 +34,11 @@ export function authorPage(author: Author): string | null {
   );
 }
 
+// What a creator's page is split into on some sites, after their name in its address ("/nora/designs").
+const PAGE_TABS = new Set(["about", "designs", "models", "3d-models", "makes"]);
+
 /** Whose page a link is, if it's a creator's on a site Thingport knows: the site, and the name the address gives them
- *  there (its "@name" part, else its last), in lower case. */
+ *  there (its "@name" part, else its last but for a tab of the page), in lower case. */
 export function profileLinkOwner(link: string): { provider: ProviderId; name: string } | null {
   try {
     const url = withScheme(link);
@@ -43,7 +46,9 @@ export function profileLinkOwner(link: string): { provider: ProviderId; name: st
     if (!provider || !isProviderId(provider) || provider === "owlcad" || !isProfilePage(url, URLS[provider]))
       return null;
     const parts = new URL(url).pathname.split("/").filter(Boolean).map(decodeURIComponent);
-    const name = parts.find((part) => part.startsWith("@") && part.length > 1)?.slice(1) ?? parts.at(-1);
+    const name =
+      parts.find((part) => part.startsWith("@") && part.length > 1)?.slice(1) ??
+      parts.findLast((part) => !PAGE_TABS.has(part.toLowerCase()));
     return name ? { provider, name: name.toLowerCase() } : null;
   } catch {
     return null;

@@ -72,6 +72,8 @@ export default function EditAuthorDialog({
   const [bio, setBio] = useState(initial.bio);
   const [links, setLinks] = useState(() => initial.links.map((value) => ({ id: newLocalId(), value })));
   const [sites, setSites] = useState(() => sitesDraft(storedSites ?? [], author.id));
+  // Opened before the page had read them.
+  if (storedSites?.length && !sites.base.length) setSites(sitesDraft(storedSites, author.id));
   // The form of each site's author shown and then swapped for another: back as it was if they're shown again.
   const forms = useRef(new Map<string, { initial: typeof initial; name: string; bio: string; links: typeof links }>());
   const [saving, setSaving] = useState(false);
@@ -134,7 +136,7 @@ export default function EditAuthorDialog({
       const draft = { name, bio, links: links.map((link) => link.value) };
       const next = savedFields(initial, sent, draft);
       // Retry saves nothing, so drafts changed since the failed save are still unsaved.
-      const unsent = Object.keys(authorPatch(next, draft).patch).length > 0;
+      const unsent = Object.keys(authorPatch(next, draft).patch).length > 0 || Boolean(retry && sitesChange);
       const keepOpen = retryLeft || unsent;
       // Also when it closes: the page may keep it open, a later save's LICENSE.txt failure having come back first.
       setInitial(next);

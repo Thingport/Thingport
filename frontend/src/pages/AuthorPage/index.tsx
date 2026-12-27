@@ -225,13 +225,17 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
     );
   };
 
+  // The filters stay. Read from the address itself: they may have changed since the read or save was sent.
+  const toShownAuthor = (id: string) =>
+    navigate({ pathname: `/authors/${id}`, search: window.location.search }, { replace: true });
+
   // `id`: who was asked for. One joined with another site's author answers with the one shown for them, whose page this
   // then is.
   const authorReadDone = (read: number, id: string, fresh: Author) => {
     // Not a read sent before one that found them gone: a later one shows them made again.
     if (read <= readsBeforeVisit.current || read < goneAtRead.current || id !== shownAuthorId.current) return;
     if (fresh.id !== id) {
-      if (mounted.current) navigate(`/authors/${fresh.id}`, { replace: true });
+      if (mounted.current) toShownAuthor(fresh.id);
       return;
     }
     showAuthor(fresh, read);
@@ -383,7 +387,7 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
   const sitesSaved = (saved: Author) => {
     if (saved.id !== shownAuthorId.current) {
       setAuthor(saved);
-      navigate(`/authors/${saved.id}`, { replace: true });
+      toShownAuthor(saved.id);
       return;
     }
     showAuthor(saved, null);

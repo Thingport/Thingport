@@ -198,6 +198,15 @@ describe("saying a joined author is you", () => {
     await prisma.authorLink.deleteMany({ where: { userId: memberId } });
   });
 
+  it("is refused when one of the sites is a site the user has an author on already", async () => {
+    const [own, shown, other] = [await author("cults3d"), await author("myminifactory"), await author("cults3d")];
+    await joinTo(shown, other);
+    expect((await as(memberToken).post(`/author/${own.id}/link`)).status).toBe(200);
+    const res = await as(memberToken).post(`/author/${shown.id}/link`);
+    expect([res.status, res.body.code]).toEqual([409, "PROVIDER_ALREADY_LINKED"]);
+    await prisma.authorLink.deleteMany({ where: { authorId: own.id } });
+  });
+
   it("keeps two authors different people claimed apart", async () => {
     const [a, b] = [await author("makerworld"), await author("printables")];
     await as(memberToken).post(`/author/${a.id}/link`);
@@ -265,6 +274,10 @@ describe("suggesting the same author on another site", () => {
 
   it("reads whose page a link is only from a creator's page on a site it knows", () => {
     expect(profileLinkOwner("www.printables.com/@Nora_P")).toEqual({ provider: "printables", name: "nora_p" });
+    expect(profileLinkOwner("https://www.thingiverse.com/Nora/designs")).toEqual({
+      provider: "thingiverse",
+      name: "nora",
+    });
     expect(profileLinkOwner("https://www.printables.com/model/123-clip")).toBeNull();
     expect(profileLinkOwner("https://nora.example/@nora")).toBeNull();
     expect(profileLinkOwner("not a link")).toBeNull();

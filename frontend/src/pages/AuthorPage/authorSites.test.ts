@@ -2,7 +2,18 @@ import { describe, expect, it } from "vitest";
 import type { AuthorSite } from "../../api/authors";
 import { draftSites, joinSite, separateSite, sitesDraft, sitesPatch } from "./authorSites";
 
-const site = (id: string) => ({ id, provider: id.split(":")[0] }) as AuthorSite;
+const site = (id: string): AuthorSite => ({
+  id,
+  provider: id.split(":")[0],
+  name: id,
+  handle: null,
+  bio: null,
+  bio_translated: null,
+  links: [],
+  profile_url: null,
+  avatar_url: null,
+  model_count: 0,
+});
 const [a, b, c] = [site("makerworld:1"), site("printables:2"), site("thingiverse:3")];
 const stored = sitesDraft([a, b], a.id);
 
@@ -11,6 +22,10 @@ describe("an author's sites in the editor", () => {
     expect(sitesPatch(stored)).toBeUndefined();
     expect(sitesPatch(separateSite(joinSite(stored, c), c.id))).toBeUndefined();
     expect(sitesPatch(joinSite(separateSite(stored, b.id), b))).toBeUndefined();
+  });
+
+  it("has nothing to save while their sites aren't read yet", () => {
+    expect(sitesPatch(sitesDraft([], a.id))).toBeUndefined();
   });
 
   it("sends who joins, who goes and who's shown", () => {
