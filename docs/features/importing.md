@@ -140,7 +140,7 @@ model to a page it has a link to makes that page its source and removes the link
 ### Change the main source
 
 An imported model's **main source** is the site of its large badge: what lists filter and count it by, where **Open on**
-goes, and where its licence and missing details are read from. When another of its pages is the better one to go by,
+goes, and where its missing details are read from. When another of its pages is the better one to go by,
 such as where its creator keeps it up to date, right-click that page's badge (or tap it) and choose **Make main
 source**.
 

@@ -42,8 +42,8 @@ A model imported before Thingport kept licences reads its licence the first time
 designed and uploaded, or one you've changed so much it's your own. A licence you pick stays: the site's isn't read over
 it. Pick **As the site lists it** to go back to the site's.
 
-After you [change a model's main source](importing.md#change-the-main-source), it keeps the licence it has until you
-take the new source's from the message the change shows.
+After you [change a model's main source](importing.md#change-the-main-source), it keeps the licence it has, or none if
+the site it was imported from states none, until you take the new source's from the message the change shows.
 
 ## Filter by what it allows
 

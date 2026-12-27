@@ -351,6 +351,35 @@ describe("changing a model's main source", () => {
     expect(await stale("thingiverse")).toBe(false);
   });
 
+  it("is asked for a licence never read at its files' page, not at the main source nobody took it from", async () => {
+    const model = await imported();
+    await makeMain(model.id, model.linkId);
+    design(model.design);
+    await prisma.print.update({
+      where: { id: model.id },
+      data: { license: Prisma.DbNull, licenseAllows: [], licenseReadAt: null },
+    });
+    const reader = vi.spyOn(PROVIDERS.printables.details, "read").mockRejectedValue(new Error("site down"));
+    try {
+      startLicenseFill(model.id);
+      await vi.waitFor(() => expect(licenseFillRunning(model.id)).toBe(false), { timeout: 5000 });
+      expect(reader).toHaveBeenCalledWith(userId, model.externalId);
+      expect(asked).toEqual([]);
+      const failed = async () =>
+        (await request(app).get(`/api/print/${model.id}`).set(auth())).body.license_failed as boolean;
+      expect(await failed()).toBe(true);
+
+      // Taking the main source's settles it.
+      expect((await takeCredit(model.id)).body.print).toMatchObject({
+        license: { id: "CC-BY-NC-4.0", provider: "makerworld" },
+        license_failed: false,
+      });
+      expect(await failed()).toBe(false);
+    } finally {
+      reader.mockRestore();
+    }
+  });
+
   it("counts as the same model as one imported from either page, and says so in a copy", async () => {
     const model = await imported();
     await makeMain(model.id, model.linkId);

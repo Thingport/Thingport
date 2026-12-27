@@ -9,7 +9,7 @@ import { createLogger } from "../logger";
 import { isProviderId, MANIFESTS } from "../providers/index.generated";
 import { HttpError } from "../utils/fileUtils";
 import { outsideLanes, type Lane } from "../modelFiles/lane";
-import { modelPagesOf, PAGE_SELECT, type ModelPage, type PageColumns } from "./modelPages";
+import { filesPageOf, modelPagesOf, PAGE_SELECT, type ModelPage, type PageColumns } from "./modelPages";
 import { isProviderEnabled } from "./providerSettingsService";
 import {
   LICENSE_ACTIONS,
@@ -150,11 +150,12 @@ export function licenseReadFailed(printId: string): boolean {
   return failed.has(printId);
 }
 
-/** The page the model's licence is read from: its main source, or for one read before that was changed, the page it was
- *  read from, which keeps it. Null when that's neither. */
+/** The page the model's licence is read from: the one it was read from before, or for one never read, or read as none
+ *  stated, the page its files came from. Another made its main source gives it its own only when its owner takes that
+ *  (mainSourceService.ts). Null when it was read from neither. */
 function licensePageOf(print: Pick<LicenseFields, "license"> & PageColumns): ModelPage | null {
   const from = storedLicense(print.license)?.provider ?? null;
-  return modelPagesOf(print).find((page) => !from || page.provider === from) ?? null;
+  return from ? (modelPagesOf(print).find((page) => page.provider === from) ?? null) : filesPageOf(print);
 }
 
 /** Reading the source now would find something: an import never read, or read before its provider's mapping changed.

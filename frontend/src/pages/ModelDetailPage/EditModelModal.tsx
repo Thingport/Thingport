@@ -17,6 +17,7 @@ import PhotoLibraryOutlinedIcon from "@mui/icons-material/PhotoLibraryOutlined";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import { type LicenseFamily, type LicenseOption, type Print, printsApi } from "../../api/prints";
 import { printProviderInfo } from "../../constants/importProviders";
+import { licenseSiteOf } from "../../components/license/licenseSite";
 import LicenseMarks from "../../components/license/LicenseMarks";
 import { categoriesApi, type Category } from "../../api/categories";
 import type { AuthUser } from "../../api/auth";
@@ -94,8 +95,7 @@ export default function EditModelModal({ print, onClose, onUnauthorized, onUpdat
   // "source": what its source lists; "": none, for a model with no source; otherwise a licence id the owner picks.
   const initialLicense =
     print.license?.source === "user" ? (print.license.id ?? "") : print.source_provider ? "source" : "";
-  // A licence read before its main source was changed is still that site's.
-  const licenseSite = (print.license?.source === "provider" && print.license.provider) || print.source_provider;
+  const licenseSite = licenseSiteOf(print);
   const [license, setLicense] = useState(initialLicense);
   const [licenses, setLicenses] = useState<LicenseOption[] | null>(null);
   const [dirty, setDirty] = useState(false);
