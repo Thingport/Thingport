@@ -1,8 +1,8 @@
 import type { Author, Prisma } from "@prisma/client";
 import { prisma } from "../db";
-import { toAuthorOut, type AuthorSiteOut } from "../dto";
+import type { AuthorSiteOut } from "../dto";
 import { HttpError } from "../utils/fileUtils";
-import { isSamePage, profileLinkOwner } from "./authorProfileUrl";
+import { authorPage, isSamePage, profileLinkOwner } from "./authorProfileUrl";
 
 // One author on several sites. Each site's author stays a row of its own, which that site's imports go on refreshing;
 // an admin joins them by pointing the others at the one shown (`mainId`), so separating them puts back what was there.
@@ -50,10 +50,19 @@ const modelCounts = async (userId: string, authorIds: string[]) => {
   return new Map(counts.map((count) => [count.authorId, count._count]));
 };
 
-const siteOut = (author: Author, modelCount: number): AuthorSiteOut => {
-  const { id, provider, name, handle, bio, bio_translated, links, profile_url, avatar_url } = toAuthorOut(author);
-  return { id, provider, name, handle, bio, bio_translated, links, profile_url, avatar_url, model_count: modelCount };
-};
+// Not toAuthorOut: imports reach this file, and dto.ts loads the provider list they're part of.
+const siteOut = (author: Author, modelCount: number): AuthorSiteOut => ({
+  id: author.id,
+  provider: author.provider,
+  name: author.name,
+  handle: author.handle,
+  bio: author.bio,
+  bio_translated: author.bioTranslated,
+  links: author.links,
+  profile_url: authorPage(author),
+  avatar_url: author.avatarUrl,
+  model_count: modelCount,
+});
 
 /** The author on each site they're joined on, the one shown first, with how many of the user's models are from there. */
 export async function authorSitesOut(authorId: string, userId: string): Promise<AuthorSiteOut[]> {
@@ -132,7 +141,7 @@ const namesOf = (author: Author) =>
 
 /** Whether one of `from`'s links is `to`'s page on their site. */
 function linksTo(from: Author, to: Author): boolean {
-  const page = toAuthorOut(to).profile_url;
+  const page = authorPage(to);
   return from.links.some((link) => {
     if (isSamePage(link, page)) return true;
     const owner = profileLinkOwner(link);

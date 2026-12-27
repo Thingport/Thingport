@@ -1,3 +1,4 @@
+import type { Author } from "@prisma/client";
 import { detectProvider, isProviderId, URLS, type ProviderId, type ProviderUrls } from "../providers/index.generated";
 
 // An id goes into the page's path as it is: one that isn't a single plain segment ("1/../models", from an import's
@@ -22,6 +23,15 @@ export function authorProfileUrl(author: { provider: string; externalId: string;
 export function storedProfilePage(provider: string, url: string | null): string | null {
   if (!url || !isProviderId(provider) || provider === "owlcad") return null;
   return isProfilePage(url, URLS[provider]) ? url : null;
+}
+
+/** An author's page on their site. Never from links an admin edited: those aren't the site's, and the page the provider
+ *  builds from the id stays. */
+export function authorPage(author: Author): string | null {
+  return (
+    storedProfilePage(author.provider, author.profileUrl) ??
+    authorProfileUrl({ ...author, links: author.linksEdited ? [] : author.links })
+  );
 }
 
 /** Whose page a link is, if it's a creator's on a site Thingport knows: the site, and the name the address gives them

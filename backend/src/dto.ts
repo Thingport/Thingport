@@ -45,7 +45,7 @@ import type { LineOut, OwnQueue, QueueJobRow, QueueJobView } from "./services/im
 import type { ImportOutcome } from "./services/modelNotifications";
 import { capsOf, kindOfStored, type Caps, type FileRole, type Kind } from "./files/kinds";
 import { withPlace } from "./modelFiles/pending";
-import { authorProfileUrl, storedProfilePage } from "./services/authorProfileUrl";
+import { authorPage } from "./services/authorProfileUrl";
 import { primaryFile } from "./modelFiles/standAlone";
 
 export type UserOut = {
@@ -122,12 +122,7 @@ export function toAuthorOut(author: Author, isLinked = false): AuthorOut {
     avatar_url: author.avatarUrl,
     background_url: author.backgroundUrl,
     is_linked: isLinked,
-    // Never from links an admin edited: those aren't the site's, and the page the provider builds from the id stays.
-    // A stored one only if it's a creator's page on the site: the migration copied an old import's first link, which
-    // wasn't always one.
-    profile_url:
-      storedProfilePage(author.provider, author.profileUrl) ??
-      authorProfileUrl({ ...author, links: author.linksEdited ? [] : author.links }),
+    profile_url: authorPage(author),
     version: author.version,
     created_at: author.createdAt.toISOString(),
   };
