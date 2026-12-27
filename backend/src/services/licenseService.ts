@@ -223,10 +223,11 @@ async function fillLicense(printId: string, attempt: Attempt = { late: false }):
     return;
   }
   forgetLicenseTries(print.id);
-  // The owner may have picked one while it was read.
+  // The owner may have picked one while it was read, or taken that of another page made its main source.
   const updated = await prisma.print.updateMany({
     where: {
       id: print.id,
+      licenseReadAt: print.licenseReadAt,
       OR: [{ license: { equals: Prisma.DbNull } }, { license: { path: ["source"], equals: "provider" } }],
     },
     data: licenseData(license, "provider", page.provider),

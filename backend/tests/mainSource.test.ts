@@ -16,12 +16,14 @@ vi.mock("node:dns/promises", () => ({
 
 import fs from "node:fs";
 import path from "node:path";
+import { Prisma } from "@prisma/client";
 import { createApp } from "../src/app";
 import { STORAGE } from "../src/config";
 import { prisma } from "../src/db";
+import { PROVIDERS } from "../src/providers/registry";
 import { findLibraryPrints } from "../src/services/collectionSyncService";
 import { findImportedExternalIds } from "../src/services/importService";
-import { licenseData, licensePending } from "../src/services/licenseService";
+import { licenseData, licenseFillRunning, licensePending, startLicenseFill } from "../src/services/licenseService";
 import { scanMissingFiles } from "../src/services/missingFilesService";
 import { setProviderEnabled } from "../src/services/providerSettingsService";
 import { libraryCopyIds } from "../src/services/socialService";
@@ -385,6 +387,32 @@ describe("changing a model's main source", () => {
       expect((await row(model.id)).creator).toBe(`Nora_P ${stamp}`);
       // The author nothing else is by.
       expect(await prisma.author.count({ where: { id: model.authorId } })).toBe(0);
+    });
+
+    it("keeps the new source's licence over a read of the old one that ends later", async () => {
+      const model = await imported();
+      design(model.design);
+      await prisma.print.update({
+        where: { id: model.id },
+        data: { license: Prisma.DbNull, licenseAllows: [], licenseReadAt: null },
+      });
+      let answer: (meta: { license: { id: string; raw: string } }) => void = () => undefined;
+      const reader = vi
+        .spyOn(PROVIDERS.printables.details, "read")
+        .mockImplementation(() => new Promise((resolve) => (answer = resolve as typeof answer)));
+      try {
+        startLicenseFill(model.id);
+        await vi.waitFor(() => expect(reader).toHaveBeenCalled());
+        await makeMain(model.id, model.linkId);
+        expect((await takeCredit(model.id)).body.license).toBe(true);
+
+        answer({ license: { id: "CC-BY-4.0", raw: "CC BY" } });
+        await vi.waitFor(() => expect(licenseFillRunning(model.id)).toBe(false), { timeout: 5000 });
+
+        expect((await row(model.id)).license).toMatchObject({ id: "CC-BY-NC-4.0", provider: "makerworld" });
+      } finally {
+        reader.mockRestore();
+      }
     });
 
     it("keeps the licence where the page states none", async () => {
