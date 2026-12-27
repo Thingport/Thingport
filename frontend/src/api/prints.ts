@@ -201,6 +201,18 @@ export type Author = {
   /** When the server made the row: an author made again after being deleted starts their version over. Absent from
    *  an older backend. */
   created_at?: string;
+  /** Them on each site an admin joined them on, the one shown first. Only from the author's own endpoints: an Author
+   *  embedded in a Print has none, and is already the one shown. */
+  sites?: AuthorSite[];
+};
+
+/** One of the sites an author is on, with what that site says of them. */
+export type AuthorSite = Pick<
+  Author,
+  "id" | "provider" | "name" | "handle" | "bio" | "bio_translated" | "links" | "profile_url" | "avatar_url"
+> & {
+  /** How many of the viewer's models are from there. */
+  model_count: number;
 };
 
 /** An addition the server refused: this try saved none of its files (printsApi.addFiles). With an `op_id`, what an
@@ -802,6 +814,8 @@ export const printsApi = {
       category_id?: string | string[];
       collection_id?: string;
       author_id?: string;
+      /** Of an author joined on several sites, only the models from this one of them. */
+      author_site_id?: string;
       /** Only the models that came with a script they can be generated from again. */
       generative?: boolean;
       /** Sites to leave out, by provider id ("thingport" for the ones uploaded here). Named as what to hide, so a
@@ -832,6 +846,7 @@ export const printsApi = {
     }
     if (params.collection_id) qs.set("collection_id", params.collection_id);
     if (params.author_id) qs.set("author_id", params.author_id);
+    if (params.author_site_id) qs.set("author_site_id", params.author_site_id);
     if (params.order_by) qs.set("orderBy", params.order_by);
     if (params.order_direction) qs.set("orderDirection", params.order_direction);
     if (typeof params.limit === "number") qs.set("limit", String(params.limit));

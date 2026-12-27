@@ -803,12 +803,20 @@ model Author {
   /// Raised by every write to the row, as part of it: orders copies of the author by when their writes committed,
   /// which updatedAt (stamped as a write is prepared) doesn't.
   version       Int         @default(0)
+  /// The author shown for them, once an admin said they're the same person on another site (services/authorSites.ts).
+  /// One level only: the author shown has none. Imports, LICENSE.txt and folder names go on using each row's own.
+  mainId        String?
+  main          Author?     @relation("AuthorSites", fields: [mainId], references: [id], onDelete: SetNull)
+  sites         Author[]    @relation("AuthorSites")
+  /// Authors an admin said aren't this one: not suggested again.
+  notSameIds    String[]    @default([])
   prints        Print[]
   link          AuthorLink?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
   @@unique([provider, externalId])
+  @@index([mainId])
 }
 
 /// Claims an Author as "this is me". An Author maps to at most one user, and a user has at most

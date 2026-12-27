@@ -139,31 +139,30 @@ async function fetchRecentlyAdded(userId: string, limit: number): Promise<Dashbo
   return prints.map(toModelSummary);
 }
 
-// Sorted in JS: groupBy can't reliably order by an aggregate here.
-async function fetchTopAuthors(userId: string, limit: number): Promise<DashboardAuthor[]> {
+/** The authors of the user's models with how many each made, most first. One joined on several sites counts once. */
+async function fetchAuthors(userId: string): Promise<DashboardAuthor[]> {
   const grouped = await prisma.print.groupBy({
     by: ["authorId"],
     where: { userId, authorId: { not: null } },
     _count: true,
   });
-  const top = grouped.toSorted((a, b) => b._count - a._count).slice(0, limit);
-  if (!top.length) return [];
-  const authorIds = top.map((g) => g.authorId as string);
-  const authors = await prisma.author.findMany({ where: { id: { in: authorIds } } });
-  const byId = new Map(authors.map((a) => [a.id, a]));
-  return top
-    .map((g) => {
-      const author = byId.get(g.authorId as string);
-      if (!author) return null;
-      return {
-        id: author.id,
-        name: author.name,
-        handle: author.handle,
-        avatarUrl: author.avatarUrl,
-        modelCount: g._count,
-      };
-    })
-    .filter((a): a is DashboardAuthor => a !== null);
+  const select = { id: true, name: true, handle: true, avatarUrl: true } as const;
+  const authors = await prisma.author.findMany({
+    where: { id: { in: grouped.map((g) => g.authorId as string) } },
+    select: { ...select, main: { select } },
+  });
+  const byId = new Map(authors.map(({ main, ...author }) => [author.id, main ?? author]));
+  const shown = new Map<string, DashboardAuthor>();
+  for (const { authorId, _count: count } of grouped) {
+    const author = byId.get(authorId as string);
+    if (!author) continue;
+    shown.set(author.id, { ...author, modelCount: (shown.get(author.id)?.modelCount ?? 0) + count });
+  }
+  return [...shown.values()].toSorted((a, b) => b.modelCount - a.modelCount);
+}
+
+async function fetchTopAuthors(userId: string, limit: number): Promise<DashboardAuthor[]> {
+  return (await fetchAuthors(userId)).slice(0, limit);
 }
 
 async function fetchTopProviders(userId: string): Promise<DashboardProvider[]> {
@@ -190,36 +189,26 @@ export async function getDashboardSummary(
   userId: string,
   sizes: SummaryListSizes = { models: TOP_MODELS_PREVIEW, authors: TOP_AUTHORS_PREVIEW, recent: RECENTLY_ADDED_LIMIT },
 ): Promise<DashboardSummary> {
-  const [
-    collectionCount,
-    modelCount,
-    authorGroups,
-    categoryCount,
-    topViewed,
-    topPrinted,
-    topAuthors,
-    topProviders,
-    recentlyAdded,
-  ] = await Promise.all([
-    prisma.collection.count({ where: { userId } }),
-    prisma.print.count({ where: { userId } }),
-    prisma.print.groupBy({ by: ["authorId"], where: { userId, authorId: { not: null } } }),
-    prisma.category.count({ where: { userId } }),
-    fetchTopViewed(userId, sizes.models),
-    fetchTopPrinted(userId, sizes.models),
-    fetchTopAuthors(userId, sizes.authors),
-    fetchTopProviders(userId),
-    fetchRecentlyAdded(userId, sizes.recent),
-  ]);
+  const [collectionCount, modelCount, authors, categoryCount, topViewed, topPrinted, topProviders, recentlyAdded] =
+    await Promise.all([
+      prisma.collection.count({ where: { userId } }),
+      prisma.print.count({ where: { userId } }),
+      fetchAuthors(userId),
+      prisma.category.count({ where: { userId } }),
+      fetchTopViewed(userId, sizes.models),
+      fetchTopPrinted(userId, sizes.models),
+      fetchTopProviders(userId),
+      fetchRecentlyAdded(userId, sizes.recent),
+    ]);
 
   return {
     collectionCount,
     modelCount,
-    authorCount: authorGroups.length,
+    authorCount: authors.length,
     categoryCount,
     topViewed,
     topPrinted,
-    topAuthors,
+    topAuthors: authors.slice(0, sizes.authors),
     topProviders,
     recentlyAdded,
   };

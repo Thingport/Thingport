@@ -102,6 +102,55 @@ afterAll(async () => {
 }, 60_000);
 
 describe("merging a working copy", () => {
+  it("leaves a claim on an author joined here with one somebody else claimed", async () => {
+    const nora = await person("claimer");
+    const rival = await prisma.user.create({
+      data: { email: `rival${tag}@example.com`, passwordHash: "x", displayName: "Rival" },
+    });
+    people.push(rival.id);
+    const author = (db: PrismaClient, provider: string, mainId: string | null = null) => {
+      const id = `${provider}:claimed${tag}`;
+      return db.author.create({ data: { id, provider, externalId: `claimed${tag}`, name: provider, mainId } });
+    };
+    const claim = (db: PrismaClient, userId: string, { id: authorId, provider }: { id: string; provider: string }) =>
+      db.authorLink.create({ data: { userId, authorId, provider } });
+    const theirs = await author(source, "printables");
+    const free = await author(source, "cults3d");
+    await claim(source, nora.sourceId, theirs);
+    await claim(source, nora.sourceId, free);
+    const shownHere = await author(prisma, "thingiverse");
+    await author(prisma, "printables", shownHere.id);
+    await claim(prisma, rival.id, shownHere);
+    await merge([nora.sourceId]);
+    const userId = await hereIdOf(nora.email);
+    const claims = await prisma.authorLink.findMany({ where: { userId }, select: { authorId: true } });
+    expect(claims).toEqual([{ authorId: free.id }]);
+  });
+
+  it("brings an author joined with another site's joined, under the one shown for them here", async () => {
+    const nora = await person("nora");
+    const author = (db: PrismaClient, provider: string, mainId: string | null = null) => {
+      const id = `${provider}:nora${tag}`;
+      return db.author.create({ data: { id, provider, externalId: `nora${tag}`, name: provider, mainId } });
+    };
+    // There, Printables' is shown as MakerWorld's. Here, MakerWorld's is shown as Thingiverse's.
+    const shownThere = await author(source, "makerworld");
+    const joined = await author(source, "printables", shownThere.id);
+    const alone = await author(source, "cults3d");
+    const shownHere = await author(prisma, "thingiverse");
+    await author(prisma, "makerworld", shownHere.id);
+    for (const { id: authorId, provider } of [joined, alone]) {
+      const name = `${provider} model`;
+      await source.print.create({ data: { userId: nora.sourceId, name, nameNormalized: name, authorId } });
+    }
+    await merge([nora.sourceId]);
+    const mainOf = async (id: string) => (await prisma.author.findUniqueOrThrow({ where: { id } })).mainId;
+    expect(await mainOf(joined.id)).toBe(shownHere.id);
+    expect(await mainOf(shownThere.id)).toBe(shownHere.id);
+    expect(await mainOf(alone.id)).toBeNull();
+    await hereIdOf(nora.email);
+  });
+
   it("tells a category named with a / from a category inside another", async () => {
     const dana = await person("dana", true);
     const parent = await prisma.category.create({ data: { userId: dana.hereId!, name: "Tools", kind: "category" } });

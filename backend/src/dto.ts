@@ -45,7 +45,7 @@ import type { LineOut, OwnQueue, QueueJobRow, QueueJobView } from "./services/im
 import type { ImportOutcome } from "./services/modelNotifications";
 import { capsOf, kindOfStored, type Caps, type FileRole, type Kind } from "./files/kinds";
 import { withPlace } from "./modelFiles/pending";
-import { authorProfileUrl, storedProfilePage } from "./services/authorProfileUrl";
+import { authorPage } from "./services/authorProfileUrl";
 import { primaryFile } from "./modelFiles/standAlone";
 
 export type UserOut = {
@@ -92,7 +92,22 @@ export type AuthorOut = {
   /** When the row was made. An author deleted with their last model and imported again is a new row whose version
    *  starts over, so copies are ordered by this first. */
   created_at: string;
+  /** On the author's own endpoints: them on each site they're joined on (services/authorSites.ts), this one first. */
+  sites?: AuthorSiteOut[];
 };
+
+/** One of the sites an author is on, with what that site says of them. */
+export type AuthorSiteOut = Pick<
+  AuthorOut,
+  "id" | "provider" | "name" | "handle" | "bio" | "bio_translated" | "links" | "profile_url" | "avatar_url"
+> & {
+  /** How many of the user's models are from them there. */
+  model_count: number;
+};
+
+/** A model's author as read for toPrintOut: with the one shown for them, if they're joined with another site's. */
+export type AuthorWithMain = Author & { main: Author | null };
+export const AUTHOR_WITH_MAIN = { include: { main: true } } as const;
 
 export function toAuthorOut(author: Author, isLinked = false): AuthorOut {
   return {
@@ -107,12 +122,7 @@ export function toAuthorOut(author: Author, isLinked = false): AuthorOut {
     avatar_url: author.avatarUrl,
     background_url: author.backgroundUrl,
     is_linked: isLinked,
-    // Never from links an admin edited: those aren't the site's, and the page the provider builds from the id stays.
-    // A stored one only if it's a creator's page on the site: the migration copied an old import's first link, which
-    // wasn't always one.
-    profile_url:
-      storedProfilePage(author.provider, author.profileUrl) ??
-      authorProfileUrl({ ...author, links: author.linksEdited ? [] : author.links }),
+    profile_url: authorPage(author),
     version: author.version,
     created_at: author.createdAt.toISOString(),
   };
@@ -507,7 +517,7 @@ export function toPrintOut(
   plates: Plate[],
   files: PrintFile[],
   preparedFile: PrintFile | null,
-  author?: Author | null,
+  author?: AuthorWithMain | null,
   previewImages?: PreviewImage[],
   category?: Category | null,
   aiSuggestion?: PrintOut["ai_suggestion"],
@@ -592,7 +602,7 @@ export function toPrintOut(
     title: print.title,
     notes: print.notes,
     creator: print.creator,
-    author: author ? toAuthorOut(author) : null,
+    author: author ? toAuthorOut(author.main ?? author) : null,
     tags: print.tags,
     category_id: print.categoryId,
     category_name: category?.name ?? null,

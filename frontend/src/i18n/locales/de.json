@@ -7813,6 +7813,28 @@
         "saved": "Benutzername geändert",
         "saveFailed": "Der Benutzername konnte nicht geändert werden"
       },
+      "sites": {
+        "label": "Plattformen",
+        "help": "Derselbe Autor auf anderen Modellplattformen. Alle seine Modelle stehen dann auf einer Seite, unter dem angezeigten Autor. Seine Seiten auf den Plattformen und die Dateien bleiben, wie sie sind.",
+        "shown": "Angezeigt",
+        "show": "Diesen anzeigen",
+        "separate": "Von diesem Autor trennen",
+        "add": "Autor einer anderen Plattform hinzufügen",
+        "find": "Name des Autors",
+        "searching": "Suche läuft…",
+        "noneFound": "Keine Autoren gefunden",
+        "typeName": "Namen eingeben, um einen Autor zu finden",
+        "reasonLinked": "Ihre Seiten sind verlinkt",
+        "reasonName": "Gleicher Name",
+        "showOnly": "Nur die Modelle von {{provider}} anzeigen",
+        "showAll": "Modelle von allen Plattformen anzeigen",
+        "alsoOn": "Ist das auch {{name}} auf {{provider}}?",
+        "join": "Zusammenführen",
+        "no": "Nein",
+        "joined": "Autoren zusammengeführt",
+        "joinedElsewhere": "Dieser Autor wurde inzwischen mit einem anderen zusammengeführt. Bitte die Seite neu laden.",
+        "claimedApart": "Diese Autoren lassen sich nicht zusammenführen: Verschiedene Personen haben hier angegeben, sie zu sein."
+      },
       "editAuthor": {
         "edit": "Autor bearbeiten",
         "name": "Name des Autors",

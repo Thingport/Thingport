@@ -1,3 +1,4 @@
+import type { Author } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db";
@@ -8,11 +9,13 @@ import { parseBody } from "../utils/validate";
 import { toAuthorOut, toUserOut } from "../dto";
 import {
   editAuthor,
+  editAuthorSites,
   getLinkedAuthorsForUser,
   isAuthorLinked,
   linkAuthorToUser,
   retryAuthorLicenseFiles,
 } from "../services/authorService";
+import { authorSitesOut, dismissAuthorMatch, findAuthorMatches } from "../services/authorSites";
 import { BIO_MAX_LENGTH, PROFILE_LINKS_MAX } from "../services/publicProfileService";
 import { webAddress } from "./profile";
 
@@ -25,10 +28,38 @@ router.use(requireAuth);
 router.get(
   "/author/:id",
   asyncHandler(async (req, res) => {
-    const author = await prisma.author.findUnique({ where: { id: req.params.id } });
+    const found = await prisma.author.findUnique({ where: { id: req.params.id }, include: { main: true } });
     // Coded, so the page can tell the author is gone from a 404 a proxy answered with.
-    if (!author) throw new HttpError(404, "Author not found", "AUTHOR_NOT_FOUND");
-    res.json(toAuthorOut(author, await isAuthorLinked(author.id)));
+    if (!found) throw new HttpError(404, "Author not found", "AUTHOR_NOT_FOUND");
+    // One joined with another site's answers with the author shown for them, whose id says so.
+    const author = found.main ?? found;
+    res.json(await authorAnswer(req.userId!, author, await isAuthorLinked(author.id)));
+  }),
+);
+
+/** The author as their own endpoints give them: with the sites they're on. */
+const authorAnswer = async (userId: string, author: Author, linked: boolean) => ({
+  ...toAuthorOut(author, linked),
+  sites: await authorSitesOut(author.id, userId),
+});
+
+// Who the editor can join with this author: those who look like the same person, or with `q`, any by that name.
+router.get(
+  "/author/:id/matches",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const query = typeof req.query.q === "string" ? req.query.q.trim().slice(0, AUTHOR_NAME_MAX_LENGTH) : "";
+    res.json({ items: await findAuthorMatches(req.params.id, req.userId!, query) });
+  }),
+);
+
+router.post(
+  "/author/:id/not-same",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const { author_id: otherId } = parseBody(z.object({ author_id: z.string().min(1).max(500) }), req.body);
+    await dismissAuthorMatch(req.params.id, otherId);
+    res.status(204).end();
   }),
 );
 
@@ -43,6 +74,14 @@ const authorEditSchema = z
       .nullable(),
     bio: z.string().trim().max(BIO_MAX_LENGTH, `Keep the bio to ${BIO_MAX_LENGTH} characters`).nullable(),
     links: z.array(webAddress),
+    // Which sites they're on: who to join, who to separate, and whose details show. The other fields are the shown one's.
+    sites: z
+      .object({
+        join: z.array(z.string().min(1)).max(50),
+        separate: z.array(z.string().min(1)).max(50),
+        shown: z.string().min(1),
+      })
+      .partial(),
   })
   .partial();
 
@@ -50,24 +89,27 @@ router.patch(
   "/author/:id",
   requireAdmin,
   asyncHandler(async (req, res) => {
-    const edit = parseBody(authorEditSchema, req.body);
+    const { sites, ...edit } = parseBody(authorEditSchema, req.body);
     // A body with none of them, as with a misspelt field the schema drops, would save nothing and still count a write.
-    if (edit.name === undefined && edit.bio === undefined && edit.links === undefined) {
-      throw new HttpError(400, "Send a name, bio or links to change");
+    if (edit.name === undefined && edit.bio === undefined && edit.links === undefined && !sites) {
+      throw new HttpError(400, "Send a name, bio, links or sites to change");
     }
     if (edit.links) {
       // Up to PROFILE_LINKS_MAX, or as many as are stored: an import keeps every link the site lists, and an edit that
       // takes one out keeps the rest. It adds none past the limit.
-      const stored = await prisma.author.findUnique({ where: { id: req.params.id }, select: { links: true } });
+      const id = sites?.shown ?? req.params.id;
+      const stored = await prisma.author.findUnique({ where: { id }, select: { links: true } });
       const max = Math.max(PROFILE_LINKS_MAX, stored?.links.length ?? 0);
       if (edit.links.length > max) throw new HttpError(400, `Up to ${max} links`);
     }
     // Read first: a lookup that fails then leaves the edit unsaved, not saved behind an error.
     const linked = await isAuthorLinked(req.params.id);
-    const { author, licenseSyncFailed } = await editAuthor(req.params.id, edit);
+    const saved = sites
+      ? await editAuthorSites(req.params.id, edit, sites)
+      : { ...(await editAuthor(req.params.id, edit)), claimed: linked };
     res.json({
-      ...toAuthorOut(author, linked),
-      license_sync_failed: licenseSyncFailed,
+      ...(await authorAnswer(req.userId!, saved.author, saved.claimed)),
+      license_sync_failed: saved.licenseSyncFailed,
     });
   }),
 );
@@ -79,7 +121,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { author, licenseSyncFailed } = await retryAuthorLicenseFiles(req.params.id);
     res.json({
-      ...toAuthorOut(author, await isAuthorLinked(author.id)),
+      ...(await authorAnswer(req.userId!, author, await isAuthorLinked(author.id))),
       license_sync_failed: licenseSyncFailed,
     });
   }),
@@ -97,7 +139,7 @@ router.post(
   "/author/:id/link",
   asyncHandler(async (req, res) => {
     const { author, user } = await linkAuthorToUser(req.userId!, req.params.id);
-    res.json({ author: toAuthorOut(author, true), user: toUserOut(user) });
+    res.json({ author: await authorAnswer(req.userId!, author, true), user: toUserOut(user) });
   }),
 );
 

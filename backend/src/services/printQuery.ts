@@ -1,9 +1,10 @@
 import { LICENSE_ACTIONS, type LicenseAction } from "./licenseCatalog";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
-import { toPrintOut, type PrintOut } from "../dto";
+import { AUTHOR_WITH_MAIN, toPrintOut, type PrintOut } from "../dto";
 import type { SortDirection } from "../utils/sortDirection";
 import { getLinkedAuthorIds } from "./authorService";
+import { withJoinedAuthors } from "./authorSites";
 import { systemCollectionKeyForId } from "./collectionService";
 import { rankedPrintIds } from "./searchService";
 import { siteLinkProvidersOf } from "./siteLinkService";
@@ -21,8 +22,10 @@ export type PrintFilters = {
   categoryIds?: string[];
   /** A collection id, or a system collection's (Favourites, Browsing History). */
   collectionId?: string;
-  /** An author id, or SELF_AUTHOR_ID. */
+  /** An author id, or SELF_AUTHOR_ID. Their models on every site they're joined on (services/authorSites.ts). */
   authorId?: string;
+  /** Only the ones from this author's own site, of an author joined on several. */
+  authorSiteId?: string;
   /** Every one of them, case-insensitively. */
   tags?: string[];
   /** Only the models that came with a script they can be generated from again. */
@@ -104,8 +107,9 @@ export async function buildPrintWhere(
   if (authorId === SELF_AUTHOR_ID) {
     andClauses.push(ownDesignsWhere(await getLinkedAuthorIds(userId)));
   } else if (authorId) {
-    where.authorId = authorId;
+    where.authorId = { in: await withJoinedAuthors([authorId]) };
   }
+  if (filters.authorSiteId?.trim()) andClauses.push({ authorId: filters.authorSiteId.trim() });
   if (collectionId) {
     const systemKey = systemCollectionKeyForId(collectionId);
     if (systemKey === "favorites") where.favoritedAt = { not: null };
@@ -174,7 +178,7 @@ export async function listPrints(
     include: {
       plates: { orderBy: { position: "asc" } },
       previewImages: { orderBy: { position: "asc" } },
-      author: true,
+      author: AUTHOR_WITH_MAIN,
       // A card's menu needs to know a folder from a category, as the detail page does.
       category: true,
     },

@@ -23,7 +23,7 @@ Everything Thingport does, each with its page in the docs. The [README](../READM
 - **[Sort by name, or flip any sort](features/organize-and-search.md#search)**
 - **[Dashboard](features/dashboard.md)**
 - **[Profile, activity and achievements](features/profile-and-activity.md)**
-- **[Author pages, with details an admin can correct](features/authors.md)**
+- **[Author pages, with details an admin can correct and one page for an author on several sites](features/authors.md)**
 - **[Open in your slicer](features/slicers.md)**
 - **[Send to your printer or a webhook: OctoPrint, Klipper, PrusaLink, Home Assistant, n8n, Node-RED](guides/send-to.md)**
 - **[Adapted 3MFs: a model opens in your slicer as if it had been made there, for your printer](features/adapted-3mf.md)**

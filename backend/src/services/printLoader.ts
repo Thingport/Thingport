@@ -1,6 +1,6 @@
 import { prisma } from "../db";
 import { HttpError } from "../utils/fileUtils";
-import { supportingFilesOut, toPrintOut, type PrintOut } from "../dto";
+import { AUTHOR_WITH_MAIN, supportingFilesOut, toPrintOut, type AuthorWithMain, type PrintOut } from "../dto";
 import { remoteOriginOut } from "../federation/remoteExplore";
 import { aiCategoryPaths, aiSuggestionOut, aiSuggestionsShown } from "./aiCategorizationService";
 import { aiDescriptionOut } from "./aiDescriptionService";
@@ -8,19 +8,11 @@ import { printProfilesOut, profileFillRunning } from "./printProfileService";
 import { licenseFillRunning, licensePending, licenseReadFailed } from "./licenseService";
 import { siteLinkProvidersOf, siteLinksOf, type SiteLinkOut } from "./siteLinkService";
 import { supportingStateOf } from "./missingFilesService";
-import {
-  Prisma,
-  type Author,
-  type Category,
-  type Plate,
-  type PreviewImage,
-  type Print,
-  type PrintFile,
-} from "@prisma/client";
+import { Prisma, type Category, type Plate, type PreviewImage, type Print, type PrintFile } from "@prisma/client";
 import { checkpoint } from "../modelFiles/checkpoints";
 
 export type FullPrint = {
-  print: Print & { author: Author | null; category: Category | null };
+  print: Print & { author: AuthorWithMain | null; category: Category | null };
   plates: Plate[];
   files: PrintFile[];
   preparedFile: PrintFile | null;
@@ -41,7 +33,7 @@ export async function loadFullPrint(
     async (tx) => {
       const print = await tx.print.findFirst({
         where: { id: printId, AND: [scope] },
-        include: { author: true, category: true },
+        include: { author: AUTHOR_WITH_MAIN, category: true },
       });
       if (!print) throw new HttpError(404, "Print not found");
       await checkpoint("read:print", { path: printId });
@@ -130,7 +122,7 @@ export async function printOutsByIds(
   const [prints, plates, files, previewImages, categoryPaths, suggestionsShown, sites] = await Promise.all([
     prisma.print.findMany({
       where: { id: { in: printIds }, AND: [scope] },
-      include: { author: true, category: true },
+      include: { author: AUTHOR_WITH_MAIN, category: true },
     }),
     prisma.plate.findMany({ where: { printId: { in: printIds } }, orderBy: { position: "asc" } }),
     prisma.printFile.findMany({ where: { printId: { in: printIds } } }),

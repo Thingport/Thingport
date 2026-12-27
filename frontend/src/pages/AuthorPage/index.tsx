@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
@@ -19,7 +19,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PhotoCameraOutlinedIcon from "@mui/icons-material/PhotoCameraOutlined";
 import { UnauthorizedError } from "../../api/client";
-import { AuthorNotFoundError, authorsApi, type Author } from "../../api/authors";
+import { AuthorNotFoundError, authorsApi, type Author, type AuthorSite } from "../../api/authors";
 import { type Print, printsApi } from "../../api/prints";
 import { type PreviewMode } from "../../api/settings";
 import type { AuthUser } from "../../api/auth";
@@ -30,7 +30,7 @@ import { useRememberedList } from "../../hooks/useRememberedList";
 import { useConfirm } from "../../components/ConfirmProvider";
 import { useToast } from "../../components/ToastProvider";
 import { importProviderInfo, printProviderInfo, providerChipSx } from "../../constants/importProviders";
-import { authorProfileUrl, otherAuthorLinks } from "../../utils/authorLinks";
+import { authorProfileUrl, isProfileLink, otherAuthorLinks } from "../../utils/authorLinks";
 import { SELF_AUTHOR_ID } from "../../constants/selfAuthor";
 import ModelCard from "../ModelsPage/ModelCard";
 import { CardSkeletons } from "../../components/media/CardSkeleton";
@@ -53,12 +53,17 @@ import ModelsVisibilityToggle from "./ModelsVisibilityToggle";
 import AvatarDialog from "../../components/profile/AvatarDialog";
 import EditableAvatar from "../../components/profile/EditableAvatar";
 import AuthorActionsMenu from "./AuthorActionsMenu";
+import AuthorMatchLine from "./AuthorMatchLine";
+import AuthorSitesList from "./AuthorSitesList";
 import { claimKnown, claimSeenRow, latestAuthor, newestEmbedded, withNewerEmbedded } from "./latestAuthor";
 import { keptLicenseRetries, recordLicenseOutcome, subscribeLicenseRetries } from "./licenseRetry";
 
 const PAGE_SIZE = 24;
 // What the page shows beside the grid, put back with it on the way back.
-type AuthorAlongside = { author: Author | null; myLinks: Author[] };
+type AuthorAlongside = { author: Author | null; myLinks: Author[]; sitesRead: SitesRead | null };
+
+/** The sites the author is joined on, as their own endpoints last gave them: a model's copy of the author has none. */
+type SitesRead = { id: string; sites: AuthorSite[] };
 
 type Props = {
   theme: ResolvedTheme;
@@ -81,6 +86,19 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
   const filters = useModelFilters();
   const { generative, hiddenProviders, licenseAllows, licensed, printed } = filters;
   const sources = useLibrarySources(null);
+  // Only one of their sites' models, in the address like the filters.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const siteId = isSelf ? null : searchParams.get("site");
+  const setSiteId = (id: string | null) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (id) next.set("site", id);
+        else next.delete("site");
+        return next;
+      },
+      { replace: true },
+    );
   const finishedVersion = useFinishedVersion();
   const isBackgroundReload = useBackgroundReload(finishedVersion);
   // A page on its way when the list reloads belongs to the old list, and is dropped.
@@ -96,6 +114,8 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
   // Which copy's claim state is shown: a read's number, or for a claim's answer, the reads started by then and a half,
   // as it's later than all of them. A claim doesn't change the author's version, so it's ordered by this.
   const linkageSeen = useRef(0);
+  // The same for the sites they're joined on: a save's answer has them as of then.
+  const sitesSeen = useRef(0);
   // The author on screen, for a save that comes back after the page has moved on to another.
   const shownAuthorId = useRef(authorId);
   // False once the page is gone, as when a renewed session puts up a new one: its reads' failures are no longer its.
@@ -109,7 +129,12 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
   const { items, setItems, hasMore, setHasMore, loading, setLoading, returning, restored } = useRememberedList<
     Print,
     AuthorAlongside
-  >({ loadingAtFirst: true, alongside: (): AuthorAlongside => ({ author, myLinks }) });
+  >({ loadingAtFirst: true, alongside: (): AuthorAlongside => ({ author, myLinks, sitesRead }) });
+  const [sitesRead, setSitesRead] = useState<SitesRead | null>(restored?.sitesRead ?? null);
+  const sites = !isSelf && sitesRead && sitesRead.id === authorId ? sitesRead.sites : null;
+  const siteIds = sites?.map((site) => site.id).join();
+  // Raised once their sites change, which changes the models listed.
+  const [sitesVersion, setSitesVersion] = useState(0);
   const [retainedAuthor, setAuthor] = useState<Author | null>(restored?.author ?? null);
   const author = retainedAuthor?.id === authorId ? retainedAuthor : null;
   // Its read failed: "not found" shows, unless an author is already on screen.
@@ -188,6 +213,11 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
     const linkageNewer = order !== null && order >= linkageSeen.current;
     setClaimReadRow((row) => claimSeenRow(row, incoming, linkageNewer));
     if (linkageNewer) linkageSeen.current = order;
+    const sitesAt = order ?? authorReads.current + 0.5;
+    if (incoming.sites && sitesAt >= sitesSeen.current) {
+      sitesSeen.current = sitesAt;
+      setSitesRead({ id: incoming.id, sites: incoming.sites });
+    }
     // Whether they're claimed stays the read's: a model's copy never says.
     // The model lists' copy is one kept from before: laid over only if it says it was written later.
     setAuthor((current) =>
@@ -195,9 +225,19 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
     );
   };
 
-  const authorReadDone = (read: number, fresh: Author) => {
+  // The filters stay. Read from the address itself: they may have changed since the read or save was sent.
+  const toShownAuthor = (id: string) =>
+    navigate({ pathname: `/authors/${id}`, search: window.location.search }, { replace: true });
+
+  // `id`: who was asked for. One joined with another site's author answers with the one shown for them, whose page this
+  // then is.
+  const authorReadDone = (read: number, id: string, fresh: Author) => {
     // Not a read sent before one that found them gone: a later one shows them made again.
-    if (read <= readsBeforeVisit.current || read < goneAtRead.current || fresh.id !== shownAuthorId.current) return;
+    if (read <= readsBeforeVisit.current || read < goneAtRead.current || id !== shownAuthorId.current) return;
+    if (fresh.id !== id) {
+      if (mounted.current) toShownAuthor(fresh.id);
+      return;
+    }
     showAuthor(fresh, read);
     if (unconfirmedSince.current !== null && read > unconfirmedSince.current) unconfirmedSince.current = null;
   };
@@ -227,7 +267,7 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
     unconfirmedSince.current = authorReads.current;
     const read = ++authorReads.current;
     authorsApi.get(id).then(
-      (fresh) => authorReadDone(read, fresh),
+      (fresh) => authorReadDone(read, id, fresh),
       (err: unknown) => {
         authorReadFailed(read, id, err);
       },
@@ -270,7 +310,7 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
     if (!isSelf) {
       const read = ++authorReads.current;
       authorsApi.get(authorId).then(
-        (fresh) => authorReadDone(read, fresh),
+        (fresh) => authorReadDone(read, authorId, fresh),
         (err: unknown) => {
           if (authorReadFailed(read, authorId, err)) setFailedAuthorId(authorId);
         },
@@ -279,6 +319,7 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
     printsApi
       .list({
         author_id: isSelf ? SELF_AUTHOR_ID : authorId,
+        author_site_id: siteId ?? undefined,
         generative: generative || undefined,
         hide_providers: hiddenProviders,
         license_allows: licenseAllows,
@@ -323,6 +364,8 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     authorId,
+    siteId,
+    sitesVersion,
     isSelf,
     generative,
     hiddenProviders,
@@ -334,6 +377,24 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
     finishedVersion,
   ]);
 
+  // A link to one of their sites, separated since: all their models show.
+  useEffect(() => {
+    if (siteId && sites && !sites.some((site) => site.id === siteId)) setSiteId(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId, siteIds]);
+
+  // A save that changed their sites: the page of the one shown from now on, with the models of them all.
+  const sitesSaved = (saved: Author) => {
+    if (saved.id !== shownAuthorId.current) {
+      setAuthor(saved);
+      toShownAuthor(saved.id);
+      return;
+    }
+    showAuthor(saved, null);
+    refreshAuthor(saved.id);
+    setSitesVersion((version) => version + 1);
+  };
+
   const loadMore = async () => {
     if (loading || loadingMore || !hasMore || !authorId) return;
     const run = listRun.current;
@@ -341,6 +402,7 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
     try {
       const result = await printsApi.list({
         author_id: isSelf ? SELF_AUTHOR_ID : authorId,
+        author_site_id: siteId ?? undefined,
         generative: generative || undefined,
         hide_providers: hiddenProviders,
         license_allows: licenseAllows,
@@ -380,7 +442,9 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
   };
 
   const linkedToMe = Boolean(author && myLinks.some((a) => a.id === author.id));
-  const viewerHasProviderLinked = Boolean(author && myLinks.some((a) => a.provider === author.provider));
+  // On any of their sites: the server refuses a second author on one.
+  const theirProviders = sites?.map((site) => site.provider) ?? (author ? [author.provider] : []);
+  const viewerHasProviderLinked = myLinks.some((a) => theirProviders.includes(a.provider));
   // A model's copy brought their row made again (deleted, then imported anew): whether it's claimed is read before
   // "It's me!" shows.
   const claimUnknown = !isSelf && Boolean(author) && !claimKnown(author!, claimReadRow);
@@ -461,7 +525,13 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
 
   const providerInfo = isSelf ? null : importProviderInfo(author?.provider);
   const profileUrl = isSelf || !author ? null : authorProfileUrl(author);
-  const otherLinks = author ? otherAuthorLinks(author.links, profileUrl) : undefined;
+  const joined = sites !== null && sites.length > 1;
+  // Not one of the pages listed with their sites either.
+  const otherLinks = author
+    ? otherAuthorLinks(author.links, profileUrl).filter(
+        (link) => !sites?.some((site) => isProfileLink(link, site.profile_url ?? null)),
+      )
+    : undefined;
   const bioText = isSelf ? viewer?.bio || null : author?.bio || author?.bio_translated;
   const avatarUrl = isSelf ? viewer?.avatar_url : (author?.avatar_url ?? undefined);
 
@@ -485,7 +555,7 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
       )
     : (providerInfo || linkedToMe || canClaim) && (
         <Stack direction="row" flexWrap="wrap" alignItems="center" spacing={1} sx={{ mt: 1.5 }}>
-          {providerInfo && profileUrl && (
+          {providerInfo && profileUrl && !joined && (
             <Box
               component="a"
               href={profileUrl}
@@ -522,6 +592,12 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
           )}
         </Stack>
       );
+  const actions = (
+    <>
+      {joined && <AuthorSitesList sites={sites} selected={siteId} onSelect={setSiteId} />}
+      {chips}
+    </>
+  );
 
   return (
     <>
@@ -578,7 +654,7 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
         }
         actions={
           <>
-            {chips}
+            {actions}
             {isSelf && viewer && (
               <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 2 }}>
                 {socialOn && (
@@ -606,6 +682,16 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
         links={isSelf ? viewer?.links : otherLinks}
         achievements={isSelf && social?.achievements ? <MyAchievements /> : undefined}
       >
+        {isAdmin && author && sites && (
+          <AuthorMatchLine
+            key={siteIds}
+            authorId={author.id}
+            onJoined={(saved) => {
+              if (author.id === shownAuthorId.current) sitesSaved(saved);
+            }}
+            onUnauthorized={onUnauthorized}
+          />
+        )}
         <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 2, mb: 2 }}>
           <Typography variant="h6" fontWeight={700} sx={{ color: (muiTheme) => muiTheme.thingport.headingText }}>
             {t("models:pageTitle")}
@@ -693,6 +779,7 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
       {editingAuthor !== null && author && (
         <EditAuthorDialog
           author={author}
+          sites={sites}
           licenseRetryLeft={licenseRetries.get(author.id)?.left ?? false}
           onClose={() => setEditingAuthor(null)}
           onSaved={(saved, keepOpen, saveRetryLeft, licenseLeft, request) => {
@@ -707,12 +794,22 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
             // is saved even when edits made since keep the dialog open.
             if (!retryLeft) showToast({ message: t("models:author.editAuthor.saved") });
             // Saved after the page moved on to another author: that one's editor and read stand.
-            if (saved.id !== shownAuthorId.current) return;
+            if (author.id !== shownAuthorId.current) return;
+            if (saved.id !== author.id) {
+              // The page moves to the one shown now, and the editor with its Retry closes.
+              if (retryLeft)
+                showToast({ message: t("models:author.editAuthor.licenseSyncFailed"), severity: "warning" });
+              sitesSaved(saved);
+              return;
+            }
             if (!keepOpen && !retryLeft) setEditingAuthor((open) => (open === editingAuthor ? null : open));
             // Shown at once, unless a copy written after it is already on screen. Another save, or an import, may have
             // crossed this one: the server's copy, read after it, is what stays.
-            showAuthor(saved, null);
-            refreshAuthor(saved.id);
+            if (saved.sites?.map((site) => site.id).join() !== siteIds) sitesSaved(saved);
+            else {
+              showAuthor(saved, null);
+              refreshAuthor(saved.id);
+            }
           }}
           onUnauthorized={onUnauthorized}
         />

@@ -10,6 +10,7 @@ import { providerNames } from "../providers/names";
 import { prisma } from "../db";
 import { toAuthorOut, type PrintOut } from "../dto";
 import { isSamePage } from "../services/authorProfileUrl";
+import { authorSitesOut } from "../services/authorSites";
 import { HttpError } from "../utils/fileUtils";
 import { openRowFile } from "../utils/sendStored";
 import type { OpenedFile } from "../modelFiles/storageFs";
@@ -473,7 +474,8 @@ const getAuthor: McpToolDefinition = {
   title: "Get an author",
   description:
     "A designer the library has models from: who they are, where to find them (profile_url, their page on the site " +
-    "they were imported from; links, their other pages), and their models here.",
+    "they were imported from; links, their other pages; sites, who they are on each site an admin joined them on), and " +
+    "their models here, from all those sites.",
   readOnly: true,
   inputSchema: {
     id: z.string().min(1).describe("The author's id, from a model's author."),
@@ -482,9 +484,11 @@ const getAuthor: McpToolDefinition = {
   async run(ctx, args) {
     const { userId } = ctx;
     // Authors are shared across users; only this user's models of theirs are listed.
-    const author = await prisma.author.findUnique({ where: { id: args.id as string } });
-    if (!author) throw new HttpError(404, "Author not found");
+    const found = await prisma.author.findUnique({ where: { id: args.id as string }, include: { main: true } });
+    if (!found) throw new HttpError(404, "Author not found");
+    const author = found.main ?? found;
     const out = toAuthorOut(author);
+    const sites = await authorSitesOut(author.id, userId);
     const result = await listPrints(
       userId,
       { authorId: author.id },
@@ -499,6 +503,13 @@ const getAuthor: McpToolDefinition = {
       profile_url: out.profile_url,
       // Their other pages, as the author page shows them: the profile page is given once, above.
       links: out.links.filter((link) => !isSamePage(link, out.profile_url)),
+      sites: sites.map(({ provider, name, handle, profile_url, model_count }) => ({
+        provider,
+        name,
+        handle,
+        profile_url,
+        model_count,
+      })),
       ...page(ctx, result),
     };
   },

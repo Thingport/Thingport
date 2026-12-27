@@ -1,3 +1,4 @@
+import { getLinkedAuthorsForUser } from "./authorService";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -130,12 +131,9 @@ export type PublicProfilePatch = {
 
 /** One of `userId`'s linked authors, or a 404. */
 async function linkedAuthor(userId: string, authorId: string) {
-  const link = await prisma.authorLink.findFirst({
-    where: { userId, authorId },
-    select: { author: { select: { backgroundUrl: true, avatarUrl: true } } },
-  });
-  if (!link) throw new HttpError(404, "That author isn't linked to your account");
-  return link.author;
+  const author = (await getLinkedAuthorsForUser(userId)).find((linked) => linked.id === authorId);
+  if (!author) throw new HttpError(404, "That author isn't linked to your account");
+  return author;
 }
 
 /** What the other users see of them: avatar, bio, cover, links, and whether their models show. A cover chosen here replaces an

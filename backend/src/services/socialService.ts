@@ -1,5 +1,6 @@
 import { Prisma, type Collection, type Print } from "@prisma/client";
 import { prisma } from "../db";
+import { authorGroups } from "./authorSites";
 import { toCollectionOut, type CollectionOut, type PrintOut, type UserCardOut } from "../dto";
 import type { SortDirection } from "../utils/sortDirection";
 import { printOutById, printOutsByIds } from "./printLoader";
@@ -48,28 +49,39 @@ const sentInChatsOf = (userId: string): Prisma.PrintWhereInput => ({
 });
 
 /** The models of every user who made their own public: as their My models lists them, and only theirs -- another
- *  user's import of the same design stays that user's. One query; few users share. */
+ *  user's import of the same design stays that user's. Few users share. */
 async function publicDesigners(
-  db: Pick<Prisma.TransactionClient, "user"> = prisma,
+  db: Pick<Prisma.TransactionClient, "user" | "author"> = prisma,
 ): Promise<{ userId: string; since: number; where: Prisma.PrintWhereInput }[]> {
   const users = await db.user.findMany({
     where: { modelsPublic: true },
     select: { id: true, modelsPublicAt: true, authorLinks: { select: { authorId: true } } },
   });
+  // Saying "It's me!" on one site counts for every site the author is joined on.
+  const groups = await authorGroups(
+    users.flatMap((user) => user.authorLinks.map((link) => link.authorId)),
+    db,
+  );
   return users.map((user) => ({
     userId: user.id,
     since: user.modelsPublicAt?.getTime() ?? 0,
-    where: { AND: [{ userId: user.id }, ownDesignsWhere(user.authorLinks.map((link) => link.authorId))] },
+    where: {
+      AND: [{ userId: user.id }, ownDesignsWhere(user.authorLinks.flatMap((link) => groups.get(link.authorId)!))],
+    },
   }));
 }
 
-async function publicDesigns(db: Pick<Prisma.TransactionClient, "user"> = prisma): Promise<Prisma.PrintWhereInput[]> {
+async function publicDesigns(
+  db: Pick<Prisma.TransactionClient, "user" | "author"> = prisma,
+): Promise<Prisma.PrintWhereInput[]> {
   return (await publicDesigners(db)).map((designer) => designer.where);
 }
 
 /** What anyone's models the others can see: one in a public collection, or one of a user's own they made public. Read
  *  with `db`, a transaction's client inside one. */
-async function sharedPrintWhere(db: Pick<Prisma.TransactionClient, "user"> = prisma): Promise<Prisma.PrintWhereInput> {
+async function sharedPrintWhere(
+  db: Pick<Prisma.TransactionClient, "user" | "author"> = prisma,
+): Promise<Prisma.PrintWhereInput> {
   return { OR: [IN_PUBLIC_COLLECTION, ...(await publicDesigns(db))] };
 }
 
@@ -77,7 +89,7 @@ async function sharedPrintWhere(db: Pick<Prisma.TransactionClient, "user"> = pri
  *  `db`, a transaction's client inside one. */
 export async function sharedPrintOwners(
   printIds: string[],
-  db: Pick<Prisma.TransactionClient, "user" | "print"> = prisma,
+  db: Pick<Prisma.TransactionClient, "user" | "print" | "author"> = prisma,
 ): Promise<Map<string, string>> {
   if (!printIds.length) return new Map();
   const kept = await db.print.findMany({
@@ -90,7 +102,7 @@ export async function sharedPrintOwners(
 /** Which of `printIds` their owners share on Explore now. */
 export async function sharedPrintIds(
   printIds: string[],
-  db: Pick<Prisma.TransactionClient, "user" | "print"> = prisma,
+  db: Pick<Prisma.TransactionClient, "user" | "print" | "author"> = prisma,
 ): Promise<Set<string>> {
   return new Set((await sharedPrintOwners(printIds, db)).keys());
 }
@@ -129,7 +141,7 @@ export async function sharers(): Promise<{ userId: string; at: Date }[]> {
  *  their own designs once they made those public. */
 export async function sharedModelsWhere(
   userId: string,
-  db: Pick<Prisma.TransactionClient, "user"> = prisma,
+  db: Pick<Prisma.TransactionClient, "user" | "author"> = prisma,
 ): Promise<Prisma.PrintWhereInput> {
   return { userId, AND: [await sharedPrintWhere(db)] };
 }
@@ -280,7 +292,7 @@ export async function readableCollection(userId: string, collectionId: string): 
  *  transaction's client inside one. */
 export async function userCards(
   userIds: string[],
-  db: Pick<Prisma.TransactionClient, "user"> = prisma,
+  db: Pick<Prisma.TransactionClient, "user" | "author"> = prisma,
 ): Promise<Map<string, UserCardOut>> {
   const unique = [...new Set(userIds)];
   if (!unique.length) return new Map();
