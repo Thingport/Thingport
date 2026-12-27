@@ -12,6 +12,8 @@ export type LibraryState = {
   gaps: SourceGap[];
   /** The print profiles the model has a file of; null from an instance that doesn't say. */
   heldProfiles: string[] | null;
+  /** The site the gaps are filled from, where it isn't the page's. */
+  gapsFrom?: string;
   /** "complete": how many print profiles the page has, as counted when that was found out; 0 where it couldn't be. */
   profiles?: number;
 };
@@ -27,14 +29,15 @@ export function libraryStateOf(status: ImportStatus, pageGap: MissingProfiles | 
   const takesProfiles = status.takes_profiles !== false;
   const gap = takesProfiles ? pageGap : "none";
   const heldProfiles = (takesProfiles && status.imported_profile_ids) || null;
+  const gapsFrom = status.source_provider;
   if (!status.already_imported) {
     return status.state === "profile_missing" || status.state === "profile_unknown"
-      ? { state: status.state, printId, gaps, heldProfiles }
+      ? { state: status.state, printId, gaps, heldProfiles, gapsFrom }
       : null;
   }
   const missing = gap === "none" ? null : gap;
   if (!printId) return { state: "complete", printId, gaps: [], heldProfiles, profiles: 0 };
-  if (gaps.length || missing?.all.length) return { state: "imported", printId, gaps, heldProfiles };
+  if (gaps.length || missing?.all.length) return { state: "imported", printId, gaps, heldProfiles, gapsFrom };
   if (gap === null) return { state: "profile_unknown", printId, gaps, heldProfiles };
   return { state: "complete", printId, gaps: [], heldProfiles, profiles: missing?.total ?? 0 };
 }

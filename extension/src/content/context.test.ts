@@ -41,6 +41,11 @@ describe("where a model stands in the library", () => {
     expect(libraryStateOf({ ...imported, gaps: ["tags"] }, null)).toMatchObject({ state: "imported" });
   });
 
+  it("says which site its missing details come from, where that isn't the page's", () => {
+    const moved = { ...imported, gaps: ["tags" as const], source_provider: "printables" };
+    expect(libraryStateOf(moved, allHeld)).toMatchObject({ state: "imported", gapsFrom: "printables" });
+  });
+
   it("isn't offered the profiles of a page its files didn't come from, only the details it can fill", () => {
     const other = { ...imported, imported_profile_ids: [], takes_profiles: false };
     const lacking = { total: 2, all: ["1", "2"], designer: [] };

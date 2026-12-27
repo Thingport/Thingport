@@ -400,7 +400,8 @@ function requestedProfileOf(provider: string, url: string): string | null {
  *  print profile ids the library's model has a file of, so Grab can tell which of a page's
  *  profiles are missing without asking about each one; files from before profiles were tracked,
  *  or added by hand, aren't in it. `takes_profiles` is false for a page the model's files didn't come from, whose
- *  profiles can't be added to it. */
+ *  profiles can't be added to it. `source_provider` is the site its gaps are filled from, where another page has been
+ *  made its main source. */
 export type ImportStatus = {
   recognized: boolean;
   already_imported: boolean;
@@ -409,6 +410,7 @@ export type ImportStatus = {
   gaps: SourceGap[];
   imported_profile_ids: string[];
   takes_profiles?: false;
+  source_provider?: string;
 };
 
 /** Never fetches the provider's page, so it's cheap enough for the extension to call on every
@@ -457,7 +459,8 @@ export async function checkImportStatus(userId: string, url: string): Promise<Im
   }
   const gaps = openSourceGaps(print, print.previewImages);
   const profileIds = [...new Set(print.plates.flatMap((plate) => plate.sourceInstanceId ?? []))];
-  const held = { print_id: print.id, gaps, imported_profile_ids: profileIds };
+  const main = print.filesProvider && print.sourceProvider ? { source_provider: print.sourceProvider } : {};
+  const held = { print_id: print.id, gaps, imported_profile_ids: profileIds, ...main };
   // Without a profile in the URL, any imported profile counts; asking MakerWorld on every page
   // view isn't worth it.
   const requestedInstanceId = requestedProfileOf(source.provider, url);

@@ -539,6 +539,20 @@ describe("the single-model panel", () => {
       expect(html).not.toContain('data-action="import"');
     });
 
+    it("names the site the details come from, where another page is the model's main source", async () => {
+      const lacking = { ...held("imported", ["1", "2", "3", "4"]), gaps: ["tags" as const] };
+
+      expect(await openInLibrary({ ...lacking, gapsFrom: "printables" })).toContain("Printables");
+      // One this Grab is too old to know keeps the page's.
+      expect(await openInLibrary({ ...lacking, gapsFrom: "a-later-site" })).toContain("Snapmaker");
+
+      answers["POST /print/print1/fill-gaps"] = { filled: [], remaining: ["tags"] };
+      await openInLibrary({ ...lacking, gapsFrom: "printables" });
+      await click("fill-gaps");
+      expect(last()).toContain("Printables");
+      expect(last()).not.toContain("Snapmaker");
+    });
+
     it("offers the page's scopes as before where the instance doesn't say which profiles the model has", async () => {
       const html = await openInLibrary(held("profile_missing", null));
 

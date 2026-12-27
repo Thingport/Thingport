@@ -286,7 +286,13 @@ describe("changing a model's main source", () => {
     const status = (url: string) => request(app).get("/api/import/status").query({ url }).set(auth());
 
     const files = await status(`https://www.printables.com/model/${model.externalId}`);
-    expect(files.body).toMatchObject({ already_imported: true, print_id: model.id, imported_profile_ids: ["111"] });
+    // Its missing details come from its main source, which isn't this page's site.
+    expect(files.body).toMatchObject({
+      already_imported: true,
+      print_id: model.id,
+      imported_profile_ids: ["111"],
+      source_provider: "makerworld",
+    });
     expect(files.body).not.toHaveProperty("takes_profiles");
     // Its profiles aren't this page's: none is said to be missing.
     const main = await status(`https://makerworld.com/en/models/${model.design}#profileId-222`);

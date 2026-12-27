@@ -27,6 +27,8 @@ export type ImportStatus = {
   /** False where the page is another of the model's, not the one its files came from: its print profiles can't be
    *  added to it. Missing otherwise, and from instances older than 1.11.0. */
   takes_profiles?: boolean;
+  /** The site its gaps are filled from, where that isn't the page's: another page is the model's main source. */
+  source_provider?: string;
 };
 
 export type FillGapsResult = { filled: SourceGap[]; remaining: SourceGap[] };
