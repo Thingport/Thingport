@@ -30,6 +30,7 @@ import { newRowId } from "../modelFiles/newId";
 import { canRemove, nothingStandsAlone } from "../modelFiles/standAlone";
 import type { PrintLike } from "../modelFiles/template";
 import { createLogger } from "../logger";
+import { buildImportSourceUrl } from "../sources/sourceUrls";
 import { HttpError, guessMimeFromPath, mimeFromContentType } from "../utils/fileUtils";
 import { LEGACY, kindOfStored, standAloneOf } from "../files/kinds";
 import {
@@ -53,6 +54,7 @@ import {
   type StorageSite,
 } from "../modelFiles/storageFs";
 import { inspectPreparedPrint, isPreparedPrintFilename, type PreparedMetadata } from "./preparedPrint";
+import { FILES_SOURCE } from "./modelPages";
 import { readsProfileFacts } from "./printProfileFile";
 import {
   availableFilename,
@@ -864,6 +866,8 @@ async function createModelIn(
       const name = await freeNameIn(tx, userId, plan.baseName, categoryId, planned.name);
       // Its pictures folder follows the name too; nothing is in it yet.
       const home = name === planned.name ? assetsPath : await newAssetHome({ ...planned, name });
+      // Its other page is listed, as on the model it's a copy of.
+      const filesUrl = buildImportSourceUrl(meta.filesProvider ?? null, meta.filesExternalId ?? null);
       const print = await tx.print.create({
         data: {
           id,
@@ -881,6 +885,16 @@ async function createModelIn(
           sourceExternalId: meta.sourceExternalId ?? null,
           filesProvider: meta.filesProvider ?? null,
           filesExternalId: meta.filesExternalId ?? null,
+          ...(filesUrl && {
+            siteLinks: {
+              create: {
+                provider: meta.filesProvider!,
+                externalId: meta.filesExternalId!,
+                url: filesUrl,
+                addedBy: FILES_SOURCE,
+              },
+            },
+          }),
           unfillableGaps: meta.unfillableGaps ?? [],
           generatorScriptWithheld: meta.generatorScriptWithheld ?? false,
           copiedFromId: meta.copiedFromId ?? null,

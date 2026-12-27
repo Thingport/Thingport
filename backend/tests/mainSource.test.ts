@@ -25,7 +25,9 @@ import { findLibraryPrints } from "../src/services/collectionSyncService";
 import { findImportedExternalIds } from "../src/services/importService";
 import { licenseData, licenseFillRunning, licensePending, startLicenseFill } from "../src/services/licenseService";
 import { scanMissingFiles } from "../src/services/missingFilesService";
+import { copyPrintToLibrary } from "../src/services/modelCopyService";
 import { setProviderEnabled } from "../src/services/providerSettingsService";
+import { getSocialSettings, setSocialSettings } from "../src/services/settingsService";
 import { libraryCopyIds } from "../src/services/socialService";
 
 const app = createApp();
@@ -392,6 +394,35 @@ describe("changing a model's main source", () => {
     const copies = await libraryCopyIds(otherId, [await row(model.id)]);
 
     expect(copies.get(model.id)).toBe(theirs.id);
+  });
+
+  it("lists the page its files came from on a copy", async () => {
+    const model = await imported();
+    await makeMain(model.id, model.linkId);
+    const social = await getSocialSettings();
+    await setSocialSettings({ enabled: true });
+    try {
+      const { body } = await request(app)
+        .post("/api/collections")
+        .set(auth())
+        .send({ name: `Shared ${model.id}`, is_public: true });
+      await request(app).post(`/api/collection/${body.id}/items/${model.id}`).set(auth());
+
+      const { print, copied } = await copyPrintToLibrary(otherId, model.id);
+
+      expect(copied).toBe(true);
+      expect(print).toMatchObject({ sourceProvider: "makerworld", filesProvider: "printables" });
+      expect(await linksOf(print.id)).toMatchObject([
+        {
+          provider: "printables",
+          externalId: model.externalId,
+          url: expect.stringContaining(`printables.com/model/${model.externalId}`),
+          addedBy: "source",
+        },
+      ]);
+    } finally {
+      await setSocialSettings(social);
+    }
   });
 
   it("becomes an upload whole when its author and source are reset", async () => {
