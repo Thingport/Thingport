@@ -1,4 +1,4 @@
-import type { AuthorPatch, AuthorSite } from "../../api/authors";
+import type { AuthorMatch, AuthorPatch, AuthorSite } from "../../api/authors";
 
 /** The editor's changes to which sites an author is on, kept until Save. `base` is what's stored, the shown one first. */
 export type SitesDraft = { base: AuthorSite[]; joined: AuthorSite[]; separated: string[]; shown: string };
@@ -32,6 +32,16 @@ export function separateSite(draft: SitesDraft, id: string): SitesDraft {
     return { ...draft, joined: draft.joined.filter((site) => site.id !== id) };
   }
   return { ...draft, separated: [...draft.separated, id] };
+}
+
+/** Those separated in this draft whose name has `text`, to put back: the server still counts them as joined, so its
+ *  search leaves them out. */
+export function separatedMatches({ base, separated }: SitesDraft, text: string): AuthorMatch[] {
+  const wanted = text.trim().replace(/^@/, "").toLowerCase();
+  return base
+    .filter((site) => separated.includes(site.id))
+    .filter((site) => [site.name, site.handle].some((name) => (name ?? "").toLowerCase().includes(wanted)))
+    .map((site) => ({ ...site, reason: null, providers: [site.provider] }));
 }
 
 /** What Save sends for them; undefined when they're as stored, or what's stored isn't known. */

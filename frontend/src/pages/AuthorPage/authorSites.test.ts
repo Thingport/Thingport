@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuthorSite } from "../../api/authors";
-import { draftSites, joinSite, separateSite, sitesDraft, sitesPatch } from "./authorSites";
+import { draftSites, joinSite, separatedMatches, separateSite, sitesDraft, sitesPatch } from "./authorSites";
 
 const site = (id: string): AuthorSite => ({
   id,
@@ -37,6 +37,15 @@ describe("an author's sites in the editor", () => {
   it("can separate the one shown before once another is, but never the one shown", () => {
     expect(separateSite(stored, a.id)).toBe(stored);
     expect(sitesPatch(separateSite({ ...stored, shown: b.id }, a.id))).toEqual({ separate: [a.id], shown: b.id });
+  });
+
+  it("finds one separated in the draft again, to put back", () => {
+    const draft = separateSite(stored, b.id);
+    expect(separatedMatches(stored, "")).toEqual([]);
+    expect(separatedMatches(draft, "nobody")).toEqual([]);
+    const [match] = separatedMatches(draft, " PRINTABLES ");
+    expect(match.id).toBe(b.id);
+    expect(sitesPatch(joinSite(draft, match))).toBeUndefined();
   });
 
   it("joins nobody twice", () => {

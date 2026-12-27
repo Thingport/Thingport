@@ -442,7 +442,9 @@ export default function AuthorPage({ theme, previewMode, onUnauthorized, viewer,
   };
 
   const linkedToMe = Boolean(author && myLinks.some((a) => a.id === author.id));
-  const viewerHasProviderLinked = Boolean(author && myLinks.some((a) => a.provider === author.provider));
+  // On any of their sites: the server refuses a second author on one.
+  const theirProviders = sites?.map((site) => site.provider) ?? (author ? [author.provider] : []);
+  const viewerHasProviderLinked = myLinks.some((a) => theirProviders.includes(a.provider));
   // A model's copy brought their row made again (deleted, then imported anew): whether it's claimed is read before
   // "It's me!" shows.
   const claimUnknown = !isSelf && Boolean(author) && !claimKnown(author!, claimReadRow);

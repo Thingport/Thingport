@@ -19,7 +19,7 @@ import { UnauthorizedError } from "../../api/client";
 import HelpTip from "../../components/HelpTip";
 import { SectionLabel } from "../../components/Layout/ConfigurationDialog/parts";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
-import { draftSites, joinSite, separateSite, type SitesDraft } from "./authorSites";
+import { draftSites, joinSite, separatedMatches, separateSite, type SitesDraft } from "./authorSites";
 import SiteChip from "./SiteChip";
 
 const appear = keyframes`from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; }`;
@@ -122,7 +122,7 @@ export default function EditAuthorSites({ authorId, draft, onChange, onShow, dis
         {adding && (
           <AuthorSearch
             authorId={authorId}
-            taken={sites.map((site) => site.id)}
+            draft={draft}
             disabled={disabled}
             onPick={(match) => {
               onChange(joinSite(draft, match));
@@ -144,7 +144,7 @@ export default function EditAuthorSites({ authorId, draft, onChange, onShow, dis
 
 type SearchProps = {
   authorId: string;
-  taken: string[];
+  draft: SitesDraft;
   disabled: boolean;
   onPick: (match: AuthorMatch) => void;
   onClose: () => void;
@@ -152,11 +152,14 @@ type SearchProps = {
 };
 
 /** Finds an author to join: those who look like the same person first, then any by name. */
-function AuthorSearch({ authorId, taken, disabled, onPick, onClose, onUnauthorized }: SearchProps) {
-  const { t } = useTranslation("models");
+function AuthorSearch({ authorId, draft, disabled, onPick, onClose, onUnauthorized }: SearchProps) {
+  const { t } = useTranslation(["models", "app", "common"]);
   const [text, setText] = useState("");
   const query = useDebouncedValue(text.trim(), DEBOUNCE_MS);
-  const [found, setFound] = useState<{ query: string; items: AuthorMatch[] } | null>(null);
+  const [found, setFound] = useState<{ query: string; attempt: number; items: AuthorMatch[]; failed?: boolean } | null>(
+    null,
+  );
+  const [attempt, setAttempt] = useState(0);
   const unauthorized = useRef(onUnauthorized);
   useEffect(() => {
     unauthorized.current = onUnauthorized;
@@ -165,19 +168,23 @@ function AuthorSearch({ authorId, taken, disabled, onPick, onClose, onUnauthoriz
     let cancelled = false;
     authorsApi.matches(authorId, query).then(
       (items) => {
-        if (!cancelled) setFound({ query, items });
+        if (!cancelled) setFound({ query, attempt, items });
       },
       (err: unknown) => {
         if (cancelled) return;
         if (err instanceof UnauthorizedError) unauthorized.current?.();
-        else setFound({ query, items: [] });
+        else setFound({ query, attempt, items: [], failed: true });
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [authorId, query]);
-  const loading = found?.query !== text.trim();
+  }, [authorId, query, attempt]);
+  const loading = found?.query !== text.trim() || found.attempt !== attempt;
+  const failed = !loading && Boolean(found?.failed);
+  const retry = () => setAttempt((current) => current + 1);
+  const taken = new Set(draftSites(draft).map((site) => site.id));
+  const options = [...separatedMatches(draft, text), ...(found?.items ?? []).filter((match) => !taken.has(match.id))];
 
   const reasonOf = (match: AuthorMatch) =>
     match.reason && t(match.reason === "linked" ? "author.sites.reasonLinked" : "author.sites.reasonName");
@@ -187,9 +194,9 @@ function AuthorSearch({ authorId, taken, disabled, onPick, onClose, onUnauthoriz
       size="small"
       openOnFocus
       value={null}
-      options={(found?.items ?? []).filter((match) => !taken.includes(match.id))}
+      options={options}
       // The server's order and matching stand.
-      filterOptions={(options) => options}
+      filterOptions={(all) => all}
       getOptionLabel={(match) => match.name || match.handle || match.id}
       getOptionKey={(match) => match.id}
       inputValue={text}
@@ -200,7 +207,25 @@ function AuthorSearch({ authorId, taken, disabled, onPick, onClose, onUnauthoriz
       onBlur={() => !text && onClose()}
       loading={loading}
       loadingText={t("author.sites.searching")}
-      noOptionsText={t(query ? "author.sites.noneFound" : "author.sites.typeName")}
+      noOptionsText={
+        failed ? (
+          <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} role="alert">
+            <span>{t("app:search.failed")}</span>
+            <Button size="small" onClick={retry}>
+              {t("common:retry")}
+            </Button>
+          </Stack>
+        ) : (
+          t(query ? "author.sites.noneFound" : "author.sites.typeName")
+        )
+      }
+      // The Retry in the list can't be reached by Tab.
+      onKeyDown={(event) => {
+        if (failed && !options.length && event.key === "Enter") {
+          event.preventDefault();
+          retry();
+        }
+      }}
       disabled={disabled}
       renderOption={(props, match) => {
         const { key, ...rest } = props as HTMLAttributes<HTMLLIElement> & { key: Key };
