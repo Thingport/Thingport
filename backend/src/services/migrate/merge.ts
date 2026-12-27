@@ -27,6 +27,7 @@ import { MigrateError } from "./errors";
 import { MERGE_RULES, SECRET_SETTING_KEYS, SETTING_KEYS } from "./rules";
 import type { SourceFiles } from "./sourceFiles";
 import { bulkImport } from "../../modelFiles/lane";
+import { modelPagesOf, standsFor } from "../modelPages";
 
 // Merges the working copy, brought up to this instance's release, into this instance. Rows keep their ids, which are
 // random, so a second run of the same migration finds what the first brought and goes on from there. Someone with an
@@ -592,9 +593,10 @@ export class Merge {
 
   /** The model in their library already: imported from the same page, or copied from the same original. */
   private async sameModel(print: SourcePrint, userId: string): Promise<string | null> {
-    if (print.sourceProvider && print.sourceExternalId) {
+    const pages = modelPagesOf(print);
+    if (pages.length) {
       const found = await prisma.print.findFirst({
-        where: { userId, sourceProvider: print.sourceProvider, sourceExternalId: print.sourceExternalId },
+        where: { userId, ...standsFor(pages) },
         select: { id: true },
       });
       if (found) return found.id;

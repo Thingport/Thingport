@@ -15,6 +15,7 @@ import { localizeDescriptionImages, pruneDescriptionImages } from "./description
 import type { ImportedPageMetadata } from "./importResolvers";
 import { attachImportedPreviewImages, PREVIEW_IMAGE_MAX_COUNT, resolveCategoryIdByCategory } from "./importService";
 import { buildImportSourceUrl } from "../sources/sourceUrls";
+import { standsFor } from "./modelPages";
 import { reorderPreviewImages } from "./previewImageService";
 import { assertNotToolModel } from "./printEditService";
 import { availableModelName, relocatePrint } from "./printService";
@@ -40,14 +41,19 @@ async function sourceOfLink(raw: string): Promise<LinkedSource> {
   return { provider: model.provider, externalId, named: model.externalId, url };
 }
 
+/** The user's model that page is of already: its source, or where its files came from. */
 function printWithSource(userId: string, source: LinkedSource) {
   return prisma.print.findFirst({
-    where: { userId, sourceProvider: source.provider, sourceExternalId: source.externalId },
+    where: { userId, ...standsFor([source]) },
     select: { id: true, name: true, title: true },
   });
 }
 
-async function readSource(userId: string, { provider, externalId }: LinkedSource): Promise<ImportedPageMetadata> {
+/** What the model's page says of it; throws as the provider's import would. */
+export async function readSourcePage(
+  userId: string,
+  { provider, externalId }: Pick<LinkedSource, "provider" | "externalId">,
+): Promise<ImportedPageMetadata> {
   const { details } = PROVIDERS[provider];
   let meta: ImportedPageMetadata | null;
   try {
@@ -90,7 +96,7 @@ export async function previewSourceLink(userId: string, raw: string): Promise<So
   };
   const linked = await printWithSource(userId, source);
   if (linked) return { ...empty, linked_print: { id: linked.id, name: linked.title || linked.name } };
-  const meta = await readSource(userId, source);
+  const meta = await readSourcePage(userId, source);
   const pictures = new Set(
     [meta.previewImageUrl, ...meta.galleryImages.map((image) => image.url)].filter((url) => url !== null),
   );
@@ -144,7 +150,7 @@ export async function linkPrintToSource(userId: string, printId: string, rawUrl:
   const other = await printWithSource(userId, source);
   if (other) throw new HttpError(409, `"${other.title || other.name}" is already linked to this model`);
 
-  const meta = await readSource(userId, source);
+  const meta = await readSourcePage(userId, source);
   const author = await upsertAuthorFromImport(meta.author);
   const description = meta.description?.trim() ? meta.description : null;
   const creator = meta.creator?.trim() || null;

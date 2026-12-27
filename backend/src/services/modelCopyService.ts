@@ -23,6 +23,7 @@ import { plateThumbExists, plateThumbPath, plateThumbReplaceable, saveThumbFromF
 import { addPreviewImage, preferImageOverRenders, previewImagePath } from "./previewImageService";
 import { libraryCopyOf, readablePrintWhere } from "./socialService";
 import { stagingDir } from "../modelFiles/staging";
+import { filesPageOf, PAGE_SELECT } from "./modelPages";
 
 // Copying another user's model, from one of their public collections, into the user's own library: its files, pictures,
 // description, tags, source and print profiles, as a model of the user's that nothing of the original's later changes,
@@ -47,12 +48,10 @@ export async function copyPrintToLibrary(userId: string, printId: string): Promi
 async function modelKey(userId: string, printId: string): Promise<string> {
   const print = await prisma.print.findUnique({
     where: { id: printId },
-    select: { originalId: true, sourceProvider: true, sourceExternalId: true },
+    select: { originalId: true, ...PAGE_SELECT },
   });
-  const model =
-    print?.sourceProvider && print.sourceExternalId
-      ? `${print.sourceProvider}:${print.sourceExternalId}`
-      : (print?.originalId ?? printId);
+  const page = print && filesPageOf(print);
+  const model = page ? `${page.provider}:${page.externalId}` : (print?.originalId ?? printId);
   return `${userId}:${model}`;
 }
 
@@ -157,6 +156,8 @@ async function copyStaged(userId: string, source: Source, staged: Staged): Promi
         authorId: source.authorId,
         sourceProvider: source.sourceProvider,
         sourceExternalId: source.sourceExternalId,
+        filesProvider: source.filesProvider,
+        filesExternalId: source.filesExternalId,
         unfillableGaps: source.unfillableGaps,
         generatorScriptWithheld: source.generatorScriptWithheld,
         categoryId,

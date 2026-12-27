@@ -9,6 +9,7 @@ import { managedPrintFilePath, printFileStillNames } from "./printFileService";
 import { plateStillNames } from "./printService";
 import { planSupportingCleanup, type SupportingFilter } from "./supportingCleanup";
 import type { StoredRow } from "../utils/sendStored";
+import { filesPageOf, PAGE_SELECT, type PageColumns } from "./modelPages";
 
 // Administration's look at the managed model files, laid out as the storage template put them. The plates and
 // supporting files come from their saved paths rather than a walk of the disk, so it's quick and only shows the
@@ -92,7 +93,7 @@ export type StorageSearchResult = {
   total: { files: number; bytes: number };
 };
 
-type ModelRef = { id: string; name: string; userId: string; sourceProvider: string | null };
+type ModelRef = { id: string; name: string; userId: string } & PageColumns;
 type Located = { location: StorageFileLocation; code: string | null };
 type Entry = {
   /** Relative to storage, with "/". */
@@ -118,7 +119,7 @@ export const SEARCH_LIMIT = 200;
 // Storage paths are written with the server's separator; the page always gets "/".
 const toSlash = (p: string) => p.split(path.sep).join("/");
 const toNative = (p: string) => p.split("/").join(path.sep);
-const MODEL_SELECT = { select: { id: true, name: true, userId: true, sourceProvider: true } } as const;
+const MODEL_SELECT = { select: { id: true, name: true, userId: true, ...PAGE_SELECT } } as const;
 const errorCode = (err: unknown) => (err as NodeJS.ErrnoException | null)?.code ?? "UNKNOWN";
 
 export function groupOf(kind: StorageFileKind): StorageGroup {
@@ -194,7 +195,7 @@ async function entriesUnder(
           where: below
             ? { OR: [{ assetsPath: below }, { assetsPath: { in: enclosing } }] }
             : { assetsPath: { not: null } },
-          select: { id: true, name: true, userId: true, sourceProvider: true, assetsPath: true },
+          select: { ...MODEL_SELECT.select, assetsPath: true },
         })
       : [],
   ]);
@@ -244,7 +245,7 @@ async function entriesUnder(
       plateId: null,
       fileId: null,
       imported: false,
-      print: { id: print.id, name: print.name, userId: print.userId, sourceProvider: print.sourceProvider },
+      print,
       location: async (): Promise<Located> => ({ location: "managed", code: null }),
     }));
   });
@@ -275,7 +276,7 @@ async function filesOut(entries: Entry[]): Promise<StorageFile[]> {
       owner_id: entry.print.userId,
       owner_name: owners.get(entry.print.userId) ?? "",
       origin,
-      site: origin === "import" ? entry.print.sourceProvider : null,
+      site: origin === "import" ? (filesPageOf(entry.print)?.provider ?? null) : null,
       size: entry.size,
       location,
       error_code: code,

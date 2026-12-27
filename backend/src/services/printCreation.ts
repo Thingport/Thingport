@@ -150,6 +150,9 @@ export type PrintMetaInput = {
   /** Backs de-duplication of future imports of the same source model. */
   sourceProvider?: string | null;
   sourceExternalId?: string | null;
+  /** The page its files came from, where a copy's original has another main source (services/modelPages.ts). */
+  filesProvider?: string | null;
+  filesExternalId?: string | null;
   /** What its source had nothing for at the last fill (Print.unfillableGaps), carried over by a copy. */
   unfillableGaps?: string[];
   /** The source has the script this model is generated from, but its creator chose not to share it. */
@@ -876,6 +879,8 @@ async function createModelIn(
           authorId: plan.authorId,
           sourceProvider: meta.sourceProvider ?? null,
           sourceExternalId: meta.sourceExternalId ?? null,
+          filesProvider: meta.filesProvider ?? null,
+          filesExternalId: meta.filesExternalId ?? null,
           unfillableGaps: meta.unfillableGaps ?? [],
           generatorScriptWithheld: meta.generatorScriptWithheld ?? false,
           copiedFromId: meta.copiedFromId ?? null,

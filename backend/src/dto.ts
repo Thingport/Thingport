@@ -47,6 +47,7 @@ import { capsOf, kindOfStored, type Caps, type FileRole, type Kind } from "./fil
 import { withPlace } from "./modelFiles/pending";
 import { authorPage } from "./services/authorProfileUrl";
 import { primaryFile } from "./modelFiles/standAlone";
+import { filesPageOf } from "./services/modelPages";
 
 export type UserOut = {
   id: string;
@@ -309,6 +310,8 @@ export type PrintOut = {
   // source_url is the reconstructed original model page.
   source_provider: string | null;
   source_url: string | null;
+  /** The site its files came from: source_provider, unless its owner made another page its main source since. */
+  files_provider: string | null;
   /** What "Fetch missing details" could still fill. Null where the preview images weren't
    *  loaded (list endpoints), since an images gap can't be told without them. */
   source_gaps: SourceGap[] | null;
@@ -653,6 +656,7 @@ export function toPrintOut(
     is_favorite: print.favoritedAt !== null,
     source_provider: print.sourceProvider,
     source_url: buildImportSourceUrl(print.sourceProvider, print.sourceExternalId),
+    files_provider: filesPageOf(print)?.provider ?? null,
     source_gaps: previewImages ? openSourceGaps(print, previewImages) : null,
     owner: null,
     library_copy_id: null,

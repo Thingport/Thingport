@@ -39,6 +39,7 @@ export type LogAction =
   | "model_edited"
   | "model_reimported"
   | "model_linked"
+  | "main_source_changed"
   | "site_link_added"
   | "site_link_removed"
   | "model_published"

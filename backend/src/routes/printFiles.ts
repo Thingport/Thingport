@@ -25,6 +25,7 @@ import { removeMissingSupportingFiles, restoreMissingSiteFiles } from "../servic
 import { readablePrintWhere } from "../services/socialService";
 import { inlineTypeOf } from "../files/kinds";
 import { createLogger } from "../logger";
+import { filesPageOf } from "../services/modelPages";
 
 const log = createLogger("print-files");
 const router = Router();
@@ -57,7 +58,7 @@ router.get(
     if (!print) throw new HttpError(404, "Print not found");
     const files = await listSupportingFiles(print.id);
     const plates = await prisma.plate.findMany({ where: { printId: print.id }, select: { filename: true } });
-    const state = await supportingStateOf(files, plates, print.sourceProvider);
+    const state = await supportingStateOf(files, plates, filesPageOf(print)?.provider ?? null);
     res.json(files.map((file) => toPrintFileOut(file, state)));
   }),
 );

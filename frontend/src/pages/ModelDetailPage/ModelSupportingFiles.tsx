@@ -77,7 +77,7 @@ export default function ModelSupportingFiles({
   const band = (
     <MissingFilesBand
       items={items}
-      provider={print.source_provider}
+      provider={print.files_provider ?? print.source_provider}
       busy={actions.missingBusy}
       onRestore={onUpdated ? () => void actions.restoreMissing() : undefined}
       onRemove={onUpdated ? () => void actions.removeMissing() : undefined}

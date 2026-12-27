@@ -327,6 +327,8 @@ const MODEL_SELECT = {
   creator: true,
   sourceProvider: true,
   sourceExternalId: true,
+  filesProvider: true,
+  filesExternalId: true,
   unfillableGaps: true,
   generatorScriptWithheld: true,
   categoryId: true,
@@ -480,6 +482,11 @@ function modelDoc(
     "thingport:importedFrom":
       print.sourceProvider && print.sourceExternalId
         ? { provider: print.sourceProvider, externalId: print.sourceExternalId }
+        : undefined,
+    // Where its files and their print profiles are from, when its main source is another page.
+    "thingport:filesFrom":
+      print.filesProvider && print.filesExternalId
+        ? { provider: print.filesProvider, externalId: print.filesExternalId }
         : undefined,
     "thingport:author": print.author ?? undefined,
     "thingport:category": category,

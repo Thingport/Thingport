@@ -34,6 +34,8 @@ import { recordActivity } from "../services/activityService";
 import { notifyUpload, type UploadOrigin } from "../services/modelNotifications";
 import { fillSourceGaps } from "../services/fillGapsService";
 import { linkPrintToSource } from "../services/modelLinkService";
+import { makeMainSource, takeSourceCredit } from "../services/mainSourceService";
+import { PAGE_SELECT } from "../services/modelPages";
 import { addSiteLink, removeSiteLink } from "../services/siteLinkService";
 import { deletePrint, setPrintTags, updatePrintMeta } from "../services/printEditService";
 import { adapt3mfStatus, adapted3mfFor, isAdaptable3mf } from "../services/adapted3mfCache";
@@ -490,7 +492,7 @@ router.post(
 async function readableProfiles(userId: string, printId: string) {
   const print = await prisma.print.findFirst({
     where: { id: printId, AND: [await readablePrintWhere(userId)] },
-    select: { id: true, userId: true, sourceProvider: true },
+    select: { id: true, userId: true, ...PAGE_SELECT },
   });
   if (!print) throw new HttpError(404, "Print not found");
   const plates = await prisma.plate.findMany({
@@ -561,8 +563,7 @@ async function readableLicense(userId: string, printId: string) {
       userId: true,
       license: true,
       licenseReadAt: true,
-      sourceProvider: true,
-      sourceExternalId: true,
+      ...PAGE_SELECT,
       revision: true,
     },
   });
@@ -1293,6 +1294,31 @@ router.post(
     const removed = await linkPrintToSource(req.userId!, req.params.id, body.url);
     // The site links it took out, so the model page drops just those from the links it shows.
     res.json({ print: await printOutById(req.userId!, req.params.id), removed_site_links: removed });
+  }),
+);
+
+// One of its links made its main source, which becomes a link in its place (services/mainSourceService.ts).
+const mainSourceSchema = z.object({ link_id: z.string().max(100) });
+
+router.post(
+  "/print/:id/main-source",
+  asyncHandler(async (req, res) => {
+    const body = parseBody(mainSourceSchema, req.body);
+    const change = await makeMainSource(req.userId!, req.params.id, body.link_id);
+    res.json({
+      print: await printOutById(req.userId!, req.params.id),
+      removed_site_links: change.removed,
+      previous_link_id: change.previousLinkId,
+    });
+  }),
+);
+
+// Its main source's author and licence, read and set in place of the model's own.
+router.post(
+  "/print/:id/main-source/credit",
+  asyncHandler(async (req, res) => {
+    const taken = await takeSourceCredit(req.userId!, req.params.id);
+    res.json({ print: await printOutById(req.userId!, req.params.id), ...taken });
   }),
 );
 

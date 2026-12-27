@@ -15,6 +15,7 @@ import { HttpError } from "../../utils/fileUtils";
 import { MANIFESTS } from "../index.generated";
 import { siteHost } from "../names";
 import { getSiteFilesLimit, siteFilesLimitBytes } from "../../services/settingsService";
+import { filesFrom } from "../../services/modelPages";
 
 // Imports waiting for Thingport Grab. MakerOnline hands out download links only to a page its anti-bot script runs on,
 // so an import that starts anywhere else (the app, the import queue, a sync) is parked here. Grab, on the next
@@ -200,7 +201,7 @@ export async function planMakeronlineDownloads(
  *  files are gone; null for a model the library hasn't got. */
 async function missingSiteFilesOf(userId: string, modelId: string): Promise<Set<string> | null> {
   const print = await prisma.print.findFirst({
-    where: { userId, sourceProvider: NAME_ID, sourceExternalId: modelId },
+    where: { userId, ...filesFrom(NAME_ID, modelId) },
     select: { files: true },
   });
   if (!print) return null;

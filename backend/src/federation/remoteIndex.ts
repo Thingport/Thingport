@@ -326,6 +326,7 @@ const modelSchema = z.object({
   "thingport:tags": strings(50, 100),
   "thingport:creator": text(120),
   "thingport:importedFrom": providerModel,
+  "thingport:filesFrom": providerModel,
   "thingport:author": providerAuthor,
   "thingport:category": z
     .object({
@@ -371,6 +372,8 @@ export type RemoteModelDetails = {
   tags: string[];
   creator: string | null;
   importedFrom: { provider: string; externalId: string } | null;
+  /** The page its files came from, when that isn't the one above. */
+  filesFrom?: { provider: string; externalId: string };
   author: { provider: string; externalId: string } | null;
   category: CategoryRef | null;
   generatorScriptWithheld: boolean;
@@ -703,6 +706,7 @@ function detailsOf(
     tags: model["thingport:tags"],
     creator: model["thingport:creator"] || null,
     importedFrom: model["thingport:importedFrom"],
+    ...(model["thingport:filesFrom"] ? { filesFrom: model["thingport:filesFrom"] } : {}),
     author: model["thingport:author"],
     category: category ? { path: category.path, siteIds: category.siteIds } : null,
     generatorScriptWithheld: model["thingport:generatorScriptWithheld"] === true,

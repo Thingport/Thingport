@@ -4,6 +4,7 @@ import { coverThumbUrl, galleryCover, plateThumbUrl } from "../dto";
 import { createLogger } from "../logger";
 import { HttpError } from "../utils/fileUtils";
 import { plateContentSha256 } from "./importService";
+import { modelPagesOf } from "./modelPages";
 
 // One person's models that hold the same model files: a design imported from two sites, or uploaded and then imported.
 // Told by content, so it works on any disk: two plates whose files hash the same are one file, whatever they're named.
@@ -106,8 +107,6 @@ type Listed = Print & {
 function toOut(print: Listed, match: DuplicateMatch | null): DuplicateModelOut {
   const home = print.assetsPath;
   const first = print.plates[0];
-  const { sourceProvider, sourceExternalId } = print;
-  const source = sourceProvider && sourceExternalId ? [{ provider: sourceProvider, externalId: sourceExternalId }] : [];
   return {
     id: print.id,
     name: print.title || print.name,
@@ -117,7 +116,10 @@ function toOut(print: Listed, match: DuplicateMatch | null): DuplicateModelOut {
     files: print.plates.map((plate) => ({ name: plate.filename, key: contentKey(plate), size: plate.size })),
     supporting_files: print._count.files,
     prepared_print: print.preparedFileId !== null,
-    pages: [...source, ...print.siteLinks].map(({ provider, externalId }) => ({ provider, id: externalId })),
+    pages: [...modelPagesOf(print), ...print.siteLinks].map(({ provider, externalId }) => ({
+      provider,
+      id: externalId,
+    })),
     pictures: print.previewImages.filter((image) => !image.generated).length,
     print_count: print.printCount,
     has_share_link: print.shareLink !== null,

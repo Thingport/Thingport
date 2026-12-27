@@ -45,6 +45,7 @@ import {
 import { z } from "zod";
 import { getUserMakeronlineToken, MAKERONLINE_CONNECT, markMakeronlineTokenRejected } from "./session";
 import { detailsOf } from "../details";
+import { filesPageOf } from "../../services/modelPages";
 
 /** A MakerOnline import that came without the signed file links only Thingport Grab can get. */
 const NEEDS_GRAB_CODE = MANIFESTS.makeronline.errorCodes.needsGrab;
@@ -178,7 +179,7 @@ async function addFiles(
 ): Promise<ImportResult> {
   const inputs = await downloadFiles(wanted, kit);
   // Its public details name and picture the profiles; without them the files still come in.
-  const model = await resolveMakeronlineModel(existing.print.sourceExternalId!).catch(() => null);
+  const model = await resolveMakeronlineModel(filesPageOf(existing.print)!.externalId).catch(() => null);
   const details = model ? kit.profileDetails(model.profiles) : {};
   if (repairing) return kit.replaceFiles(existing, inputs, model, details);
   return kit.addProfiles(existing, inputs, details);

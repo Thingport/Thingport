@@ -721,6 +721,12 @@ describe("what a partner says a copy needs", () => {
       tags: ["bins"],
       importedFrom: site,
     });
+    // Its files are from another page than its main source.
+    const filesFrom = { provider: "printables", externalId: "7" };
+    expect(await read(bare({ "thingport:importedFrom": site, "thingport:filesFrom": filesFrom }))).toMatchObject({
+      importedFrom: site,
+      filesFrom,
+    });
     // One that says nothing more is read as from a partner too old to.
     expect(await read(bare({}))).toBe(Prisma.DbNull);
     // A licence keeps the site it was read from; a site that stated none says so.

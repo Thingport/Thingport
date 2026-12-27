@@ -167,6 +167,11 @@ below, in the same pull request, with the test that pins it.
   file stays; an entry is removed only while its file is missing). Each is logged, and the owner, if it isn't the
   admin, is told of each one done. A search checks the disk only for the files it shows, or, asked for missing ones, for each
   model and supporting file it could match. Pinned by `tests/storageBrowser.test.ts`.
+- **A model's files go back to the page they came from, whatever its main source is.** Its owner can make another of
+  its pages the main source (`services/mainSourceService.ts`), which moves, fetches and removes no file: the page they
+  came from is kept apart (`Print.filesProvider`, `filesExternalId`), and a repair, a restore, a print profile added or
+  read and Grab's visits ask that one (`filesPageOf` in `services/modelPages.ts`). Importing the new main source's page
+  finds the model and brings no file to it (`mergedSourcePrints`). Pinned by `tests/mainSource.test.ts`.
 - **A missing supporting file is marked, and asked for again only by where it was.** A model's supporting file whose
   file is gone (missing by Fs 1, never one the disk can't answer for) is marked `missing` on the model's files
   (`services/siteFilesRestore.ts`, at `missing.look`). A restore fetches only missing entries whose `importedFrom` says

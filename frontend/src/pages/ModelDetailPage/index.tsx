@@ -566,6 +566,8 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
               canEdit={!print.owner && !print.tool_id}
               onUpdated={updatePrintLinks}
               onLinkRemoved={removeSiteLink}
+              onSourceChanged={updatePrintSource}
+              onDetailsUpdated={updatePrint}
               onUnauthorized={onUnauthorized}
             />
 

@@ -57,6 +57,20 @@ describe("a model's links on its page", () => {
     expect(links.other(bare, model([], { source_provider: null, source_url: null }))).toMatchObject(source);
   });
 
+  it("trades a link with the source, and back, past an answer from in between", () => {
+    const links = pageSiteLinks();
+    const a = { source_provider: "makerworld", source_url: "https://makerworld.com/en/models/1" };
+    const b = { source_provider: "printables", source_url: "https://www.printables.com/model/1" };
+    // B's link gives way to one for A's page.
+    const there = links.withSource(model(["b"], a), model(["a"], b), ["b"]);
+    expect([ids(there), there?.source_url]).toEqual([["a"], b.source_url]);
+    const back = links.withSource(there, model(["b2"], a), ["a"]);
+    expect([ids(back), back?.source_url]).toEqual([["b2"], a.source_url]);
+    // Its author's answer, built while B was the source, changes neither.
+    const credit = links.other(back, model(["a"], { ...b, creator: "Nora" }));
+    expect([ids(credit), credit?.source_url, credit?.creator]).toEqual([["b2"], a.source_url, "Nora"]);
+  });
+
   it("keeps the source shown when an addition's answer is older than the source's link", () => {
     const links = pageSiteLinks();
     const source = { source_provider: "printables", source_url: "https://www.printables.com/model/1" };

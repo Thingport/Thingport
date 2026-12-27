@@ -94,6 +94,8 @@ export default function EditModelModal({ print, onClose, onUnauthorized, onUpdat
   // "source": what its source lists; "": none, for a model with no source; otherwise a licence id the owner picks.
   const initialLicense =
     print.license?.source === "user" ? (print.license.id ?? "") : print.source_provider ? "source" : "";
+  // A licence read before its main source was changed is still that site's.
+  const licenseSite = (print.license?.source === "provider" && print.license.provider) || print.source_provider;
   const [license, setLicense] = useState(initialLicense);
   const [licenses, setLicenses] = useState<LicenseOption[] | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -322,7 +324,7 @@ export default function EditModelModal({ print, onClose, onUnauthorized, onUpdat
             >
               {print.source_provider ? (
                 <MenuItem value="source">
-                  {t("models:license.fromSource", { site: printProviderInfo(print.source_provider).label })}
+                  {t("models:license.fromSource", { site: printProviderInfo(licenseSite).label })}
                   {print.license?.source === "provider" && (
                     <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
                       {print.license.short}
