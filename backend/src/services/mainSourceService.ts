@@ -10,13 +10,13 @@ import { createLog } from "./auditLog";
 import { authorIdByName, deleteAuthorIfOrphaned, upsertAuthorFromImport } from "./authorService";
 import { afterLicenseChange, forgetLicenseTries, licenseData, readSourceLicense } from "./licenseService";
 import { MERGED_SOURCE } from "./mergedSources";
-import { filesPageOf, samePage, standsFor, type ModelPage } from "./modelPages";
+import { FILES_SOURCE, filesPageOf, samePage, standsFor, type ModelPage } from "./modelPages";
 import { readSourcePage } from "./modelLinkService";
 import { assertNotToolModel } from "./printEditService";
 import { isStudioProfileId } from "./printProfileService";
 import { relocatePrint } from "./printService";
 import { assertUrlProviderEnabled, isProviderEnabled } from "./providerSettingsService";
-import { FILES_SOURCE, lockPrint, siteLinkAddedBy, type SiteLinkAddedBy } from "./siteLinkService";
+import { lockPrint, siteLinkAddedBy, type SiteLinkAddedBy } from "./siteLinkService";
 
 // Making another of a model's pages its main source: the page and the source it had trade places, among its links.
 // Nothing is fetched and no detail changes, so it works offline and switching back undoes it whole. Its files stay

@@ -6,16 +6,13 @@ import { HttpError } from "../utils/fileUtils";
 import { createLog } from "./auditLog";
 import { assertNotToolModel } from "./printEditService";
 import { MERGED_SOURCE } from "./mergedSources";
+import { FILES_SOURCE } from "./modelPages";
 
 // A model's pages on other sites, beside the source it was imported from. A link is only recorded: nothing is fetched
 // to add one, so it works offline, and the page's details stay there (linking a source is what brings those).
 
 /** Links a model may have, past which another is refused. */
 export const SITE_LINK_LIMIT = 30;
-
-/** `PrintSiteLink.addedBy` of the page a model's files came from, once another is its main source
- *  (mainSourceService.ts); the link is dated by the model's import. */
-export const FILES_SOURCE = "source";
 
 /** Who added it: the model's owner, Thingport when it published the model there, a merge of duplicates, for the page a
  *  merged model was imported from, or a change of the model's main source, for the page its files came from. */

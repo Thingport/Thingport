@@ -2,7 +2,12 @@ import type { Prisma, Print } from "@prisma/client";
 
 // The two pages a model can stand for. Its source is the main one: its badge, licence, credit and "Fetch missing
 // details" go by it. Its files came from one page, which stays the same when its owner makes another the main source
-// (mainSourceService.ts): their repair, print profiles and "is this page imported" go by that one.
+// (mainSourceService.ts): their repair, print profiles and "is this page imported" go by that one. Types are all this
+// imports: providers use it, and anything that reaches their registry from here would be a cycle.
+
+/** `PrintSiteLink.addedBy` of the page a model's files came from, once another is its main source
+ *  (mainSourceService.ts); the link is dated by the model's import. */
+export const FILES_SOURCE = "source";
 
 export type ModelPage = { provider: string; externalId: string };
 

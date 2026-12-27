@@ -36,7 +36,7 @@ import { stagingPath } from "../modelFiles/staging";
 import { Prisma } from "@prisma/client";
 import type { Print, PrintFile } from "@prisma/client";
 import { readFrom, type ReadFacts } from "./printCreation";
-import { FILES_SOURCE } from "./siteLinkService";
+import { FILES_SOURCE } from "./modelPages";
 
 const log = createLogger("model-files");
 
