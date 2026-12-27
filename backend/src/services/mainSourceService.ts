@@ -203,6 +203,8 @@ export async function takeSourceCredit(userId: string, printId: string): Promise
     if (!count) throw new HttpError(409, "This model's main source was changed meanwhile");
     await raiseRevision(tx, [printId]);
   });
+  // A read of the page it had may have failed before.
+  if (taken.license) forgetLicenseTries(printId);
   const didNot = (step: string) => (error: unknown) => log.warn(`couldn't ${step}`, { print: printId, error });
   if (taken.author) {
     if (print.authorId && print.authorId !== authorId) {
