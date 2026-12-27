@@ -5,6 +5,7 @@ import { raiseRevision } from "../modelFiles/lane";
 import { isProviderId } from "../providers/index.generated";
 import { PROVIDERS } from "../providers/registry";
 import { buildImportSourceUrl } from "../sources/sourceUrls";
+import { sleep } from "../utils/concurrency";
 import { HttpError } from "../utils/fileUtils";
 import { createLog } from "./auditLog";
 import { authorIdByName, deleteAuthorIfOrphaned, upsertAuthorFromImport } from "./authorService";
@@ -43,13 +44,8 @@ async function keptPageOf(link: PrintSiteLink): Promise<ModelPage> {
   if (!isProviderId(link.provider) || link.addedBy === FILES_SOURCE || link.addedBy === MERGED_SOURCE) return page;
   const { keptId } = PROVIDERS[link.provider];
   if (!keptId || !(await isProviderEnabled(link.provider))) return page;
-  let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<string>((resolve) => {
-    timer = setTimeout(() => resolve(link.externalId), KEPT_ID_WAIT_MS);
-  });
-  const externalId = await Promise.race([keptId(link.externalId), late])
-    .catch(() => link.externalId)
-    .finally(() => clearTimeout(timer));
+  const late = sleep(KEPT_ID_WAIT_MS).then(() => link.externalId);
+  const externalId = await Promise.race([keptId(link.externalId), late]).catch(() => link.externalId);
   return { ...page, externalId };
 }
 
