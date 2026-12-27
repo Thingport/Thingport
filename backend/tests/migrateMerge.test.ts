@@ -102,6 +102,30 @@ afterAll(async () => {
 }, 60_000);
 
 describe("merging a working copy", () => {
+  it("brings an author joined with another site's joined, under the one shown for them here", async () => {
+    const nora = await person("nora");
+    const author = (db: PrismaClient, provider: string, mainId: string | null = null) => {
+      const id = `${provider}:nora${tag}`;
+      return db.author.create({ data: { id, provider, externalId: `nora${tag}`, name: provider, mainId } });
+    };
+    // There, Printables' is shown as MakerWorld's. Here, MakerWorld's is shown as Thingiverse's.
+    const shownThere = await author(source, "makerworld");
+    const joined = await author(source, "printables", shownThere.id);
+    const alone = await author(source, "cults3d");
+    const shownHere = await author(prisma, "thingiverse");
+    await author(prisma, "makerworld", shownHere.id);
+    for (const { id: authorId, provider } of [joined, alone]) {
+      const name = `${provider} model`;
+      await source.print.create({ data: { userId: nora.sourceId, name, nameNormalized: name, authorId } });
+    }
+    await merge([nora.sourceId]);
+    const mainOf = async (id: string) => (await prisma.author.findUniqueOrThrow({ where: { id } })).mainId;
+    expect(await mainOf(joined.id)).toBe(shownHere.id);
+    expect(await mainOf(shownThere.id)).toBe(shownHere.id);
+    expect(await mainOf(alone.id)).toBeNull();
+    await hereIdOf(nora.email);
+  });
+
   it("tells a category named with a / from a category inside another", async () => {
     const dana = await person("dana", true);
     const parent = await prisma.category.create({ data: { userId: dana.hereId!, name: "Tools", kind: "category" } });

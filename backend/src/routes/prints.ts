@@ -91,6 +91,7 @@ function printFiltersFromQuery(req: Request): PrintFilters {
     categoryIds: splitList(req.query.category_id),
     collectionId: str(req.query.collection_id),
     authorId: str(req.query.author_id),
+    authorSiteId: str(req.query.author_site_id),
     tags: splitList(req.query.tags),
     generative: req.query.generative === "1" || req.query.generative === "true",
     excludeProviders: splitList(req.query.hide_providers),

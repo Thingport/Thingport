@@ -1,4 +1,4 @@
-import { isProviderId, URLS, type ProviderUrls } from "../providers/index.generated";
+import { detectProvider, isProviderId, URLS, type ProviderId, type ProviderUrls } from "../providers/index.generated";
 
 // An id goes into the page's path as it is: one that isn't a single plain segment ("1/../models", from an import's
 // untyped record) would build the address of another page.
@@ -22,6 +22,22 @@ export function authorProfileUrl(author: { provider: string; externalId: string;
 export function storedProfilePage(provider: string, url: string | null): string | null {
   if (!url || !isProviderId(provider) || provider === "owlcad") return null;
   return isProfilePage(url, URLS[provider]) ? url : null;
+}
+
+/** Whose page a link is, if it's a creator's on a site Thingport knows: the site, and the name the address gives them
+ *  there (its "@name" part, else its last), in lower case. */
+export function profileLinkOwner(link: string): { provider: ProviderId; name: string } | null {
+  try {
+    const url = withScheme(link);
+    const provider = detectProvider(url);
+    if (!provider || !isProviderId(provider) || provider === "owlcad" || !isProfilePage(url, URLS[provider]))
+      return null;
+    const parts = new URL(url).pathname.split("/").filter(Boolean).map(decodeURIComponent);
+    const name = parts.find((part) => part.startsWith("@") && part.length > 1)?.slice(1) ?? parts.at(-1);
+    return name ? { provider, name: name.toLowerCase() } : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Whether `link` is the page `profileUrl` itself, however it's written: without its scheme, or its host cased

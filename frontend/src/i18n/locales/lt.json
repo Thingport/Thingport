@@ -8244,6 +8244,28 @@
         "saved": "Naudotojo vardas pakeistas",
         "saveFailed": "Nepavyko pakeisti naudotojo vardo"
       },
+      "sites": {
+        "label": "Svetainės",
+        "help": "Tas pats autorius kitose modelių svetainėse. Visi jo modeliai bus viename puslapyje, rodomojo autoriaus vardu. Jo puslapiai svetainėse ir jūsų failai nesikeičia.",
+        "shown": "Rodomas",
+        "show": "Rodyti šį",
+        "separate": "Atskirti nuo šio autoriaus",
+        "add": "Pridėti autorių iš kitos svetainės",
+        "find": "Autoriaus vardas",
+        "searching": "Ieškoma…",
+        "noneFound": "Autorių nerasta",
+        "typeName": "Įveskite vardą, kad rastumėte autorių",
+        "reasonLinked": "Jų puslapiai susieti nuorodomis",
+        "reasonName": "Toks pat vardas",
+        "showOnly": "Rodyti tik modelius iš {{provider}}",
+        "showAll": "Rodyti modelius iš visų svetainių",
+        "alsoOn": "Ar tai ir {{name}} svetainėje {{provider}}?",
+        "join": "Sujungti",
+        "no": "Ne",
+        "joined": "Autoriai sujungti",
+        "joinedElsewhere": "Šis autorius tuo metu buvo sujungtas su kitu. Įkelkite puslapį iš naujo.",
+        "claimedApart": "Šių autorių sujungti negalima: skirtingi žmonės čia nurodė, kad tai jie."
+      },
       "editAuthor": {
         "edit": "Redaguoti autorių",
         "name": "Autoriaus vardas",

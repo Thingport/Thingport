@@ -1,15 +1,24 @@
 import i18next from "i18next";
 import { authHeaders } from "../utils/auth";
 import type { AuthUser } from "./auth";
-import { apiBase, assertOk, readErrorMessage, UnauthorizedError } from "./client";
-import type { Author } from "./prints";
+import { apiBase, assertOk, readCodedError, readErrorMessage, UnauthorizedError } from "./client";
+import type { Author, AuthorSite } from "./prints";
 
-export type { Author };
+export type { Author, AuthorSite };
 
 export type AuthorPatch = {
   name?: string | null;
   bio?: string | null;
   links?: string[];
+  /** Authors to join with this one or to separate, and which one is shown: the other fields are that one's. */
+  sites?: { join?: string[]; separate?: string[]; shown?: string };
+};
+
+/** Someone an admin may want to join: `linked`, one's page links to the other's; `name`, they go by the same name. */
+export type AuthorMatch = AuthorSite & {
+  reason: "linked" | "name" | null;
+  /** Every site they're on, if they're joined on several already. */
+  providers: string[];
 };
 
 /** The author as saved. `license_sync_failed`: the name was saved, but some of their models' LICENSE.txt still name
@@ -33,8 +42,17 @@ export class AuthorSaveError extends Error {
   }
 }
 
-const saveRefused = async (res: Response) =>
-  new AuthorSaveError(await readErrorMessage(res, i18next.t("author.editAuthor.saveFailed", { ns: "models" })));
+// The refusals whoever is saving can do something about, in their language.
+const REFUSALS: Record<string, string> = {
+  AUTHOR_JOINED: "author.sites.joinedElsewhere",
+  AUTHORS_CLAIMED_APART: "author.sites.claimedApart",
+};
+
+const saveRefused = async (res: Response) => {
+  const { message, code } = await readCodedError(res, i18next.t("author.editAuthor.saveFailed", { ns: "models" }));
+  const key = code ? REFUSALS[code] : undefined;
+  return new AuthorSaveError(key ? i18next.t(key, { ns: "models" }) : message);
+};
 
 export const authorsApi = {
   get: async (id: string): Promise<Author> => {
@@ -74,6 +92,25 @@ export const authorsApi = {
     if (res.status === 401) throw new UnauthorizedError();
     if (!res.ok) throw await saveRefused(res);
     return res.json();
+  },
+
+  /** Admins only: who to join with this author. Without `query`, those who look like the same person. */
+  matches: async (id: string, query = ""): Promise<AuthorMatch[]> => {
+    const qs = query ? `?q=${encodeURIComponent(query)}` : "";
+    const res = await fetch(`${apiBase()}/author/${id}/matches${qs}`, { headers: authHeaders() });
+    assertOk(res, "Failed to look for the author's other sites");
+    return ((await res.json()) as { items: AuthorMatch[] }).items;
+  },
+
+  /** `otherId` isn't this author: not suggested again. */
+  notSame: async (id: string, otherId: string): Promise<void> => {
+    const res = await fetch(`${apiBase()}/author/${id}/not-same`, {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ author_id: otherId }),
+    });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw await saveRefused(res);
   },
 
   /** Rewrites the author's LICENSE.txt files from the name stored now, saving nothing: a name saved since by someone

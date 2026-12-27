@@ -622,8 +622,18 @@ export class Merge {
     if (await prisma.author.findUnique({ where: { id }, select: { id: true } })) return;
     const row = await this.source.author.findUnique({ where: { id } });
     if (row) {
+      // The one shown for them comes first; if that one is joined with another here, both are shown as that one.
+      if (row.mainId) await this.ensureAuthor(row.mainId);
+      const main = row.mainId
+        ? await prisma.author.findUnique({ where: { id: row.mainId }, select: { id: true, mainId: true } })
+        : null;
       await prisma.author.createMany({
-        data: [rowFor<Prisma.AuthorCreateManyInput>("Author", row)],
+        data: [
+          {
+            ...rowFor<Prisma.AuthorCreateManyInput>("Author", row),
+            mainId: main && (main.mainId ?? main.id) !== id ? (main.mainId ?? main.id) : null,
+          },
+        ],
         skipDuplicates: true,
       });
     }

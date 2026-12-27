@@ -7803,6 +7803,28 @@
         "saved": "Username changed",
         "saveFailed": "Couldn't change the username"
       },
+      "sites": {
+        "label": "Sites",
+        "help": "The same author on other model sites. All their models are then on one page, under the one shown. Their pages on the sites and your files stay as they are.",
+        "shown": "Shown",
+        "show": "Show this one",
+        "separate": "Separate from this author",
+        "add": "Add another site's author",
+        "find": "Author's name",
+        "searching": "Searching…",
+        "noneFound": "No authors found",
+        "typeName": "Type a name to find an author",
+        "reasonLinked": "Their pages are linked",
+        "reasonName": "Same name",
+        "showOnly": "Show only the models from {{provider}}",
+        "showAll": "Show the models from every site",
+        "alsoOn": "Is this also {{name}} on {{provider}}?",
+        "join": "Join",
+        "no": "No",
+        "joined": "Authors joined",
+        "joinedElsewhere": "This author was joined with another one meanwhile. Reload the page.",
+        "claimedApart": "These authors can't be joined: different people here said they are them."
+      },
       "editAuthor": {
         "edit": "Edit author",
         "name": "Author name",

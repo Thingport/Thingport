@@ -8095,6 +8095,28 @@
         "saved": "Nombre de usuario cambiado",
         "saveFailed": "No se pudo cambiar el nombre de usuario"
       },
+      "sites": {
+        "label": "Sitios",
+        "help": "El mismo autor en otros sitios de modelos. Todos sus modelos estarán en una sola página, bajo el que se muestra. Sus páginas en los sitios y tus archivos no cambian.",
+        "shown": "Se muestra",
+        "show": "Mostrar este",
+        "separate": "Separar de este autor",
+        "add": "Añadir el autor de otro sitio",
+        "find": "Nombre del autor",
+        "searching": "Buscando…",
+        "noneFound": "No se encontraron autores",
+        "typeName": "Escribe un nombre para buscar un autor",
+        "reasonLinked": "Sus páginas están enlazadas",
+        "reasonName": "Mismo nombre",
+        "showOnly": "Mostrar solo los modelos de {{provider}}",
+        "showAll": "Mostrar los modelos de todos los sitios",
+        "alsoOn": "¿Es también {{name}} en {{provider}}?",
+        "join": "Unir",
+        "no": "No",
+        "joined": "Autores unidos",
+        "joinedElsewhere": "Mientras tanto, este autor se unió con otro. Recarga la página.",
+        "claimedApart": "No se pueden unir estos autores: distintas personas de aquí dijeron que son ellos."
+      },
       "editAuthor": {
         "edit": "Editar autor",
         "name": "Nombre del autor",

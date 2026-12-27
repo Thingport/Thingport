@@ -5,7 +5,7 @@ import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import { AuthorSaveError, authorsApi, type Author, type AuthorPatch } from "../../api/authors";
+import { AuthorSaveError, authorsApi, type Author, type AuthorPatch, type AuthorSite } from "../../api/authors";
 import { UnauthorizedError } from "../../api/client";
 import { newLocalId } from "../../utils/localId";
 import { isWebAddress, LINK_MAX_LENGTH, withScheme } from "../../utils/webAddress";
@@ -26,6 +26,8 @@ import CircularProgress from "@mui/material/CircularProgress";
 import HelpTip from "../../components/HelpTip";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { authorFields, authorPatch, savedFields } from "./authorPatch";
+import { sitesDraft, sitesPatch } from "./authorSites";
+import EditAuthorSites from "./EditAuthorSites";
 import { licenseOutcome, nextLicenseRequest } from "./licenseRetry";
 
 const appear = keyframes`from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; }`;
@@ -33,6 +35,8 @@ const NAME_MAX_LENGTH = 200;
 
 type Props = {
   author: Author;
+  /** Them on each site they're joined on, the one shown first. Null from an older backend, which can't join any. */
+  sites: AuthorSite[] | null;
   /** A save, this opening's or an earlier one's, left LICENSE.txt to rewrite: its warning and Retry show. The page keeps
    *  it, so it reaches an editor opened before that save came back. */
   licenseRetryLeft?: boolean;
@@ -51,9 +55,10 @@ type Props = {
   onUnauthorized?: () => void;
 };
 
-/** An imported author's name, bio and links. Nothing is kept until Save. */
+/** An imported author's name, bio, links and the sites they're on. Nothing is kept until Save. */
 export default function EditAuthorDialog({
   author,
+  sites: storedSites,
   licenseRetryLeft = false,
   onClose,
   onSaved,
@@ -66,6 +71,9 @@ export default function EditAuthorDialog({
   const [name, setName] = useState(initial.name);
   const [bio, setBio] = useState(initial.bio);
   const [links, setLinks] = useState(() => initial.links.map((value) => ({ id: newLocalId(), value })));
+  const [sites, setSites] = useState(() => sitesDraft(storedSites ?? [], author.id));
+  // The form of each site's author shown and then swapped for another: back as it was if they're shown again.
+  const forms = useRef(new Map<string, { initial: typeof initial; name: string; bio: string; links: typeof links }>());
   const [saving, setSaving] = useState(false);
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)", { noSsr: true });
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +93,26 @@ export default function EditAuthorDialog({
     licenseRetryNow.current = licenseRetry;
   }, [licenseRetry]);
 
-  const { patch, savable } = authorPatch(initial, { name, bio, links: links.map((link) => link.value) });
+  const { patch, savable: fieldsSavable } = authorPatch(initial, { name, bio, links: links.map((link) => link.value) });
+  const sitesChange = sitesPatch(sites);
+  const savable = Object.keys(patch).length ? fieldsSavable : Boolean(sitesChange);
+
+  // The name, bio and links are the shown one's, so the form changes with them.
+  const showSite = (site: AuthorSite) => {
+    forms.current.set(sites.shown, { initial, name, bio, links });
+    const fields = authorFields(site);
+    const form = forms.current.get(site.id) ?? {
+      initial: fields,
+      name: fields.name,
+      bio: fields.bio,
+      links: fields.links.map((value) => ({ id: newLocalId(), value })),
+    };
+    setInitial(form.initial);
+    setName(form.name);
+    setBio(form.bio);
+    setLinks(form.links);
+    setSites((current) => ({ ...current, shown: site.id }));
+  };
 
   const setLink = (id: string, value: string) =>
     setLinks((current) => current.map((link) => (link.id === id ? { ...link, value } : link)));
@@ -111,6 +138,7 @@ export default function EditAuthorDialog({
       const keepOpen = retryLeft || unsent;
       // Also when it closes: the page may keep it open, a later save's LICENSE.txt failure having come back first.
       setInitial(next);
+      if (sent.sites && saved.sites) setSites(sitesDraft(saved.sites, saved.id));
       onSaved(saved, keepOpen, retryLeft, left, request);
     } catch (err) {
       if (err instanceof UnauthorizedError) {
@@ -125,7 +153,7 @@ export default function EditAuthorDialog({
     }
   };
   // Only what changed is sent: a name sent rewrites every LICENSE.txt of the author's.
-  const save = () => send(patch);
+  const save = () => send({ ...patch, ...(sitesChange && { sites: sitesChange }) });
 
   return (
     <Dialog
@@ -247,6 +275,16 @@ export default function EditAuthorDialog({
               </Button>
             )}
           </Box>
+          {storedSites && (
+            <EditAuthorSites
+              authorId={author.id}
+              draft={sites}
+              onChange={setSites}
+              onShow={showSite}
+              disabled={saving}
+              onUnauthorized={onUnauthorized}
+            />
+          )}
           {licenseRetry && (
             <Alert
               severity="warning"

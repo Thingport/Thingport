@@ -51,7 +51,7 @@ These read your library, and are on for a new token:
 | `get_collection`        | The models in one collection.                                                                                       |
 | `list_tags`             | Your tags, most used first, narrowed by a word if you like.                                                         |
 | `list_categories`       | Your category and folder tree.                                                                                      |
-| `get_author`            | A designer, where to find them, and their models in your library.                                                   |
+| `get_author`            | A designer, the sites they're on, and their models in your library.                                                 |
 | `library_stats`         | Your totals, and your most viewed, most printed and newest models.                                                  |
 | `find_duplicate_models` | Your models that hold the same files, as sets: all of them, or one model's [duplicates](../features/duplicates.md). |
 | `get_import_status`     | How an import that `import_model` left running is getting on.                                                       |
