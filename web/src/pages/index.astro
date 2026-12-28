@@ -310,7 +310,7 @@ const arrowRight = "M9 5l7 7-7 7";
     <section id="find" class="section top-rule" aria-labelledby="find-title">
       <div class="container feature-row">
         <div class="feature-text">
-          <p class="step-num" aria-hidden="true">01</p>
+          <p class="step-num" data-step="01" aria-hidden="true">01</p>
           <h2 id="find-title">Import 3D models from MakerWorld, Printables, Thingiverse and {otherSites} more sites</h2>
           <p>
             Bring in a whole collection or your likes at once with the <a href={url("docs/grab/")}>Thingport Grab</a> browser
@@ -383,7 +383,7 @@ const arrowRight = "M9 5l7 7-7 7";
     <section id="keep" class="section alt" aria-labelledby="keep-title">
       <div class="container feature-row reverse">
         <div class="feature-text">
-          <p class="step-num" aria-hidden="true">02</p>
+          <p class="step-num" data-step="02" aria-hidden="true">02</p>
           <h2 id="keep-title">Keep a 3D model library on your own server, sorted by AI</h2>
           <p>
             Every model is a real copy on your disk, kept even if the site removes it. Preview STL, 3MF, STEP and OBJ
@@ -421,7 +421,7 @@ const arrowRight = "M9 5l7 7-7 7";
       <div class="container">
         <div class="make-head">
           <div>
-            <p class="step-num" aria-hidden="true">03</p>
+            <p class="step-num" data-step="03" aria-hidden="true">03</p>
             <h2 id="make-title">Change models or design new parts with AI in Studio</h2>
           </div>
           <div>
@@ -456,7 +456,7 @@ const arrowRight = "M9 5l7 7-7 7";
     <section id="share" class="section alt" aria-labelledby="share-title">
       <div class="container feature-row">
         <div class="feature-text">
-          <p class="step-num" aria-hidden="true">04</p>
+          <p class="step-num" data-step="04" aria-hidden="true">04</p>
           <h2 id="share-title">Share models with friends on their own Thingport instance</h2>
           <p>
             Connect your Thingport instance with a friend's, your makerspace's or the one at work. Their people and
@@ -779,6 +779,19 @@ const arrowRight = "M9 5l7 7-7 7";
       player.focus();
     });
   }
+
+  // The section numbers: each prints once, when it's well into view.
+  const printing = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        target.classList.add("printed");
+        printing.unobserve(target);
+      }
+    },
+    { rootMargin: "0px 0px -20% 0px" },
+  );
+  for (const number of document.querySelectorAll(".step-num")) printing.observe(number);
 
   // The Find screenshots: a strip that scrolls and snaps on its own; the arrows and dots only steer it.
   for (const carousel of document.querySelectorAll<HTMLElement>("[data-carousel]")) {
@@ -1253,6 +1266,25 @@ const arrowRight = "M9 5l7 7-7 7";
     line-height: 1;
     color: var(--accent-soft);
     -webkit-text-stroke: 1.5px var(--accent);
+    position: relative;
+    width: max-content;
+  }
+  /* The same number filled in, printed from the bottom up once its section arrives. */
+  .step-num::after {
+    content: attr(data-step);
+    position: absolute;
+    inset: 0;
+    color: var(--accent);
+    clip-path: inset(100% 0 0 0);
+    transition: clip-path 1.1s steps(10);
+  }
+  .step-num:global(.printed)::after {
+    clip-path: inset(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .step-num::after {
+      transition: none;
+    }
   }
   .feature-text h2,
   .make-head h2 {
