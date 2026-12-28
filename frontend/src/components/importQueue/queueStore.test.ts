@@ -363,6 +363,22 @@ describe("when a job finishes", () => {
     store.stop();
   });
 
+  it.each([
+    ["brought something in", { status: "DONE", imported: 3 }, 1],
+    ["found it all in the library already", { status: "DONE", imported: 0 }, 0],
+    ["failed", { status: "ERROR", imported: 0 }, 0],
+  ] as const)("says whether anything landed when the last import %s", async (_, change, landed) => {
+    const { server, store, state } = setup();
+    server.answerQueue([row()]);
+    store.start();
+    await settle();
+    server.answerQueue([row(change)]);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(state().finishedVersion).toBe(1);
+    expect(state().landedVersion).toBe(landed);
+    store.stop();
+  });
+
   it("fires nothing when a job is put on hold", async () => {
     const { server, store, state, toasts, deps } = setup();
     server.answerQueue([row()]);

@@ -22,6 +22,7 @@ import { useToast } from "../../components/ToastProvider";
 import { useUserPrinters } from "../../hooks/useUserPrinters";
 import type { ProfileEntry } from "./PrintProfiles/entries";
 import PrintAskToast from "./PrintAskToast";
+import { prefersReducedMotion } from "../../utils/motion";
 import { failureFeedback, printAskMode } from "./printAsk";
 import PrintRecordDialog from "./PrintRecordDialog";
 import { localPrintDate, sharedReader } from "./printRecordHistory";
@@ -33,6 +34,13 @@ const NO_RECENT: RecentPrintRecords = { printerIds: [], filaments: [] };
 const pop = keyframes`
   from { transform: scale(0.4); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
+`;
+
+// The button filling up a layer at a time as the model is marked printed; what stays is its printed colour.
+const layers = keyframes`
+  from { transform: translateY(100%); }
+  70% { transform: none; opacity: 1; }
+  to { transform: none; opacity: 0; }
 `;
 
 type Props = {
@@ -66,6 +74,12 @@ export default function PrintRecordButton({ print, onUpdated, onUnauthorized, pr
 
   const copies = print.print_count;
   const printed = copies > 0;
+  const [wasPrinted, setWasPrinted] = useState(printed);
+  const [filling, setFilling] = useState(false);
+  if (printed !== wasPrinted) {
+    setWasPrinted(printed);
+    setFilling(printed && !prefersReducedMotion());
+  }
   const label = printed
     ? copies > 1
       ? t("printRecord.printedCopies", { count: copies })
@@ -185,6 +199,8 @@ export default function PrintRecordButton({ print, onUpdated, onUnauthorized, pr
             void readRecent();
           }}
           sx={(theme) => ({
+            position: "relative",
+            overflow: "hidden",
             flex: 1,
             gap: 0.75,
             px: 0.75,
@@ -208,6 +224,18 @@ export default function PrintRecordButton({ print, onUpdated, onUnauthorized, pr
             "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 1 },
           })}
         >
+          {filling && (
+            <Box
+              aria-hidden
+              onAnimationEnd={() => setFilling(false)}
+              sx={{
+                position: "absolute",
+                inset: 0,
+                bgcolor: (theme) => alpha(theme.palette.primary.main, 0.35),
+                animation: `${layers} 1100ms steps(9) both`,
+              }}
+            />
+          )}
           {printed ? (
             <CheckCircleIcon
               fontSize="small"

@@ -124,6 +124,13 @@ export function useImportQueue(): ImportQueueValue {
 
 const neverChanges = () => () => undefined;
 
+/** Goes up when the viewer's imports have all finished with something new in the library. */
+export function useLandedVersion(): number {
+  const store = React.useContext(QueueStoreContext);
+  const read = () => store?.getState().landedVersion ?? 0;
+  return React.useSyncExternalStore(store?.subscribe ?? neverChanges, read, read);
+}
+
 /** Goes up when one of the viewer's imports finishes, for pages showing what it may have brought in. Its own hook, so
  *  they don't render again at every poll. Safe outside the layout too, where it stays still. */
 export function useFinishedVersion(): number {

@@ -56,6 +56,7 @@ import type { Tool } from "../../../api/tools";
 import { reloadBookmarks, showBookmarks, useBookmarks } from "../../../hooks/useBookmarks";
 import { useTools } from "../../../hooks/useTools";
 import { useTodaysSeason } from "../../../hooks/useTodaysSeason";
+import { useLogoCatch } from "../../../hooks/useLogoCatch";
 import ToolIcon from "../../tools/ToolIcon";
 import { toolOpenPath } from "../../tools/toolCommands";
 import { useStudioEnabled } from "../../../hooks/useStudioEnabled";
@@ -191,6 +192,7 @@ export default function Sidebar({ mobile = false, isAdmin, onSelectCategory, boo
   const navigate = useNavigate();
   const muiTheme = useTheme();
   const season = useTodaysSeason();
+  const catching = useLogoCatch();
   const [collapsedByUser, setCollapsedByUser] = useState(() => {
     if (typeof window === "undefined") return false;
     return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === "true";
@@ -316,7 +318,7 @@ export default function Sidebar({ mobile = false, isAdmin, onSelectCategory, boo
               aria-label={t("sidebar.dashboard")}
               sx={{ display: "flex", alignItems: "center", lineHeight: 0 }}
             >
-              <Wordmark size="lg" season={season?.season} />
+              <Wordmark size="lg" season={season?.season} catching={catching} />
             </Link>
           </SeasonTooltip>
         )}

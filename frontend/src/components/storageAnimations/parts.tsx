@@ -9,9 +9,7 @@ export const FOLDER_BACK = "#f5b83d";
 export const FOLDER_FRONT = "#fcd36b";
 export const LINE = "#cbd5e1";
 
-export function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-}
+export { prefersReducedMotion } from "../../utils/motion";
 
 type Place = { left: number; top: number; width: number; height: number; animation?: string };
 
