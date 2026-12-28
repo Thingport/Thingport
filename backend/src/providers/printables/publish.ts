@@ -308,7 +308,8 @@ async function send(run: PublishRun): Promise<PublishOutcome | "pending"> {
     summary: input.summary,
     description: descriptionHtml(input.description),
     category: input.categoryId,
-    tags: input.tags,
+    // Printables refuses a tag with a capital in it.
+    tags: [...new Set(input.tags.map((tag) => tag.toLowerCase()))],
     license,
     authorship: AUTHORSHIP[input.source],
     remixParents: input.source === "original" || !input.originalUrl ? [] : [input.originalUrl],
