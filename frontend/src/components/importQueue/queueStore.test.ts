@@ -393,6 +393,20 @@ describe("when a job finishes", () => {
     store.stop();
   });
 
+  it("doesn't say so again when a retry brings in nothing more", async () => {
+    const { server, store, state } = setup();
+    server.answerQueue([row({ status: "DONE", imported: 3, failed_count: 1 })]);
+    store.start();
+    await settle();
+    server.answerQueue([row({ imported: 3 })]);
+    await vi.advanceTimersByTimeAsync(8000);
+    server.answerQueue([row({ status: "DONE", imported: 3, failed_count: 1 })]);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(state().finishedVersion).toBe(1);
+    expect(state().landedVersion).toBe(0);
+    store.stop();
+  });
+
   it("fires nothing when a job is put on hold", async () => {
     const { server, store, state, toasts, deps } = setup();
     server.answerQueue([row()]);

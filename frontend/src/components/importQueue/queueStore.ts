@@ -19,7 +19,6 @@ import {
   finishedBeyondList,
   finishToastOf,
   indicatorState,
-  isSyncJob,
   pollDelay,
   submittedText,
   toEveryoneQueue,
@@ -163,7 +162,7 @@ export function createQueueStore(deps: QueueStoreDeps) {
   let session = 0;
   let previous: QueueJob[] | null = null;
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
-  // Something came in while others of theirs were still going.
+  // Something came in, and the queue isn't done yet.
   let landed = false;
 
   const go = (location: QueueLocation) => {
@@ -182,7 +181,6 @@ export function createQueueStore(deps: QueueStoreDeps) {
       flashTimer = setTimeout(() => set({ flash: false }), FLASH_MS);
     }
     set({ finishedVersion: state.finishedVersion + 1 });
-    landed ||= finished.some((job) => !isSyncJob(job) && job.imported > 0);
     if (flash && landed) {
       landed = false;
       set({ landedVersion: state.landedVersion + 1 });
@@ -230,7 +228,8 @@ export function createQueueStore(deps: QueueStoreDeps) {
         return;
       }
       const snapshot = toQueueSnapshot(body);
-      const { finished, flash } = diffSnapshots(previous, snapshot.jobs);
+      const { finished, flash, landed: more } = diffSnapshots(previous, snapshot.jobs);
+      landed ||= more;
       const beyondList = finishedBeyondList(finished, state.finishedTotal, snapshot.finishedTotal);
       previous = snapshot.jobs;
       const settingIsCurrent = !saves && edgesAsked === saveEdges;

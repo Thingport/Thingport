@@ -1675,12 +1675,12 @@ describe("diffSnapshots", () => {
   const done = job({ id: "a", status: "DONE", updated_at: ago(MINUTE) });
 
   it("only seeds from the first snapshot, so a reload replays nothing", () => {
-    expect(diffSnapshots(null, [done])).toEqual({ finished: [], flash: false });
+    expect(diffSnapshots(null, [done])).toEqual({ finished: [], flash: false, landed: false });
   });
 
   it("reports a job that ended, once", () => {
-    expect(diffSnapshots([running], [done])).toEqual({ finished: [done], flash: true });
-    expect(diffSnapshots([done], [done])).toEqual({ finished: [], flash: false });
+    expect(diffSnapshots([running], [done])).toEqual({ finished: [done], flash: true, landed: false });
+    expect(diffSnapshots([done], [done])).toEqual({ finished: [], flash: false, landed: false });
   });
 
   it("reports an error like any other ending", () => {
@@ -1694,11 +1694,15 @@ describe("diffSnapshots", () => {
   });
 
   it("reports nothing for a job put on hold, and no flash", () => {
-    expect(diffSnapshots([running], [job({ id: "a", status: "PAUSED" })])).toEqual({ finished: [], flash: false });
+    expect(diffSnapshots([running], [job({ id: "a", status: "PAUSED" })])).toEqual({
+      finished: [],
+      flash: false,
+      landed: false,
+    });
   });
 
   it("reports nothing for a job that drops out of the list", () => {
-    expect(diffSnapshots([running], [])).toEqual({ finished: [], flash: false });
+    expect(diffSnapshots([running], [])).toEqual({ finished: [], flash: false, landed: false });
   });
 
   it("reports a job it never saw that has just ended", () => {
@@ -1736,6 +1740,18 @@ describe("diffSnapshots", () => {
     const second = job({ id: "b", status: "RUNNING" });
     const secondDone = job({ id: "b", status: "ERROR" });
     expect(diffSnapshots([running, second], [done, secondDone]).finished).toEqual([done, secondDone]);
+  });
+
+  it("says something landed by how much a job's count grew, a sync's apart", () => {
+    const count = (imported: number, status: QueueJob["status"], more = {}) =>
+      job({ id: "a", status, imported, ...more });
+    expect(diffSnapshots([count(0, "RUNNING")], [count(3, "DONE")]).landed).toBe(true);
+    expect(diffSnapshots([count(3, "RUNNING")], [count(4, "ERROR")]).landed).toBe(true);
+    expect(diffSnapshots([], [count(1, "DONE")]).landed).toBe(true);
+    // A retry that brought in nothing more.
+    expect(diffSnapshots([count(3, "RUNNING")], [count(3, "DONE")]).landed).toBe(false);
+    const sync = { collection_sync_id: "c" };
+    expect(diffSnapshots([count(0, "RUNNING", sync)], [count(3, "DONE", sync)]).landed).toBe(false);
   });
 });
 
