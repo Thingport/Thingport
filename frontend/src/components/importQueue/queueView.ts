@@ -1049,13 +1049,15 @@ export type QueueDiff = {
   finished: QueueJob[];
   /** They were the last of the viewer's: the indicator shows a tick. */
   flash: boolean;
+  /** One of their imports brought something in since the last look. */
+  landed: boolean;
 };
 
 /** The first snapshot only seeds, so a reload doesn't replay anything. A job on hold hasn't finished, nor has one that
  *  drops out of the list. A job not seen before only counts if it changed after everything that was: the list holds
  *  only the newest finished jobs, so deleting one lets an old one rise into it. */
 export function diffSnapshots(previous: QueueJob[] | null, next: QueueJob[]): QueueDiff {
-  if (!previous) return { finished: [], flash: false };
+  if (!previous) return { finished: [], flash: false, landed: false };
   const before = new Map(previous.map((job) => [job.id, job]));
   const newestSeen = previous.reduce((newest, job) => Math.max(newest, Date.parse(job.updated_at) || 0), 0);
   const finished = next.filter((job) => {
@@ -1065,7 +1067,14 @@ export function diffSnapshots(previous: QueueJob[] | null, next: QueueJob[]): Qu
   });
   // A sync never shows on the indicator, so it neither brings the tick nor holds it back.
   const stillGoing = next.some((job) => !isSyncJob(job) && (isImporting(job) || isInLine(job)));
-  return { finished, flash: finished.some((job) => !isSyncJob(job)) && !stillGoing };
+  // By how much the count grew: a retry keeps what the runs before it brought in.
+  const landed = next.some(
+    (job) =>
+      !isSyncJob(job) &&
+      (!isFinished(job) || finished.includes(job)) &&
+      job.imported > (before.get(job.id)?.imported ?? 0),
+  );
+  return { finished, flash: finished.some((job) => !isSyncJob(job)) && !stillGoing, landed };
 }
 
 export type QueueLocation = { path: string } | { section: QueueSection };

@@ -54,6 +54,8 @@ export type QueueState = {
   flash: boolean;
   /** Goes up whenever one of theirs finishes, for pages showing what it may have brought in. */
   finishedVersion: number;
+  /** Goes up when their imports have all finished and brought something in; a collection sync's don't count. */
+  landedVersion: number;
   dialog: { open: boolean; section: QueueSection; scope: QueueScope; person: string | null };
   /** Everyone's imports, read only while on screen. */
   everyone: EveryoneQueue & { loading: boolean; failed: boolean };
@@ -74,6 +76,7 @@ export function initialQueueState(viewerId: string | null = null): QueueState {
     grabWaiting: [],
     flash: false,
     finishedVersion: 0,
+    landedVersion: 0,
     dialog: { open: false, section: "run", scope: "mine", person: null },
     everyone: { ...toEveryoneQueue(null), loading: true, failed: false },
     busy: new Set(),
@@ -159,6 +162,8 @@ export function createQueueStore(deps: QueueStoreDeps) {
   let session = 0;
   let previous: QueueJob[] | null = null;
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
+  // Something came in, and the queue isn't done yet.
+  let landed = false;
 
   const go = (location: QueueLocation) => {
     if ("path" in location) {
@@ -176,6 +181,10 @@ export function createQueueStore(deps: QueueStoreDeps) {
       flashTimer = setTimeout(() => set({ flash: false }), FLASH_MS);
     }
     set({ finishedVersion: state.finishedVersion + 1 });
+    if (flash && landed) {
+      landed = false;
+      set({ landedVersion: state.landedVersion + 1 });
+    }
     links.onCompleted();
     const toast = finishToastOf(finished, links.t, beyondList);
     if (!toast) return;
@@ -219,7 +228,8 @@ export function createQueueStore(deps: QueueStoreDeps) {
         return;
       }
       const snapshot = toQueueSnapshot(body);
-      const { finished, flash } = diffSnapshots(previous, snapshot.jobs);
+      const { finished, flash, landed: more } = diffSnapshots(previous, snapshot.jobs);
+      landed ||= more;
       const beyondList = finishedBeyondList(finished, state.finishedTotal, snapshot.finishedTotal);
       previous = snapshot.jobs;
       const settingIsCurrent = !saves && edgesAsked === saveEdges;
