@@ -26,6 +26,19 @@
       "presentation": { "group": "1 servers", "order": 2 }
     },
     {
+      // thingport.net, not the app. Opens in the browser once it's up, on the next free port when :4321 is taken.
+      "name": "Website (Astro on :4321)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "console": "integratedTerminal",
+      "serverReadyAction": { "action": "openExternally", "pattern": "Local +(https?://\\S+)", "uriFormat": "%s" },
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "presentation": { "group": "1 servers", "order": 3 }
+    },
+    {
       // Needs the frontend running. Chrome opens with a profile of its own, so Grab and other extensions aren't in it.
       "name": "Web app in Chrome (debugger)",
       "type": "chrome",
