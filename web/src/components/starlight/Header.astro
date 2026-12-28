@@ -114,6 +114,15 @@ import ThemeToggle from "../ThemeToggle.astro";
         display: none;
       }
     }
+    /* As in the site's header: the demo link makes way too, or the search would shrink to nothing. */
+    @media (max-width: 55.99rem) {
+      .bar {
+        gap: 0.75rem;
+      }
+      .actions :global(.demo-link) {
+        display: none;
+      }
+    }
     .search :global(button[data-open-modal] > svg) {
       flex: none;
       font-size: 1rem;
