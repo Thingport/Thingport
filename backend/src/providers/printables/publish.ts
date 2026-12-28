@@ -371,7 +371,7 @@ async function send(run: PublishRun): Promise<PublishOutcome | "pending"> {
     await run.save({ state });
   }
 
-  if (!state.saved) {
+  const save = async (draft: boolean) => {
     const all = sources.flatMap((s) => state.read![state.uploads![s.key]] ?? []);
     const files = (kind: Read["kind"]) =>
       all.filter((f) => f.kind === kind).map((f) => ({ id: f.id, folder: f.folder, name: f.name, note: "" }));
@@ -387,7 +387,7 @@ async function send(run: PublishRun): Promise<PublishOutcome | "pending"> {
       {
         ...details,
         id: state.modelId,
-        draft: true,
+        draft,
         stls: files("stls"),
         gcodes: files("gcodes"),
         slas: files("slas"),
@@ -398,6 +398,9 @@ async function send(run: PublishRun): Promise<PublishOutcome | "pending"> {
       "modelUpdate",
       run.cancelled,
     );
+  };
+  if (!state.saved) {
+    await save(true);
     state.saved = true;
     await run.save({ state });
   }
@@ -405,14 +408,19 @@ async function send(run: PublishRun): Promise<PublishOutcome | "pending"> {
   if (input.visibility === "draft") return { url: editUrl, externalId: null, draft: true };
 
   if (!state.requested) {
+    // Only a model Printables has to approve is asked for; any other goes public by being saved as no draft.
+    const { model } = await graphql(await tokenOf(run.userId), MODEL_STATE, { id: state.modelId }, { whole: true });
+    if (!isRecord(model)) throw new PublishFailure("site-unreachable", null, true);
     // A Stop that came while its sign-in was read, or as the call waited its turn, stops it before the model goes public.
-    await mutate(
-      await tokenOf(run.userId),
-      PUBLISH_REQUEST,
-      { printId: state.modelId },
-      "printPublishRequest",
-      run.cancelled,
-    );
+    if (model.publishApprovalRequired) {
+      await mutate(
+        await tokenOf(run.userId),
+        PUBLISH_REQUEST,
+        { printId: state.modelId },
+        "printPublishRequest",
+        run.cancelled,
+      );
+    } else await save(false);
     state.requested = true;
     await run.save({ state, step: "reviewing", status: "reviewing" });
   } else {
