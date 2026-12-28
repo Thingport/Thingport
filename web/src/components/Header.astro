@@ -72,6 +72,15 @@ import ThemeToggle from "./ThemeToggle.astro";
       display: none;
     }
   }
+  /* Just above phones: the demo link makes way too, or the search would shrink to nothing and the buttons run off. */
+  @media (min-width: 50rem) and (max-width: 55.99rem) {
+    .bar {
+      gap: 0.75rem;
+    }
+    .actions :global(.demo-link) {
+      display: none;
+    }
+  }
   /* Phones: logo and buttons on the first row, as tall as the docs' header, and the nav as a second row. */
   @media (max-width: 49.99rem) {
     .bar {
