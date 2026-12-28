@@ -38,8 +38,8 @@ export const crealitycloudReviewTiming = { waitMs: 5 * 60_000, pollMs: 30_000 };
 const CODE_OK = 0;
 // "Please do not repeat the same operation many times": it throttles quick runs of the same call.
 const CODE_THROTTLED = 1088;
-// A model's state: 1 in review, 2 out (a private one at once), 3 turned down.
-const STATUS_REVIEWING = 1;
+// A model's state: 1 and 7 in review, 2 out (a private one at once), 3 turned down.
+const STATUS_REVIEWING = new Set([1, 7]);
 const STATUS_OUT = 2;
 const STATUS_TURNED_DOWN = 3;
 
@@ -366,7 +366,7 @@ async function awaitReview(run: PublishRun, userId: string, auth: CrealitycloudA
     const status = Number(isRecord(detail.groupItem) ? detail.groupItem.status : NaN);
     if (status === STATUS_OUT) return true;
     if (status === STATUS_TURNED_DOWN) throw new PublishFailure("rejected");
-    if (status !== STATUS_REVIEWING) throw new PublishFailure("site-refused", `Its review stands at ${status}`);
+    if (!STATUS_REVIEWING.has(status)) throw new PublishFailure("site-refused", `Its review stands at ${status}`);
     if (Date.now() >= until || !(await run.wait(crealitycloudReviewTiming.pollMs))) return false;
   }
 }
