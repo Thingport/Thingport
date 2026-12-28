@@ -1,0 +1,45 @@
+name: Demo update
+
+# Puts a release on demo.thingport.net once its image is out. It isn't a job of app-image.yml, because installs' update
+# checker reads that workflow's runs: a demo that couldn't be updated mustn't make a release look unpublished.
+# scripts/update-demo.sh does the work, on the server: it always takes :latest, so there's nothing to tell it.
+on:
+  # Runs from develop's copy of this file, whatever branch the image was built on.
+  workflow_run:
+    workflows: [App image]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: demo-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # A pull request from a fork's own main also counts as "main" above, so only this repository's pushes.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # The key can only start the update: the server ignores any other command sent with it.
+      - name: Update the demo
+        env:
+          KEY: ${{ secrets.DEMO_DEPLOY_KEY }}
+          HOST: ${{ secrets.DEMO_DEPLOY_HOST }}
+          PORT: ${{ secrets.DEMO_DEPLOY_PORT }}
+          KNOWN_HOSTS: ${{ secrets.DEMO_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/demo
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/demo -p "$PORT" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=8 "root@$HOST" update < /dev/null
+      - name: It answers
+        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -m 20 -o /dev/null https://demo.thingport.net/api/health
