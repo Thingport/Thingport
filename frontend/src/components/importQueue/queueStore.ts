@@ -163,6 +163,8 @@ export function createQueueStore(deps: QueueStoreDeps) {
   let session = 0;
   let previous: QueueJob[] | null = null;
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
+  // Something came in while others of theirs were still going.
+  let landed = false;
 
   const go = (location: QueueLocation) => {
     if ("path" in location) {
@@ -180,7 +182,9 @@ export function createQueueStore(deps: QueueStoreDeps) {
       flashTimer = setTimeout(() => set({ flash: false }), FLASH_MS);
     }
     set({ finishedVersion: state.finishedVersion + 1 });
-    if (flash && finished.some((job) => !isSyncJob(job) && job.imported > 0)) {
+    landed ||= finished.some((job) => !isSyncJob(job) && job.imported > 0);
+    if (flash && landed) {
+      landed = false;
       set({ landedVersion: state.landedVersion + 1 });
     }
     links.onCompleted();
