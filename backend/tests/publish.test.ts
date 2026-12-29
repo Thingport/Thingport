@@ -414,6 +414,38 @@ describe("publishing a model to MakerWorld", () => {
     expect(calls("POST", /^\/design-service\/my\/draft$/)).toHaveLength(2);
   });
 
+  it("gives way to another run that's due while it waits on a review, on a later look too", async () => {
+    const [slow, quick] = [await model(), await model()];
+    let held = 0;
+    // The first draft sent stays in review; every other is approved at once.
+    verdict = (draft) => {
+      held ||= draft;
+      return draft === held ? { status: "reviewing" } : { status: "approved", designId: draft * 10 };
+    };
+    Object.assign(publishTiming, { recheckMs: 60_000 });
+    Object.assign(reviewTiming, { waitMs: 60_000, pollMs: 60_000 });
+    const looked = () => new Promise<void>((resolve) => (onReviewCheck = async () => resolve()));
+    try {
+      let look = looked();
+      const id = (await start(slow.id, await answers(slow.id, { visibility: "public" }))).body.id;
+      for (let round = 0; round < 2; round++) {
+        await look;
+        const other = (await start(quick.id, await answers(quick.id, { visibility: "public" }))).body.id;
+        expect(await finish(other)).toMatchObject({ status: "done" });
+        const waiting = await prisma.publishJob.findUniqueOrThrow({ where: { id } });
+        expect(waiting.status).toBe("reviewing");
+        expect(waiting.nextRunAt!.getTime()).toBeGreaterThan(Date.now());
+        // Due again: the next look finds the review still going.
+        look = looked();
+        await prisma.publishJob.update({ where: { id }, data: { nextRunAt: null } });
+        void kickPublishRunner();
+      }
+    } finally {
+      Object.assign(publishTiming, { recheckMs: 0 });
+      Object.assign(reviewTiming, { waitMs: 0, pollMs: 1 });
+    }
+  });
+
   it("finds a draft's review past the first page of a long list, and stops at a list that doesn't page", async () => {
     const own = await model();
     // More of the user's approved drafts ahead of the run's than a page holds, and a full page in review.

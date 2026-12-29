@@ -115,7 +115,8 @@ export type PublishRun = {
   /** The model's page on the site is there from now on, though the run goes on: it's among the model's links, and
    *  stays the run's link if a later step fails. */
   published(url: string): Promise<void>;
-  /** Waits between checks on a review; resolves early, with false, once the run is cancelled. */
+  /** Waits between checks on a review; resolves early, with false, once the run is cancelled or, in review, another
+   *  run is due. */
   wait(ms: number): Promise<boolean>;
   cancelled(): boolean;
 };

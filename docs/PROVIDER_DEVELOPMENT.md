@@ -515,7 +515,7 @@ the wizard's starting point from the model, the checks, the `PublishJob` row and
   run a restart cut short doesn't repeat what it recorded. A call the site took just before a restart, with its id not
   saved yet, can be made again: a second draft there, say.
 - Once the run is cancelled, `run.save` keeps what it's given and then throws, so saving before each call to the site
-  stops the run before the next one. `run.wait` resolves early with false.
+  stops the run before the next one. `run.wait` resolves early with false, as it does in review once another run is due.
 - `run.published(url)` once the site has made the model's page, while the run goes on: it's among the model's links
   even if a later step fails.
 - A site that makes every model public whatever it's sent (eufyMake) gets a private one locked straight after, before

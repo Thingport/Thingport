@@ -571,7 +571,7 @@ async function drain(): Promise<void> {
         where: { id: job.id, status: job.status },
         data: { status: "running", nextRunAt: null },
       });
-      if (count) await runJob({ ...job, status: "running" });
+      if (count) await runJob(job);
     } finally {
       inFlight.delete(job.id);
       cancelling.delete(job.id);
@@ -607,6 +607,9 @@ async function runJob(job: PublishJob): Promise<void> {
   // Set once a save finds its row no longer going: cancelled, or gone with its model.
   let stopped = false;
   const halted = () => stopped || cancelling.has(job.id);
+  // Whether it waits on a review, from an earlier look too: that wait ends once another run is due, which it would hold up.
+  let reviewing = job.status === "reviewing";
+  const givesWay = async () => reviewing && Boolean(await nextDue(inFlight).catch(() => null));
   const linkPage = (url: string) => addSiteLink(job.userId, job.printId, url, "publish");
   // A cancelled run's end: what it knew of the site, and its page there if it had one, kept on its row again first, in
   // case the write that tried failed.
@@ -625,6 +628,7 @@ async function runJob(job: PublishJob): Promise<void> {
       state,
       save: async ({ state: next, step, status }) => {
         if (next) state = next as typeof state;
+        if (status) reviewing = status === "reviewing";
         const written = halted()
           ? 0
           : (
@@ -656,7 +660,7 @@ async function runJob(job: PublishJob): Promise<void> {
       wait: async (ms) => {
         const until = Date.now() + ms;
         while (Date.now() < until) {
-          if (halted()) return false;
+          if (halted() || (await givesWay())) return false;
           await new Promise((resolve) => setTimeout(resolve, Math.min(1000, until - Date.now())));
         }
         return !halted();
