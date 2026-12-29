@@ -71,20 +71,32 @@ const ACCEPTED = reply(
   "Action performed",
   "Review finished.\n\n> Note: CodeRabbit is an incremental review system and does not re-review already reviewed commits.",
 );
+// Its answers since December 2026: plain text, and none at all to an ask it takes, only a new check.
+const answer = (text) => `<!-- coderabbit-ai-generated:v1 -->
+
+<!-- This is an auto-generated reply by CodeRabbit -->
+${text}`;
+const LIMIT_REACHED = answer(
+  "Your included review limit is currently reached under our [Fair Usage Limits Policy](https://docs.coderabbit.ai/management/rate-limits#fair-usage-limits-policy). This review may still proceed through usage-based billing if eligible. Your next included review will be available in 5 minutes.",
+);
+const REVIEWED_ALREADY = answer(
+  "Already reviewed the last commit. Use `@coderabbitai full review` to rerun a review of the entire changeset.",
+);
 const FULL_ACCEPTED = reply("Action performed", "Full review finished.");
 const ALREADY_REVIEWED = reply(
   "Action not completed",
   "Already reviewed the last commit. Use `@coderabbitai full review` to review all files again.",
 );
 
-test("reads the wait from every wording CodeRabbit has used", () => {
-  assert.equal(waitFrom(SUMMARY_LIMITED), 19 * MINUTE);
-  assert.equal(waitFrom(REFUSED_WITH_TIME), 4 * MINUTE);
+test("reads the wait from every wording CodeRabbit has used, whole minutes as rounded down", () => {
+  assert.equal(waitFrom(SUMMARY_LIMITED), 20 * MINUTE);
+  assert.equal(waitFrom(REFUSED_WITH_TIME), 5 * MINUTE);
+  assert.equal(waitFrom(LIMIT_REACHED), 6 * MINUTE);
   assert.equal(waitFrom(OLD_NOTICE), 10 * MINUTE + 21_000);
-  assert.equal(waitFrom("**Next review available in:** **5 minutes**"), 5 * MINUTE);
-  assert.equal(waitFrom("Next included review available in 1 minute."), MINUTE);
+  assert.equal(waitFrom("**Next review available in:** **5 minutes**"), 6 * MINUTE);
+  assert.equal(waitFrom("Next included review available in 1 minute."), 2 * MINUTE);
   assert.equal(waitFrom("Please wait **45 seconds** before requesting another review."), 45_000);
-  assert.equal(waitFrom("Next included review available in 1 hour."), 60 * MINUTE);
+  assert.equal(waitFrom("Next included review available in 1 hour."), 61 * MINUTE);
   assert.equal(waitFrom(REFUSED), null);
   assert.equal(waitFrom(SUMMARY_DONE), null);
 });
@@ -95,6 +107,9 @@ test("tells refusals, accepted asks and other answers apart", () => {
   assert.equal(replyOutcome(ACCEPTED), "accepted");
   assert.equal(replyOutcome(reply("✅ Actions performed", "Review triggered.")), "accepted");
   assert.equal(replyOutcome(ALREADY_REVIEWED), "declined");
+  assert.equal(replyOutcome(LIMIT_REACHED), "refused");
+  assert.equal(replyOutcome(REVIEWED_ALREADY), "declined");
+  assert.equal(replyOutcome(answer("No files to review.")), "declined");
   assert.equal(replyOutcome("Thanks, that looks right."), null);
 });
 
@@ -193,8 +208,8 @@ test("a push CodeRabbit didn't review gets a review, or a full one if it never r
   assert.equal(limited.ask, ASK);
   assert.equal(limited.since, at(-1));
   assert.equal(limited.limited, true);
-  // Not before the summary's 19 minutes have passed.
-  assert.equal(limited.notBefore, at(19) + 30_000);
+  // Not before the summary's 19 minutes, rounded down, have passed.
+  assert.equal(limited.notBefore, at(20) + 30_000);
   assert.equal(state({ reviews: [] }).ask, FULL_ASK);
   // A walkthrough in the summary counts as reviewed.
   const walkedThrough = [comment(CODERABBIT, SUMMARY_DONE, -60)];
@@ -223,7 +238,7 @@ test("a push CodeRabbit didn't review gets a review, or a full one if it never r
   assert.equal(missed.notBefore, at(1));
   assert.match(missed.why, /never picked up/);
   // A push during a limit can get no check: the summary's notice still holds it back.
-  assert.equal(state({ checkRuns: [] }).notBefore, at(19) + 30_000);
+  assert.equal(state({ checkRuns: [] }).notBefore, at(20) + 30_000);
   // Stuck: still running after an hour.
   assert.equal(state({ comments: [], checkRuns: check("Review in progress", null, -40, "in_progress") }).ask, ASK);
   // Ended any other way than finished, it reviewed nothing.
@@ -284,11 +299,11 @@ test("a refused ask is asked again the same way once the wait is over", () => {
   const again = state({ comments: plainRefused });
   assert.equal(again.ask, ASK);
   assert.equal(again.since, at(20));
-  assert.equal(again.notBefore, at(24) + 30_000);
+  assert.equal(again.notBefore, at(25) + 30_000);
   // The summary edited along with the refusal can name a later time than the refusal does.
   const edited = comment(CODERABBIT, SUMMARY_LIMITED, -60, { updated: 20 });
   const later = state({ comments: [edited, comment(ASKER, ASK, 20), comment(CODERABBIT, REFUSED, 20)] });
-  assert.equal(later.notBefore, at(39) + 30_000);
+  assert.equal(later.notBefore, at(40) + 30_000);
   assert.equal(later.limited, true);
   const fullRefused = [SUMMARY, comment("someone", FULL_ASK, 20), comment(CODERABBIT, REFUSED, 20)];
   assert.equal(state({ comments: fullRefused }).ask, FULL_ASK);
@@ -319,6 +334,10 @@ test("Already reviewed the last commit gets a full review; other declines are le
   const full = state({ checkRuns: FINISHED, comments: declined });
   assert.equal(full.ask, FULL_ASK);
   assert.equal(full.notBefore, at(20));
+  // Asked for a full and a plain review at once: the plain one is declined once the full one is done, which is enough.
+  const both = [comment("someone", FULL_ASK, 9), comment(ASKER, ASK, 9), comment(CODERABBIT, REVIEWED_ALREADY, 15.5)];
+  assert.match(state({ checkRuns: FINISHED, comments: both, reviews: [HEAD_REVIEW] }).reason, /full review .* is done/);
+  assert.equal(state({ checkRuns: FINISHED, comments: both.slice(1), reviews: [HEAD_REVIEW] }).ask, FULL_ASK);
   const changed = reply("Action not completed", "Head commit changed during the review.");
   const other = [SUMMARY, comment(ASKER, ASK, 20), comment(CODERABBIT, changed, 20)];
   assert.match(state({ comments: other }).reason, /declined: Head commit changed/);
@@ -339,6 +358,28 @@ test("a plain review that finished without a word gets a full review, and a full
   assert.equal(state({ comments: running }).recheck, at(85));
   const fullTaken = [...asked, comment(ASKER, FULL_ASK, 20), comment(CODERABBIT, FULL_ACCEPTED, 20)];
   assert.match(state({ checkRuns: FINISHED, comments: fullTaken }).reason, /took the full review/);
+});
+
+test("an ask CodeRabbit took has no reply, only the check that followed it", () => {
+  // The check runs from minute 10 to 15.
+  const plain = [SUMMARY, comment(ASKER, ASK, 9.5)];
+  const owed = state({ checkRuns: FINISHED, comments: plain });
+  assert.equal(owed.ask, FULL_ASK);
+  assert.equal(owed.since, at(15));
+  assert.match(state({ checkRuns: FINISHED, comments: plain, now: at(16) }).reason, /only just finished/);
+  // A full review that found nothing isn't asked for again, whoever asked.
+  for (const login of [ASKER, "someone"]) {
+    const full = state({ checkRuns: FINISHED, comments: [SUMMARY, comment(login, FULL_ASK, 9.5)] });
+    assert.match(full.reason ?? full.why, /full review asked for at .* found nothing/, login);
+  }
+  // With a review posted, or a refusal after the push's own check, that's the newest thing.
+  assert.match(state({ checkRuns: FINISHED, comments: plain, reviews: [HEAD_REVIEW] }).reason, /reviewed it/);
+  const refused = [SUMMARY, comment("someone", FULL_ASK, 9.5), comment(CODERABBIT, LIMIT_REACHED, 17)];
+  const again = state({ checkRuns: FINISHED, comments: refused });
+  assert.equal(again.ask, FULL_ASK);
+  assert.equal(again.notBefore, at(23) + 30_000);
+  // A check from before the ask says nothing about it.
+  assert.match(state({ checkRuns: FINISHED, comments: [SUMMARY, comment(ASKER, ASK, 25)] }).reason, /no answer yet/);
 });
 
 test("an ask in flight isn't repeated, nor one CodeRabbit ignored", () => {
@@ -383,8 +424,8 @@ test("notices from every pull request, except summaries reading like one", () =>
   assert.deepEqual(
     notices.map(({ pr, kind, until }) => ({ pr, kind, until })),
     [
-      { pr: 1, kind: "summary", until: at(19) + 30_000 },
-      { pr: 2, kind: "refusal", until: at(14) + 30_000 },
+      { pr: 1, kind: "summary", until: at(20) + 30_000 },
+      { pr: 2, kind: "refusal", until: at(15) + 30_000 },
     ],
   );
 });
@@ -454,15 +495,17 @@ function fakeRun({
   const bodies = [];
   const reviews = [];
   const minutes = () => (clock - at(0)) / MINUTE;
-  const answer = (pr) =>
+  const nextAnswer = (pr) =>
     Array.isArray(answers[pr]) && answers[pr].length > 1 ? answers[pr].shift() : [answers[pr]].flat()[0];
   const poster = {
     async request(path, { body }) {
       const pr = Number(path.match(/^issues\/(\d+)\/comments$/)[1]);
       const ask = comment(ASKER, JSON.parse(body).body, minutes(), { pr });
-      const said = answer(pr);
-      comments.push(ask, comment(CODERABBIT, said, minutes() + 0.1, { pr }));
-      if (review && replyOutcome(said) === "accepted") {
+      const said = nextAnswer(pr);
+      comments.push(ask);
+      if (said) comments.push(comment(CODERABBIT, said, minutes() + 0.1, { pr }));
+      else checks[pr] = check("Review in progress", null, minutes() + 5.1, "in_progress");
+      if (review && said && replyOutcome(said) === "accepted") {
         reviews.push({
           id: 500 + reviews.length,
           user: { login: CODERABBIT },
@@ -478,6 +521,7 @@ function fakeRun({
     },
   };
   let paused = 0;
+  const warnings = [];
   const github = { all: async (path, pick = (page) => page) => pick(get(path)), request: async (path) => get(path) };
   const options = {
     github,
@@ -492,19 +536,20 @@ function fakeRun({
       paused += ms;
       clock += ms;
     },
-    log: () => {},
+    log: (line) => line.startsWith("::warning::") && warnings.push(line),
   };
   const run = () => askDue(options);
-  return { run, options, posted, postedAt, bodies, paused: () => paused };
+  const reviewingUntil = () => Date.parse(Object.values(checks)[0][0].started_at) + 60 * MINUTE;
+  return { run, warnings, reviewingUntil, options, posted, postedAt, bodies, paused: () => paused };
 }
 
 test("with no time to wait, a run asks what's due and stops, leaving what isn't to a later run", async () => {
   // The summary's 19 minutes haven't passed: nothing is asked, and the run doesn't wait for them.
   const early = fakeRun({ now: 10, answers: { 7: ACCEPTED, 8: REFUSED } });
-  assert.deepEqual(await early.run(), { at: at(19) + 30_000 });
+  assert.deepEqual(await early.run(), { at: at(20) + 30_000 });
   assert.deepEqual(early.posted, []);
   assert.equal(early.paused(), 0);
-  // At minute 20 the summaries' notices are over and #7's own refusal named 4 minutes, but #8's refusal, which named
+  // At minute 21 the summaries' notices are over and #7's own refusal named 4 minutes, but #8's refusal, which named
   // none, holds #7's re-ask back too: the allowance is the repository's.
   const refusals = [
     comment("someone", ASK, 9.9, { pr: 7 }),
@@ -512,7 +557,7 @@ test("with no time to wait, a run asks what's due and stops, leaving what isn't 
     comment("someone", ASK, 9.9, { pr: 8 }),
     comment(CODERABBIT, REFUSED, 10, { pr: 8 }),
   ];
-  const held = fakeRun({ now: 20, answers: { 7: ACCEPTED, 8: ACCEPTED }, refused: false, extra: refusals });
+  const held = fakeRun({ now: 21, answers: { 7: ACCEPTED, 8: ACCEPTED }, refused: false, extra: refusals });
   assert.deepEqual(await held.run(), { at: at(25) + 30_000 });
   assert.deepEqual(held.posted, []);
   // Once they have: an accepted ask moves on to the next pull request, a refusal ends the run. Each ask carries the
@@ -551,9 +596,19 @@ test("a run waits in the run for what's due within its time", async () => {
   assert.deepEqual(await run.run(), {});
   assert.deepEqual(run.posted, [7, 8, 7]);
   const [first, second] = run.postedAt;
-  assert.ok(first >= 19.5 && first < 20, `asked at minute ${first}`);
-  assert.ok(second >= first + 4.5 && second < first + 5, `asked again at minute ${second}`);
+  assert.ok(first >= 20.5 && first < 21, `asked at minute ${first}`);
+  assert.ok(second >= first + 5.5 && second < first + 6, `asked again at minute ${second}`);
   assert.equal(run.bodies[2], `${ASK}\n\n${BANNER}`);
+});
+
+test("a run takes a new check for an answer, and goes on after a refusal in the new words", async () => {
+  // #7 is refused, then taken without a reply: its check starts, and the run doesn't wait out the time for a reply.
+  const run = fakeRun({ now: 21, until: 40, answers: { 7: [LIMIT_REACHED, null] } });
+  assert.deepEqual(await run.run(), { at: run.reviewingUntil() });
+  assert.deepEqual(run.posted, [7, 7]);
+  const [first, second] = run.postedAt;
+  assert.ok(second >= first + 6.5 && second < first + 7, `asked again at minute ${second}`);
+  assert.deepEqual(run.warnings, []);
 });
 
 test("a run looks again when something should have changed, and hands over what comes after its time", async () => {
@@ -568,7 +623,7 @@ test("a run looks again when something should have changed, and hands over what 
     refused: false,
     reviewed: false,
   });
-  assert.deepEqual(await run.run(), { at: at(19) + 30_000 });
+  assert.deepEqual(await run.run(), { at: at(20) + 30_000 });
   assert.deepEqual(run.posted, []);
   assert.equal(run.paused(), 10 * MINUTE);
 });
