@@ -22,18 +22,21 @@ import Typography from "@mui/material/Typography";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import DownloadIcon from "@mui/icons-material/Download";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import PublishIcon from "@mui/icons-material/Publish";
 import { UnauthorizedError } from "../api/client";
 import { providersApi, type SlotState } from "../api/providers";
 import { useConfirm } from "../components/ConfirmProvider";
+import Segmented from "../components/controls/Segmented";
 import { ProviderLogo } from "../components/Layout/ConfigurationDialog/providerLogos";
 import { useToast } from "../components/ToastProvider";
 import { providerDocsUrl } from "../constants/providerFacts";
 import { refreshProviders, useProviders } from "../hooks/useProviders";
 import { copyText } from "../utils/clipboard";
-import type { ProviderId } from "./index.generated";
+import { MANIFESTS, type ProviderId } from "./index.generated";
 
 const SLOT = "publish";
 /** How often the instance is asked whether Grab has sent the sign-in in. */
@@ -52,7 +55,16 @@ const pop = keyframes`
 `;
 const noMotion = { "@media (prefers-reduced-motion: reduce)": { animation: "none" } };
 
-export type AccountDialogProps = { open: boolean; onClose: () => void; onUnauthorized?: () => void };
+export type AccountSide = "publish" | "imports";
+
+export type AccountDialogProps = {
+  open: boolean;
+  onClose: () => void;
+  onUnauthorized?: () => void;
+  /** The sign-in the site's imports use, on the other side of a switch: its content and actions, and whether the dialog
+   *  opens on it. Without it, there's only the account. */
+  imports?: { content: React.ReactNode; first: boolean };
+};
 
 /** A site whose users sign in through an app of their own there. Its words are its `account.*` strings. */
 type Site = {
@@ -63,7 +75,7 @@ type Site = {
   callbackUrl: string;
   /** Its section of the site's guide. */
   docsAnchor: string;
-  /** The app's Client Secret is asked for too, for a sign-in Thingport renews (MyMiniFactory). */
+  /** The app's secret is asked for too, for a sign-in Thingport renews. The site emails it (MyMiniFactory). */
   secret?: boolean;
 };
 
@@ -76,6 +88,12 @@ export function waitEnded(slot: SlotState | undefined): "answered" | "timedOut" 
   return slot?.status === "connected" || slot?.status === "expired" ? "answered" : null;
 }
 
+/** The side a dialog with both sign-ins opens on: publishing, unless the imports' one ran out or is the only one left. */
+export function firstSide(publish: SlotState | undefined, imports: SlotState | undefined): AccountSide {
+  if (imports?.status === "expired") return "imports";
+  return publish?.status === "connected" && imports?.status === "disconnected" ? "imports" : "publish";
+}
+
 /** The screen once the account's status comes in or changes: a sign-in started here goes on, else the account, or
  *  setting the app up. */
 export function screenForStatus(current: Screen, signedIn: boolean): Screen {
@@ -85,16 +103,23 @@ export function screenForStatus(current: Screen, signedIn: boolean): Screen {
 
 /** Connects the user's own account on a site (Thingiverse, MyMiniFactory), through an app of their own: step one sets the app up, step two has
  *  the site ask them to allow it, and Thingport Grab, or a pasted address, brings the token back. */
-export default function AppAccountDialog({ site, open, onClose, onUnauthorized }: AccountDialogProps & { site: Site }) {
+export default function AppAccountDialog({
+  site,
+  open,
+  onClose,
+  onUnauthorized,
+  imports,
+}: AccountDialogProps & { site: Site }) {
   const { id: ID, appsUrl, callbackUrl, secret } = site;
   const docsUrl = `${providerDocsUrl(ID)}#${site.docsAnchor}`;
   const titleId = `${ID}-account-title`;
-  const { t } = useTranslation(["providers", "common"]);
+  const { t } = useTranslation(["providers", "app", "common"]);
   const say = (key: string, values?: Record<string, string>) => t(`${ID}.account.${key}`, values);
   const confirm = useConfirm();
   const showToast = useToast();
   const slot = useProviders()?.find((p) => p.id === ID)?.slots[SLOT];
   const signedIn = slot?.status === "connected" || slot?.status === "expired";
+  const [side, setSide] = React.useState<AccountSide>(imports?.first ? "imports" : "publish");
   const [screen, setScreen] = React.useState<Screen>(signedIn ? "done" : "app");
   const [clientId, setClientId] = React.useState("");
   const [clientSecret, setClientSecret] = React.useState("");
@@ -222,27 +247,8 @@ export default function AppAccountDialog({ site, open, onClose, onUnauthorized }
   const expired = slot?.status === "expired";
   const step = screen === "app" ? 0 : screen === "allow" ? 1 : 2;
 
-  return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby={titleId}>
-      <DialogTitle id={titleId} sx={{ display: "flex", alignItems: "center", gap: 1.25, pb: 1 }}>
-        <ProviderLogo id={ID} size={26} />
-        <Box component="span" sx={{ flex: 1 }}>
-          {say("title")}
-        </Box>
-        <Tooltip title={say("guide")}>
-          <IconButton
-            size="small"
-            component="a"
-            href={docsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={say("guide")}
-          >
-            <HelpOutlineIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      </DialogTitle>
-
+  const publish = (
+    <>
       <Stepper activeStep={step} sx={{ px: 3, pb: 1 }}>
         <Step completed={step > 0}>
           <StepLabel>{say("steps.app")}</StepLabel>
@@ -264,7 +270,7 @@ export default function AppAccountDialog({ site, open, onClose, onUnauthorized }
             <Box
               sx={{
                 display: "grid",
-                gridTemplateColumns: "auto 1fr",
+                gridTemplateColumns: "auto minmax(0, 1fr)",
                 columnGap: 2,
                 rowGap: 1,
                 alignItems: "center",
@@ -286,7 +292,14 @@ export default function AppAccountDialog({ site, open, onClose, onUnauthorized }
               <Stack direction="row" alignItems="center" spacing={0.5} sx={{ minWidth: 0 }}>
                 <Box
                   component="code"
-                  sx={{ fontSize: "0.8125rem", px: 0.75, py: 0.25, borderRadius: 1, bgcolor: "action.hover" }}
+                  sx={{
+                    fontSize: "0.8125rem",
+                    px: 0.75,
+                    py: 0.25,
+                    borderRadius: 1,
+                    bgcolor: "action.hover",
+                    overflowWrap: "anywhere",
+                  }}
                 >
                   {callbackUrl}
                 </Box>
@@ -297,6 +310,11 @@ export default function AppAccountDialog({ site, open, onClose, onUnauthorized }
                 </Tooltip>
               </Stack>
             </Box>
+            {secret && (
+              <Typography variant="body2" color="text.secondary">
+                {say("emailed")}
+              </Typography>
+            )}
             <TextField
               size="small"
               fullWidth
@@ -318,6 +336,7 @@ export default function AppAccountDialog({ site, open, onClose, onUnauthorized }
                 fullWidth
                 type="password"
                 label={say("clientSecret")}
+                placeholder={say("clientIdPlaceholder")}
                 value={clientSecret}
                 onChange={(e) => setClientSecret(e.target.value)}
                 onKeyDown={(e) => {
@@ -454,6 +473,47 @@ export default function AppAccountDialog({ site, open, onClose, onUnauthorized }
           </Button>
         )}
       </DialogActions>
+    </>
+  );
+
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby={titleId}>
+      <DialogTitle id={titleId} sx={{ display: "flex", alignItems: "center", gap: 1.25, pb: 1 }}>
+        <ProviderLogo id={ID} size={26} />
+        <Box component="span" sx={{ flex: 1 }}>
+          {imports ? t("app:providers.connectTitle", { name: MANIFESTS[ID].name }) : say("title")}
+        </Box>
+        <Tooltip title={say("guide")}>
+          <IconButton
+            size="small"
+            component="a"
+            href={docsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={say("guide")}
+          >
+            <HelpOutlineIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </DialogTitle>
+
+      {imports && (
+        <Box sx={{ px: 3, pb: 2 }}>
+          <Segmented<AccountSide>
+            fullWidth
+            value={side}
+            options={[
+              { value: "publish", label: say("publish"), startIcon: <PublishIcon fontSize="small" /> },
+              { value: "imports", label: say("imports"), startIcon: <DownloadIcon fontSize="small" /> },
+            ]}
+            onChange={setSide}
+            label={say("side")}
+            disabled={busy}
+          />
+        </Box>
+      )}
+
+      {imports && side === "imports" ? imports.content : publish}
     </Dialog>
   );
 }

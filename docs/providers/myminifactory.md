@@ -52,7 +52,8 @@ sends the new one.
 3. Chrome/Edge: **Application** tab > **Cookies** > `https://www.myminifactory.com`. Firefox: **Storage** tab >
    **Cookies**.
 4. Copy the value of the cookie named `PHPSESSID`. (The whole `Cookie` request header works too.)
-5. Right-click **MyMiniFactory** in **Configuration → Providers**, choose **Connect** and paste it.
+5. Double-click **MyMiniFactory** in **Configuration → Providers**, choose **Bought models**, paste it and click
+   **Connect**.
 
 It's your own login session -- don't share it. It expires once you sign out of MyMiniFactory, or after a while;
 Thingport then says so, and opening MyMiniFactory with Grab connects it again.
@@ -67,8 +68,8 @@ nor the session above: only a sign-in through an app. Each user registers one of
    Any name will do. Set its **Redirect URL** to exactly `https://www.myminifactory.com/`. MyMiniFactory emails you its
    **Client key** and **Client secret** ("You Have been Authorised to use the MyMiniFactory API"): the secret is shown
    nowhere else.
-2. Right-click **MyMiniFactory** in **Configuration → Providers** and choose **Your MyMiniFactory account**. Paste the
-   client key as **Client ID**, and the **Client Secret**, and click **Next**.
+2. Double-click **MyMiniFactory** in **Configuration → Providers** and choose **Publish**. Paste the **Client key** and
+   the **Client secret** from the email, and click **Next**.
 3. Click **Allow on MyMiniFactory** and allow your app. MyMiniFactory then lands on its home page:
    - With [Thingport Grab](../../extension/README.md) paired with your Thingport instance and allowed on MyMiniFactory,
      that's it: Grab hands the sign-in to Thingport and closes the tab.

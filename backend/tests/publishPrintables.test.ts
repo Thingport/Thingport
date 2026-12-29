@@ -146,21 +146,27 @@ function mockSite() {
       case "ModelUpdate":
         return json({ data: { modelUpdate: { ok: true, errors: [], output: { id: "777", slug: "777-coin" } } } });
       case "PrintPublishRequest":
+        if (published === "now") {
+          const errors = [{ field: "non_field_error", messages: ["print_is_not_in_readonly_draft_mode"] }];
+          return json({ data: { printPublishRequest: { ok: false, errors, output: null } } });
+        }
         return json({
           data: { printPublishRequest: { ok: true, errors: [], output: { id: "pr1", status: "pending" } } },
         });
-      case "ModelState":
+      case "ModelState": {
+        const out = calls.some((c) => c.op === "PrintPublishRequest" || c.variables.draft === false);
         return json({
           data: {
             model: {
               id: "777",
-              datePublished: published === "now" ? "2026-11-29T20:00:00Z" : null,
+              datePublished: out && published === "now" ? "2026-11-29T20:00:00Z" : null,
               draftReason: published === "rejected" ? "Pictures must show the printed model" : null,
               publishApprovalRequired: published !== "now",
               publishRequests: [{ id: "pr1", status: published === "rejected" ? "rejected" : "pending" }],
             },
           },
         });
+      }
       default:
         return json({ errors: [{ message: `unknown ${op}` }] });
     }
@@ -366,9 +372,42 @@ describe("publishing a model to Printables", () => {
     published = "now";
     expect(await finish(id)).toMatchObject({ status: "done", url: "https://www.printables.com/model/777" });
     expect(ops("PrintPublishRequest")).toHaveLength(1);
+    expect(ops("ModelUpdate")).toHaveLength(2);
     expect(ops("UploadModel").length).toBe(2);
     const links = await prisma.printSiteLink.findMany({ where: { printId } });
     expect(links.map((l) => [l.provider, l.externalId, l.addedBy])).toEqual([["printables", "777", "publish"]]);
+  });
+
+  it("publishes it by saving it as no draft, files and all, where Printables needs no approval", async () => {
+    const printId = await model();
+    const id = (await start(printId, await answers(printId, { visibility: "public" }))).body.id;
+    expect(await finish(id)).toMatchObject({ status: "done", url: "https://www.printables.com/model/777" });
+    const [, saved, out] = ops("ModelUpdate").map((c) => c.variables);
+    expect(out).toEqual({ ...saved, draft: false });
+    expect(ops("PrintPublishRequest")).toEqual([]);
+  });
+
+  it("keeps the page of a model it made public though asking after it fails", async () => {
+    const printId = await model();
+    const site = global.fetch;
+    global.fetch = async (...args) => {
+      const res = await site(...args);
+      if (ops("ModelUpdate").length === 3) erring = { op: "ModelState", message: "Permission denied" };
+      return res;
+    };
+    const id = (await start(printId, await answers(printId, { visibility: "public" }))).body.id;
+    expect(await finish(id)).toMatchObject({ status: "failed", url: "https://www.printables.com/model/777" });
+  });
+
+  it("asks again whether it needs approval when Printables doesn't say, rather than publish it", async () => {
+    const printId = await model();
+    published = "held";
+    erring = { op: "ModelState", message: "" };
+    const id = (await start(printId, await answers(printId, { visibility: "public" }))).body.id;
+    await kickPublishRunner();
+    expect(await finish(id)).toMatchObject({ status: "reviewing" });
+    expect(ops("PrintPublishRequest")).toHaveLength(1);
+    expect(ops("ModelUpdate")).toHaveLength(2);
   });
 
   it("says why Printables turned it down, and what it couldn't read", async () => {
@@ -614,11 +653,12 @@ describe("publishing a model to Printables", () => {
     expect(posted).toEqual([]);
   });
 
-  it("doesn't ask for it to go public once a Stop came as its sign-in was read", async () => {
+  it.each(["now", "held"] as const)("stays a draft once a Stop came as its sign-in was read (%s)", async (how) => {
     const printId = await model();
+    published = how;
     const real = prisma.providerConnection.findUnique.bind(prisma.providerConnection);
     let stopped = false;
-    // The sign-in read just before the request to publish: the draft is saved with its files by then.
+    // The first sign-in read on the way to going public: the draft is saved with its files by then.
     const reading = vi.spyOn(prisma.providerConnection, "findUnique").mockImplementation((async (
       args: Parameters<typeof prisma.providerConnection.findUnique>[0],
     ) => {
@@ -638,6 +678,7 @@ describe("publishing a model to Printables", () => {
     }
     expect(stopped).toBe(true);
     expect(ops("PrintPublishRequest")).toEqual([]);
+    expect(ops("ModelUpdate")).toHaveLength(2);
   });
 
   it("offers no file still being saved, and won't send one", async () => {

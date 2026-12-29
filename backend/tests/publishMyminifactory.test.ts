@@ -36,6 +36,9 @@ let failing: string[] = [];
 let failingAs = "failed";
 let turnDown = false;
 let published = false;
+let renewalsDown = false;
+/** What happens elsewhere while a file goes up. */
+let duringFile: (() => Promise<unknown>) | null = null;
 
 function mockSite() {
   const json = (data: unknown, status = 200) =>
@@ -48,6 +51,7 @@ function mockSite() {
       basic: Buffer.from(basic, "base64").toString(),
       form: Object.fromEntries(new URLSearchParams(String(init?.body))),
     });
+    if (renewalsDown) throw new TypeError("fetch failed");
     if (refuseGrants) return json({ error: "Invalid client ID or secret" }, 401);
     issued++;
     return json({ access_token: `access-${issued}`, refresh_token: `refresh-${issued}`, expires_in: expiresIn });
@@ -73,6 +77,7 @@ function mockSite() {
         images: sent.images.map((f, i) => ({ upload_id: `i${i}`, filename: f.filename })),
       });
     }
+    if (path.startsWith("/file?")) await duringFile?.();
     if (path.startsWith("/file?") || path.startsWith("/image?")) return json({ filename: "x" }, 201);
     if (path === "/objects/42/upload_status") {
       const failed = failing;
@@ -166,6 +171,8 @@ beforeEach(async () => {
   failing = [];
   turnDown = false;
   published = false;
+  renewalsDown = false;
+  duringFile = null;
   mockSite();
   await closeRuns();
   await setMyminifactoryApiKey(null);
@@ -358,6 +365,33 @@ describe("publishing a model to MyMiniFactory", () => {
     await connect();
     turnDown = true;
     expect((await publish()).error.code).toBe("not-signed-in");
+  });
+
+  it("stops once the sign-in is removed as a file goes up", async () => {
+    await connect();
+    duringFile = () => save({ token: null });
+    expect((await publish({ visibility: "public" })).error.code).toBe("not-signed-in");
+    expect(sent("POST", "/file")).toHaveLength(1);
+    expect(sent("POST", "/image")).toHaveLength(0);
+  });
+
+  it("waits, and keeps the sign-in, when its token can't be renewed just now", async () => {
+    await connect();
+    const old = `access-${issued}`;
+    duringFile = async () => {
+      renewalsDown = true;
+      await prisma.providerConnection.updateMany({ where: { userId }, data: { expiresAt: new Date() } });
+    };
+    // Each try finds it down, until there are none left.
+    let job = await publish();
+    for (let i = 0; i < 4 && job.status === "queued"; i++) job = await finish(job.id);
+    expect(job.error.code).toBe("site-unreachable");
+    expect(calls.filter((c) => c.bearer === old).map((c) => c.path.split("?")[0])).toEqual([
+      "/user",
+      "/object",
+      "/file",
+    ]);
+    expect((await readConnection(userId, "myminifactory", "publish"))?.rejectedAt).toBeNull();
   });
 
   it("doesn't make a second object when the first one's answer was lost", async () => {

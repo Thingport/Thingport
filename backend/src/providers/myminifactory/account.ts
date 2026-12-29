@@ -96,7 +96,7 @@ async function start(userId: string, clientId: string, clientSecret: string): Pr
   if (!CLIENT_ID.test(clientId) || !clientSecret) {
     throw new HttpError(
       422,
-      "Copy both the Client ID and the Client Secret from your app at myminifactory.com/settings/developer.",
+      "Copy both the Client key and the Client secret from the email MyMiniFactory sent you about your app.",
     );
   }
   const state = `${MYMINIFACTORY_STATE_PREFIX}${crypto.randomBytes(16).toString("hex")}`;
@@ -136,7 +136,7 @@ async function finish(userId: string, signIn: { code: string; state: string }) {
     if (err instanceof SignInRefused) {
       throw new HttpError(
         422,
-        "MyMiniFactory didn't accept this sign-in. Check your app's Client Secret, then allow it again.",
+        "MyMiniFactory didn't accept this sign-in. Check your app's Client secret, then allow it again.",
       );
     }
     throw new HttpError(503, "Couldn't reach MyMiniFactory to finish this sign-in. Start it again in a moment.");
