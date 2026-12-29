@@ -32,6 +32,8 @@ const refused = new Map<string, Error>();
 const summaries: Record<string, unknown>[] = [];
 /** What the instance answers a summary with, where it doesn't take it. */
 let summaryError: Error | null = null;
+/** Happens while the instance is taking a summary. */
+let duringSummary: (() => void) | null = null;
 
 vi.mock("../../background/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../background/api")>()),
@@ -39,6 +41,7 @@ vi.mock("../../background/api", async (importOriginal) => ({
     if (path === "/import/summary") {
       if (summaryError) throw summaryError;
       summaries.push(body!);
+      duringSummary?.();
     }
     if (method === "GET" && path.startsWith("/import/status?url=")) {
       const url = decodeURIComponent(path.slice("/import/status?url=".length));
@@ -133,6 +136,7 @@ describe("the guided MakerWorld collection import", () => {
     refused.clear();
     summaries.length = 0;
     summaryError = null;
+    duringSummary = null;
     page = {
       READ_MAKERWORLD_TITLE: () => ({ ok: true, data: `Model ${Number(job()!.index) + 1}` }),
       READ_MAKERWORLD_PROFILES: () => ({ ok: true, data: ["10", "11", "12"] }),
@@ -500,6 +504,26 @@ describe("the guided MakerWorld collection import", () => {
         expect(summaries).toEqual([]);
 
         store.email = "a@example.test";
+        await nextPage();
+        expect(summaries).toHaveLength(1);
+      });
+
+      it("takes the account's email in any case", async () => {
+        await stopUnreachable();
+        summaryError = null;
+        store.email = "A@Example.test";
+        await nextPage();
+        expect(summaries).toHaveLength(1);
+      });
+
+      it("sends no more of them once another account signs in", async () => {
+        await stopUnreachable();
+        visited.length = 0;
+        await stopUnreachable();
+        summaryError = null;
+        duringSummary = () => {
+          store.email = "b@example.test";
+        };
         await nextPage();
         expect(summaries).toHaveLength(1);
       });

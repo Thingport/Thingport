@@ -33,7 +33,8 @@ function setAsideSummary(setAside: MakerworldSetAside[]) {
 /** Whose summaries can go out now: one is only for the instance and user its run imported to. */
 async function currentAccount(): Promise<string> {
   const { instanceUrl, email } = await getStoredConfig();
-  return `${instanceUrl ?? ""}|${email ?? ""}`;
+  // The instance takes an email in any case.
+  return `${instanceUrl ?? ""}|${(email ?? "").toLowerCase()}`;
 }
 
 async function readUnsent(): Promise<Unsent[]> {
@@ -57,6 +58,8 @@ function changeUnsent(change: (unsent: Unsent[]) => Unsent[]): Promise<void> {
 async function sendAll(): Promise<void> {
   const account = await currentAccount();
   for (const { id, body } of (await readUnsent()).filter((unsent) => unsent.account === account)) {
+    // Another may have signed in while the one before was on its way.
+    if ((await currentAccount()) !== account) return;
     try {
       await apiCall("POST", "/import/summary", body);
     } catch (err) {
