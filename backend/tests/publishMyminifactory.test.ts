@@ -3,7 +3,8 @@ import request from "supertest";
 import sharp from "sharp";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
-import { readConnection } from "../src/providers/connections";
+import * as connections from "../src/providers/connections";
+import { myminifactoryUser } from "../src/providers/myminifactory/account";
 import { setMyminifactoryApiKey } from "../src/providers/myminifactory/apiKey";
 import { kickPublishRunner, publishTiming } from "../src/services/publish";
 import * as browser from "../src/utils/browserFetch";
@@ -11,6 +12,7 @@ import * as browser from "../src/utils/browserFetch";
 // Publishing to MyMiniFactory, and the sign-in with the user's own app it goes with, against the answers its public API
 // documentation gives (github.com/MyMiniFactory/api-documentation). The real site is never called.
 
+const { readConnection } = connections;
 const app = createApp();
 const stamp = Date.now();
 const originalFetch = global.fetch;
@@ -31,6 +33,7 @@ let refuseGrants = false;
 let username = "maker";
 let making: "ok" | "lost" | "refused" = "ok";
 let failing: string[] = [];
+let failingAs = "failed";
 let turnDown = false;
 let published = false;
 
@@ -76,8 +79,8 @@ function mockSite() {
       failing = [];
       return json({
         id: 42,
-        files: [{ upload_id: "f0", status: failed.includes("f0") ? "failed" : "done" }],
-        images: [{ upload_id: "i0", status: "done" }],
+        files: [{ upload_id: "f0", status: failed.includes("f0") ? failingAs : "under_review" }],
+        images: [{ upload_id: "i0", status: "pending" }],
       });
     }
     if (path === "/objects/42") return json({ id: 42, published_at: published ? "2026-12-29T10:00:00Z" : null });
@@ -122,7 +125,12 @@ const form = (printId: string) => request(app).get(`/api/print/${printId}/publis
 const start = (printId: string, body: object) =>
   request(app).post(`/api/print/${printId}/publish/myminifactory`).set(auth()).send(body);
 async function answers(printId: string, changes: Record<string, unknown> = {}) {
-  return { ...(await form(printId)).body.input, license: "CC-BY-NC-SA-4.0", visibility: "private", ...changes };
+  return {
+    ...(await form(printId)).body.input,
+    license: "myminifactory-credit-remix-nc",
+    visibility: "private",
+    ...changes,
+  };
 }
 async function finish(jobId: string) {
   await kickPublishRunner();
@@ -237,6 +245,8 @@ describe("publishing a model to MyMiniFactory", () => {
     const res = await form(printId);
     expect(res.body.problems).toEqual([]);
     expect(res.body.options.categories).toEqual([]);
+    // The only one its API gives an object.
+    expect(res.body.options.licenses).toEqual(["myminifactory-credit-remix-nc"]);
     expect(res.body.input.category_id).toBeNull();
   });
 
@@ -254,14 +264,6 @@ describe("publishing a model to MyMiniFactory", () => {
       description: "A coin for carts.",
       visibility: 0,
       tags: "coin,cart  shop",
-      licenses: [
-        { type: "mention", value: true },
-        { type: "remix", value: true },
-        { type: "commercial-use", value: false },
-        { type: "share", value: true },
-        { type: "exclusivity", value: false },
-        { type: "store", value: false },
-      ],
       files: [{ filename: `coin-${stamp}.stl`, size: 24 }],
       images: [{ filename: "picture-1.jpg", size: expect.any(Number) }],
     });
@@ -299,17 +301,20 @@ describe("publishing a model to MyMiniFactory", () => {
     expect((await finish(job.id)).status).toBe("done");
   });
 
-  it("sends a file that failed again, to the same object", async () => {
+  it.each(["not_uploaded", "failed"])("sends a file that is still %s again, to the same object", async (status) => {
     await connect();
     failing = ["f0"];
+    failingAs = status;
     const printId = await model();
-    const started = await start(printId, await answers(printId));
+    const started = await start(printId, await answers(printId, { visibility: "public" }));
     let job = await finish(started.body.id);
     if (job.status === "queued") job = await finish(started.body.id);
-    expect(job.status).toBe("done");
+    expect(job.status).toBe("reviewing");
     expect(sent("POST", "/file")).toHaveLength(2);
     expect(sent("POST", "/image")).toHaveLength(1);
     expect(sent("POST", "/object")).toHaveLength(1);
+    const order = calls.map((c) => `${c.method} ${c.path.split("?")[0]}`);
+    expect(order.indexOf("PATCH /objects/42")).toBeGreaterThan(order.lastIndexOf("POST /file"));
   });
 
   it("renews a token that's nearly out, with the newest refresh token", async () => {
@@ -323,6 +328,19 @@ describe("publishing a model to MyMiniFactory", () => {
     expect(sent("POST", "/object")[0].bearer).toBe(`access-${first + 1}`);
     const row = await readConnection<{ refreshToken: string }>(userId, "myminifactory", "publish");
     expect(row?.secret?.refreshToken).toBe(`refresh-${first + 1}`);
+  });
+
+  it("names the account a token is of when the sign-in is replaced as the old one is renewed", async () => {
+    expiresIn = 60;
+    await connect();
+    const old = await readConnection(userId, "myminifactory", "publish");
+    username = "other";
+    expiresIn = 3600;
+    await connect();
+    const reads = vi.spyOn(connections, "readConnection").mockResolvedValueOnce(old);
+    expect(await myminifactoryUser(userId)).toEqual({ token: `access-${issued}`, account: "other" });
+    expect(reads).toHaveBeenCalledTimes(2);
+    reads.mockRestore();
   });
 
   it("asks for a new sign-in once MyMiniFactory won't renew it", async () => {

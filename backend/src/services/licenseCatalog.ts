@@ -292,6 +292,14 @@ const SITE: LicenseDef[] = [
   site("myminifactory", "MyMiniFactory", "MyMiniFactory License", [], {
     url: "https://www.myminifactory.com/object-licensing",
   }),
+  // The one its upload API gives every object.
+  site(
+    "myminifactory-credit-remix-nc",
+    "MyMiniFactory NC",
+    "MyMiniFactory - Credit - Remix - Noncommercial",
+    ["share", "remix"],
+    { url: "https://www.myminifactory.com/object-licensing", requires: CREDIT },
+  ),
   site("myminifactory-store", "Digital File Store License", "MyMiniFactory Digital File Store License", [], {
     url: "https://www.myminifactory.com/object-licensing",
   }),

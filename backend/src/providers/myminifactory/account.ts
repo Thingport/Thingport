@@ -31,6 +31,7 @@ const CLIENT_ID = /^[\w.-]{3,200}$/;
 const CHANGED = "Your MyMiniFactory sign-in changed meanwhile, in another tab or window. Try again.";
 
 type App = { clientId: string; clientSecret: string };
+type User = { token: string; account: string | null };
 type Tokens = { token: string; refreshToken: string | null; expiresAt: Date };
 /** `pending`: a sign-in started and not answered yet, which a code has to answer. */
 type Secret = Partial<App> & {
@@ -184,25 +185,27 @@ async function keepRenewed(userId: string, used: string, tokens: Tokens): Promis
 }
 
 // One renewal at a time per user: MyMiniFactory may end a refresh token once it's used.
-const renewing = new Map<string, Promise<string | null>>();
+const renewing = new Map<string, Promise<User | null>>();
 
 /** The user's token and whose account it is, renewed first where it's out or nearly. Null without one that works;
  *  throws where MyMiniFactory can't be asked to renew it. */
-export async function myminifactoryUser(userId: string): Promise<{ token: string; account: string | null } | null> {
+export async function myminifactoryUser(userId: string): Promise<User | null> {
   const connection = await readConnection<Secret>(userId, ID, SLOT);
   const secret = connection?.secret;
   if (!secret?.token || connection?.rejectedAt) return null;
-  const account = connection?.accountName ?? null;
   const used = secret.token;
   if (connection?.expiresAt && connection.expiresAt.getTime() - Date.now() > RENEW_BEFORE_MS) {
-    return { token: used, account };
+    return { token: used, account: connection.accountName };
   }
   let running = renewing.get(userId);
   if (!running) {
     running = (async () => {
       // Read again: one renewed since this was read has ended its refresh token.
       const now = await readConnection<Secret>(userId, ID, SLOT);
-      if (now?.secret?.token && now.secret.token !== used) return now.rejectedAt ? null : now.secret.token;
+      const account = now?.accountName ?? null;
+      if (now?.secret?.token && now.secret.token !== used) {
+        return now.rejectedAt ? null : { token: now.secret.token, account };
+      }
       const { refreshToken, clientId, clientSecret } = now?.secret ?? {};
       if (!refreshToken || !clientId || !clientSecret) {
         await rejectMyminifactoryUserToken(userId, used);
@@ -212,7 +215,7 @@ export async function myminifactoryUser(userId: string): Promise<{ token: string
         const grant = { grant_type: "refresh_token", refresh_token: refreshToken };
         const tokens = await tokensFor({ clientId, clientSecret }, grant);
         await keepRenewed(userId, used, tokens);
-        return tokens.token;
+        return { token: tokens.token, account };
       } catch (err) {
         if (!(err instanceof SignInRefused)) throw err;
         await rejectMyminifactoryUserToken(userId, used);
@@ -221,8 +224,7 @@ export async function myminifactoryUser(userId: string): Promise<{ token: string
     })().finally(() => renewing.delete(userId));
     renewing.set(userId, running);
   }
-  const token = await running;
-  return token ? { token, account } : null;
+  return running;
 }
 
 export const myminifactoryAccountConnection: ConnectionSlot = {
