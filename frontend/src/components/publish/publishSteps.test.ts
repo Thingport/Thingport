@@ -145,6 +145,17 @@ describe("the publish wizard's steps", () => {
     expect(problemText("no-files", printables, "Printables", "en")[0]).toBe("models:publish.problems.no-files");
   });
 
+  it("holds back more files than the site takes", () => {
+    const cults3d: PublishRules = { ...printables, maxFiles: 1 };
+    const files = [
+      { id: "p1", kind: "plate" as const },
+      { id: "f1", kind: "file" as const },
+    ];
+    expect(missingByStep(form(), input({ files }), cults3d, {}).files).toEqual(["fileCount"]);
+    expect(missingByStep(form(), input({ files: files.slice(0, 1) }), cults3d, {}).files).toEqual([]);
+    expect(missingByStep(form(), input({ files }), printables, {}).files).toEqual([]);
+  });
+
   it("holds back more tags than the site takes", () => {
     const creality: PublishRules = { ...makerworld, tagsMax: 2 };
     expect(missingByStep(form(), input({ tags: ["a", "b", "c"] }), creality, { p1: ready }).details).toEqual([

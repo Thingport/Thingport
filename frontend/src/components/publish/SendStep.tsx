@@ -84,6 +84,7 @@ export default function SendStep({ input, rules, site, steps, missing, measuring
                     <Typography variant="body2" component="span">
                       {t(`publish.missing.${what}`, {
                         max: rules.tagsMax,
+                        filesMax: rules.maxFiles,
                         tagMax: tagMaxOf(rules),
                         descriptionMax: descriptionMaxOf(rules),
                         linksMax: LINKS_MAX,

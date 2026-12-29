@@ -88,7 +88,9 @@ export type PublishProblem =
   /** Its source's licence allows none of what the site takes from another's model, or the site doesn't offer it. */
   | "license-forbids"
   /** It came from this same site. */
-  | "already-there";
+  | "already-there"
+  /** The site fetches the files from this instance, which has no Public URL the internet can open. */
+  | "no-public-url";
 
 export type PublishProfileCheck = ThreeMfCheckResult;
 
@@ -128,6 +130,8 @@ export type ProviderPublisher = {
   options(userId: string): Promise<PublishOptions>;
   /** Whether the user is signed in to the site as publishing needs. */
   signedIn(userId: string): Promise<boolean>;
+  /** What else keeps the user from publishing there, whatever the model. */
+  problems?(userId: string): Promise<PublishProblem[]>;
   /** Sends the model, going on from `run.state` where an earlier try stopped. "pending" while the site is still
    *  reviewing what was sent: the run gives way to others and looks again later. Throws PublishFailure. */
   publish(run: PublishRun): Promise<PublishOutcome | "pending">;

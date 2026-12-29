@@ -1,4 +1,4 @@
-# Publish to MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline, eufyMake, YouMagine, Redpah and MyMiniFactory
+# Publish to MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline, eufyMake, YouMagine, Redpah, MyMiniFactory and Cults3D
 
 Share a model from your library without leaving Thingport. Pick **Publish to…** in the model's **⋮** menu, on its page
 or its card, choose the site, and a short wizard sends its details, pictures and files.
@@ -24,9 +24,12 @@ or its card, choose the site, and a short wizard sends its details, pictures and
     The wizard's **Connect** opens the same dialog.
   - **MyMiniFactory:** connect [an app of your own](../providers/myminifactory.md#setup-your-own-app-for-publishing)
     there, in the same way. Neither the instance's API key nor the sign-in imports use can publish.
+  - **Cults3D:** [your API key](../providers/cults3d.md#1-your-api-key), as for imports; its browser sign-in isn't
+    needed. Cults3D also has to reach your Thingport instance: see
+    [Cults3D fetches the files itself](#cults3d-fetches-the-files-itself).
 - **Pictures:** MakerWorld takes 3 to 16, Printables 1 to 100, Thingiverse 1 to 20, Creality Cloud and NexPrint 1 to 9, QIDI Maker 1 to 10,
   VoxelShare 1 to 7, Snapmaker Space and eufyMake 1 to 16, MakerOnline, YouMagine, Redpah and
-  MyMiniFactory 1 to 20.
+  MyMiniFactory 1 to 20, Cults3D 1 to 10.
   Real photos of prints suit them best.
 - **Files the site takes:**
   - **MakerWorld** takes print profiles: a Bambu Studio 3MF for each, which it slices to check.
@@ -36,6 +39,7 @@ or its card, choose the site, and a short wizard sends its details, pictures and
   - **Redpah** takes STL, TXT and PDF files only: a model of 3MFs alone can't go there.
   - **MyMiniFactory** takes STL and some other model files, G-code, OpenSCAD scripts and PDFs, up to 100 MB each, but
     no 3MF. Its visitors can download the STLs only.
+  - **Cults3D** takes the model's files as they are, without folders, up to 10 at once.
   - **Creality Cloud** takes print profiles too: a Creality Print 3MF for one of Creality's printers for each, which it
     slices on upload. A Bambu Studio, OrcaSlicer or PrusaSlicer project goes as Creality Print's own for the printer you
     pick: Creality Cloud reads only those well.
@@ -63,12 +67,12 @@ It has four steps, and opens on the last one when nothing is missing.
    - **Remix** of someone else's, naming the original's link (Printables and NexPrint ask what you changed in a field
      of their own; on MakerWorld, say it in the description, or its moderators remove the remix). Thingiverse shows a
      remix of a Thing as remixed from it, and credits any other original at the end of the description, unless its
-     link is in the description already, as YouMagine, Redpah and MyMiniFactory do for every
-     original;
+     link is in the description already, as YouMagine, Redpah, MyMiniFactory and Cults3D do for
+     every original;
    - **Reupload** on Printables, Creality Cloud and NexPrint: someone else's model posted as it is, crediting its page.
 
    Printables also asks for a **summary** (up to 120 characters, started from your description) and whether the model
-   was **made with AI**, as MakerOnline does. Thingiverse, VoxelShare, Snapmaker Space, MakerOnline, eufyMake and YouMagine need a
+   was **made with AI**, as MakerOnline and Cults3D do. Thingiverse, VoxelShare, Snapmaker Space, MakerOnline, eufyMake and YouMagine need a
    **description** that shows something there: words, or a picture on the web. Pictures from this instance and HTML's
    tags don't go to a site; the words in HTML go as text. eufyMake takes up to 3,000 characters of it, counted as the plain
    text it gets, each web or email link's address written out, as the wizard counts it. On any site, a description's links and
@@ -92,7 +96,7 @@ It has four steps, and opens on the last one when nothing is missing.
      the Snapmaker U1 on Snapmaker Space, Anycubic's that Anycubic Slicer Next has presets for on MakerOnline, the
      AnkerMake M5 and M5C on eufyMake.
 
-   **Files** (Printables, Thingiverse, YouMagine, Redpah, MyMiniFactory): tick the files to send, shown in their folders. Only the
+   **Files** (Printables, Thingiverse, YouMagine, Redpah, MyMiniFactory, Cults3D): tick the files to send, shown in their folders. Only the
    kinds the site takes are listed. One model file or print is needed.
 
 4. **Send:** choose how it goes:
@@ -109,7 +113,18 @@ It has four steps, and opens on the last one when nothing is missing.
    - **Public:** for everyone. MakerWorld, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space,
      MakerOnline, YouMagine and MyMiniFactory review it first (eufyMake and Redpah don't), which takes longer and wants real photos of each print; Printables
      may hold it for approval. Thingiverse has no review: Thingport publishes it there and waits for Thingiverse to show
-     it as published. Redpah takes public models only, free of charge here.
+     it as published. Redpah and Cults3D take public models only, free of charge here.
+
+## Cults3D fetches the files itself
+
+Cults3D's API takes no uploads. It's given a link to each file and picture, and downloads them from your Thingport
+instance. So the instance needs a **Public URL** (**Administration**) that opens from the internet, with no sign-in page
+of a proxy in front of it. One on a home network only can't publish there, and the wizard says so before anything is sent.
+
+The links hold a long random key made for that run. They open only the files and pictures you ticked, and only while the
+run goes: once Cults3D has them all, or you stop the run, they're gone. The design is public on Cults3D as soon as it's
+made, and the run waits up to six hours for the files. If they never come, it says so and links to the design, for you to
+add them there or delete it.
 
 ## Several sites at once
 

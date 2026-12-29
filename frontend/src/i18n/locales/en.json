@@ -7134,7 +7134,8 @@
         "summaryLong": "Shorten the summary",
         "remixNote": "Say what the remix changed",
         "aiGenerated": "Say whether it was made with AI",
-        "files": "Pick a model file or a print"
+        "files": "Pick a model file or a print",
+        "fileCount": "Use up to {{filesMax}} files"
       },
       "problems": {
         "not-signed-in": "Sign in to {{site}} first, in Configuration → Providers.",
@@ -7142,7 +7143,8 @@
         "license-forbids": "Its source's licence doesn't allow publishing a remix.",
         "already-there": "It came from {{site}}.",
         "no-files": "There's no model file or print to publish.",
-        "no-files-of-types": "{{site}} takes only {{types}} files, and this model has no model file or print of those."
+        "no-files-of-types": "{{site}} takes only {{types}} files, and this model has no model file or print of those.",
+        "no-public-url": "{{site}} fetches the files from this Thingport instance, so it needs a Public URL that opens from the internet. An admin sets it in Administration."
       },
       "refused": {
         "failed": "Couldn't start publishing. Please try again.",
@@ -7157,6 +7159,7 @@
         "uploading": "Uploading to {{site}}",
         "draft": "Making the draft",
         "reviewing": "{{site}} is checking it",
+        "fetching": "{{site}} is fetching the files",
         "profile": "Adding print profile {{n}} of {{total}}",
         "done": "Published on {{site}}",
         "doneDraft": "Your draft is on {{site}}",
@@ -7187,6 +7190,8 @@
         "no-description": "{{site}} needs words in the description: pictures from this Thingport instance don't go there.",
         "made-unknown": "Thingport couldn't tell whether {{site}} made the model: look for an unpublished one in your {{site}} account before you publish it again.",
         "left-public": "{{site}} made the model but didn't make it private: anyone can see it there until you make it private or delete it.",
+        "not-fetched": "{{site}} made the model but didn't fetch all its files: add them there, or delete it. This Thingport instance's Public URL has to open from the internet, without a sign-in in front of it.",
+        "no-public-url": "{{site}} fetches the files from this Thingport instance, so it needs a Public URL that opens from the internet. An admin sets it in Administration.",
         "description-long": "The description is too long for {{site}} as plain text, with each link's address written out: shorten it.",
         "other-account": "You're signed in to another {{site}} account than the one this was started on: publish it again to send it there.",
         "link-failed": "It's on {{site}}, but its page couldn't be added to the model's links.",

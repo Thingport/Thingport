@@ -493,7 +493,7 @@ nothing of a profile with an issue only the slicer can fix, as no U1 copy is mad
 
 A site models can be published to says so in its manifest, `capabilities.publish` (`PublishRules`): what of the model
 goes (`content`: its 3MFs as print profiles, MakerWorld's, or its files as they are, in their folders, Printables'), which kinds of file, where
-it doesn't take them all (`fileTypes`),
+it doesn't take them all (`fileTypes`), and how many at once (`maxFiles`),
 how long a title, a summary and a print profile's title may be, how many tags it takes and how long each may be
 (`tagsMax`, `tagMax`, where the site limits them), or that it has none (`noTags`), whether it asks for no category (`noCategories`), whether it keeps only the tags it has already (`listedTagsOnly`),
 needs a description (`descriptionRequired`) and how long one may be (`descriptionMax`, counted as the site gets it,
@@ -527,6 +527,10 @@ the wizard's starting point from the model, the checks, the `PublishJob` row and
   each may take, `options.remixLicenses`. A model from another site goes as a remix or a reupload of its page, under
   what that page's licence allows.
 - A run that ends on the site's page adds it to the model's links, `addedBy: "publish"`; a draft adds none.
+- What else keeps a user from publishing there, whatever the model, goes in `problems` (Cults3D's: no Public URL).
+- A site that takes no uploads and fetches files by their address (Cults3D) gets links from `linksFor`
+  (`services/publish/links.ts`), once `publicUrlForSites` says the instance has an address it can open. They serve only
+  the run's own files, only while it goes, so the run stays open (`"pending"`) until the site has them all.
 - Read the model's files and pictures with `services/publish/files.ts` (`readToPublish`, `copyToPublish`,
   `withFileToPublish`), by id, as each is read: a path worked out when the run began is gone once the model's files move
   (a rename), and these go through the file door, with a file that went as it was read tried again.

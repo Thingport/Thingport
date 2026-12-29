@@ -46,6 +46,11 @@ export default function FilesStep({ form, input, rules, site, onChange }: Props)
     <Stack spacing={1.5}>
       <Typography variant="body2" color="text.secondary">
         {t("publish.files.count", { count: input.files.length, total: form.files.length })}
+        {rules.maxFiles && form.files.length > rules.maxFiles && (
+          <Box component="span" sx={{ color: input.files.length > rules.maxFiles ? "error.main" : undefined }}>
+            {` · ${t("publish.missing.fileCount", { filesMax: rules.maxFiles })}`}
+          </Box>
+        )}
         {rules.fileTypes &&
           ` · ${t("publish.files.types", { site, types: fileTypesText(rules.fileTypes, i18n.language) })}`}
       </Typography>

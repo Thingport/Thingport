@@ -319,6 +319,7 @@ export default function MultiPublishDialog({
           text: t(`models:publish.missing.${first.what}`, {
             site: s.name,
             max: s.rules.tagsMax,
+            filesMax: s.rules.maxFiles,
             tagMax: tagMaxOf(s.rules),
             descriptionMax: descriptionMaxOf(s.rules),
             linksMax: LINKS_MAX,

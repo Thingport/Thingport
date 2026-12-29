@@ -148,7 +148,8 @@ export type Missing =
   | "printer"
   | "cantPublish"
   | "checking"
-  | "files";
+  | "files"
+  | "fileCount";
 
 /** The longest tag the publish route takes, trimmed as it trims them. */
 export const TAG_MAX = 100;
@@ -340,11 +341,11 @@ export function missingByStep(
 
   // A site that takes files wants one it can print: a model file or the prepared print.
   const roles = new Map(form.files.map((f) => [`${f.kind}:${f.id}`, f.role]));
-  const files: Missing[] =
-    rules.content === "files" &&
-    !input.files.some((f) => f.kind === "plate" || roles.get(`file:${f.id}`) === "PREPARED")
-      ? ["files"]
-      : [];
+  const files: Missing[] = [];
+  if (rules.content === "files") {
+    if (!input.files.some((f) => f.kind === "plate" || roles.get(`file:${f.id}`) === "PREPARED")) files.push("files");
+    if (input.files.length > (rules.maxFiles ?? Infinity)) files.push("fileCount");
+  }
   return { details, pictures, profiles: [...new Set(profiles)], files, send: [] };
 }
 
@@ -371,6 +372,8 @@ export function jobStep(job: Pick<PublishJob, "status" | "step">): { key: string
   if (profile) return { key: "profile", values: { n: Number(profile[1]), total: Number(profile[2]) } };
   // Waiting for a fresh sign-in, which Thingport Grab renews and sends (Printables').
   if (job.step === "sign-in") return { key: "signIn" };
+  // The site fetches the files from this instance (Cults3D).
+  if (job.step === "fetching") return { key: "fetching" };
   if (job.status === "reviewing" || job.step === "reviewing") return { key: "reviewing" };
   if (job.step === "draft" || job.step === "reading") return { key: job.step };
   return { key: "uploading" };

@@ -50,6 +50,18 @@ export default {
     ownLists: "signIn",
     categoryIds: "number",
     trending: { kind: "popular", moreUrl: "https://cults3d.com/en/creations/popular", rank: 7 },
+    // Through its API with the user's key, free of charge, public at once. It takes up to ten addresses of files and ten
+    // of pictures, which it fetches from this instance. Thingport's own cap on the title.
+    publish: {
+      titleMax: 100,
+      content: "files",
+      maxFiles: 10,
+      aiGenerated: true,
+      minPictures: 1,
+      maxPictures: 10,
+      sources: ["original", "remix"],
+      visibilities: ["public"],
+    },
   },
   examples: {
     model: "https://cults3d.com/en/3d-model/art/example-model",

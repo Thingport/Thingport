@@ -164,6 +164,8 @@ export type PublishRules = {
   /** Characters a print profile's title may have, and pictures each needs (a photo of it printed), for "profiles". */
   profileTitleMax?: number;
   profilePictures?: number;
+  /** The most files it takes at once, for "files". Absent, any number. */
+  maxFiles?: number;
   /** The site asks for no category: the wizard doesn't either. */
   noCategories?: true;
   /** The site has no tags: the wizard doesn't ask for them. */

@@ -6861,7 +6861,8 @@
         "summaryLong": "请缩短简介",
         "remixNote": "请说明改编修改了什么",
         "aiGenerated": "请说明是否用 AI 制作",
-        "files": "请选择模型文件或打印件"
+        "files": "请选择模型文件或打印件",
+        "fileCount": "最多使用 {{filesMax}} 个文件"
       },
       "problems": {
         "not-signed-in": "请先登录 {{site}}：配置 → 模型网站。",
@@ -6869,7 +6870,8 @@
         "license-forbids": "其来源的许可证不允许发布改编作品。",
         "already-there": "它来自 {{site}}。",
         "no-files": "没有可发布的模型文件或打印件。",
-        "no-files-of-types": "{{site}} 只接受 {{types}} 文件，而此模型没有这类模型文件或打印件。"
+        "no-files-of-types": "{{site}} 只接受 {{types}} 文件，而此模型没有这类模型文件或打印件。",
+        "no-public-url": "{{site}} 会从此 Thingport 实例获取文件，因此需要一个可从互联网打开的公开 URL。由管理员在“管理”中设置。"
       },
       "refused": {
         "failed": "无法开始发布。请重试。",
@@ -6884,6 +6886,7 @@
         "uploading": "正在上传到 {{site}}",
         "draft": "正在创建草稿",
         "reviewing": "{{site}} 正在检查",
+        "fetching": "{{site}} 正在获取文件",
         "profile": "正在添加第 {{n}} 个打印配置，共 {{total}} 个",
         "done": "已在 {{site}} 发布",
         "doneDraft": "你的草稿已在 {{site}}",
@@ -6914,6 +6917,8 @@
         "no-description": "{{site}} 需要带文字的描述：此 Thingport 实例中的图片不会发送到那里。",
         "made-unknown": "Thingport 无法确定 {{site}} 是否已创建该模型：再次发布前，请在你的 {{site}} 账号中查找未发布的模型。",
         "left-public": "{{site}} 已创建该模型，但没有将其设为私密：在你将其设为私密或删除之前，任何人都能在那里看到它。",
+        "not-fetched": "{{site}} 已创建该模型，但没有获取全部文件：请在那里添加，或将其删除。此 Thingport 实例的公开 URL 必须能从互联网打开，且前面没有登录验证。",
+        "no-public-url": "{{site}} 会从此 Thingport 实例获取文件，因此需要一个可从互联网打开的公开 URL。由管理员在“管理”中设置。",
         "description-long": "以纯文本计（每个链接都写出其地址），描述对 {{site}} 来说太长了：请缩短。",
         "other-account": "你登录的 {{site}} 账号不是开始发布时的那个：请重新发布，发送到当前账号。",
         "link-failed": "模型已在 {{site}} 上，但无法将其页面添加到模型的链接中。",

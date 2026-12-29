@@ -7559,7 +7559,8 @@
         "summaryLong": "Sutrumpinkite santrauką",
         "remixNote": "Parašykite, ką remiksas pakeitė",
         "aiGenerated": "Nurodykite, ar sukurta su DI",
-        "files": "Pasirinkite modelio failą arba spaudinį"
+        "files": "Pasirinkite modelio failą arba spaudinį",
+        "fileCount": "Failų – ne daugiau kaip {{filesMax}}"
       },
       "problems": {
         "not-signed-in": "Pirmiausia prisijunkite prie {{site}}: Konfigūracija → Šaltiniai.",
@@ -7567,7 +7568,8 @@
         "license-forbids": "Jo šaltinio licencija neleidžia skelbti remikso.",
         "already-there": "Jis atkeliavo iš {{site}}.",
         "no-files": "Nėra modelio failo ar spaudinio, kurį būtų galima paskelbti.",
-        "no-files-of-types": "{{site}} priima tik {{types}} failus, o šis modelis tokio modelio failo ar spaudinio neturi."
+        "no-files-of-types": "{{site}} priima tik {{types}} failus, o šis modelis tokio modelio failo ar spaudinio neturi.",
+        "no-public-url": "{{site}} failus atsisiunčia iš šios Thingport instancijos, todėl jai reikia viešojo URL, kuris atsidaro iš interneto. Jį nustato administratorius skiltyje „Administravimas“."
       },
       "refused": {
         "failed": "Nepavyko pradėti skelbti. Bandykite dar kartą.",
@@ -7582,6 +7584,7 @@
         "uploading": "Įkeliama į {{site}}",
         "draft": "Kuriamas juodraštis",
         "reviewing": "{{site}} tikrina",
+        "fetching": "{{site}} atsisiunčia failus",
         "profile": "Pridedamas spausdinimo profilis {{n}} iš {{total}}",
         "done": "Paskelbta {{site}}",
         "doneDraft": "Jūsų juodraštis yra {{site}}",
@@ -7612,6 +7615,8 @@
         "no-description": "{{site}} reikia aprašymo su tekstu: nuotraukos iš šio Thingport serverio ten nesiunčiamos.",
         "made-unknown": "Thingport negalėjo nustatyti, ar {{site}} sukūrė modelį: prieš skelbdami iš naujo, paieškokite neskelbto modelio savo {{site}} paskyroje.",
         "left-public": "{{site}} sukūrė modelį, bet nepadarė jo privačiu: ten jį gali matyti visi, kol nepadarysite jo privačiu ar neištrinsite.",
+        "not-fetched": "{{site}} sukūrė modelį, bet atsisiuntė ne visus failus: pridėkite juos ten arba modelį ištrinkite. Šios Thingport instancijos viešasis URL turi atsidaryti iš interneto, be prisijungimo prieš jį.",
+        "no-public-url": "{{site}} failus atsisiunčia iš šios Thingport instancijos, todėl jai reikia viešojo URL, kuris atsidaro iš interneto. Jį nustato administratorius skiltyje „Administravimas“.",
         "description-long": "Aprašymas per ilgas {{site}} kaip paprastas tekstas, su išrašytu kiekvienos nuorodos adresu: sutrumpinkite jį.",
         "other-account": "Esate prisijungę prie kitos {{site}} paskyros nei ta, kurioje tai pradėta: paskelbkite iš naujo, kad nusiųstumėte ten.",
         "link-failed": "Jis yra {{site}}, bet jo puslapio nepavyko pridėti prie modelio nuorodų.",
