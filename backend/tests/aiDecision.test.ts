@@ -286,6 +286,18 @@ describe("asking a decision model", () => {
     }
   });
 
+  it("turns down a likelihood that isn't one, which could be saved but never shown", async () => {
+    await deciderOn();
+    const print = await model();
+    reply = (body) => {
+      const choice = Object.keys(body.questions.pick.criteria!)[0];
+      const pick = { type: "choice", choice, probabilities: { [choice]: 1.7 } };
+      return { body: { answers: { pick, fits: { type: "noul", noul: 1 } } } };
+    };
+    await expect(categorizePrint(adminId, print.id)).rejects.toThrow(/not a decision/);
+    expect(await suggestionOf(print.id)).toBeNull();
+  });
+
   it("says there are too many categories instead of asking", async () => {
     await deciderOn();
     const print = await model();

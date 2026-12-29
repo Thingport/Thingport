@@ -7,7 +7,6 @@ import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import TuneIcon from "@mui/icons-material/Tune";
 import FormControl from "@mui/material/FormControl";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import FormHelperText from "@mui/material/FormHelperText";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
@@ -120,20 +119,22 @@ export default function AiCategorizationDialog({
             onChange={(id) => update("ai_connection_id", id)}
             disabled={saving}
           />
-          <FormControl fullWidth>
-            <InputLabel id="ai-mode-label">{t("adminSettings.aiCategorization.mode")}</InputLabel>
-            <Select
-              labelId="ai-mode-label"
-              label={t("adminSettings.aiCategorization.mode")}
-              value={mode}
-              onChange={(event) => update("mode", event.target.value as Draft["mode"])}
-              disabled={saving || suggestOnly}
-            >
-              <MenuItem value="suggest">{t("adminSettings.aiCategorization.suggest")}</MenuItem>
-              <MenuItem value="auto">{t("adminSettings.aiCategorization.auto")}</MenuItem>
-            </Select>
-            {suggestOnly && <FormHelperText>{t("adminSettings.aiCategorization.suggestOnly")}</FormHelperText>}
-          </FormControl>
+          <Stack direction="row" alignItems="center">
+            <FormControl fullWidth>
+              <InputLabel id="ai-mode-label">{t("adminSettings.aiCategorization.mode")}</InputLabel>
+              <Select
+                labelId="ai-mode-label"
+                label={t("adminSettings.aiCategorization.mode")}
+                value={mode}
+                onChange={(event) => update("mode", event.target.value as Draft["mode"])}
+                disabled={saving || suggestOnly}
+              >
+                <MenuItem value="suggest">{t("adminSettings.aiCategorization.suggest")}</MenuItem>
+                <MenuItem value="auto">{t("adminSettings.aiCategorization.auto")}</MenuItem>
+              </Select>
+            </FormControl>
+            {suggestOnly && <HelpTip text={t("adminSettings.aiCategorization.suggestOnly")} />}
+          </Stack>
           {mode === "auto" && (
             <TextField
               type="number"
