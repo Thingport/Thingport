@@ -6,10 +6,14 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import type { PublishForm, PublishInput, PublishModelFile } from "../../api/publish";
+import type { PublishRules } from "../../providers/_lib/types.generated";
+import { fileTypesText } from "./publishSteps";
 
 type Props = {
   form: PublishForm;
   input: PublishInput;
+  rules: PublishRules;
+  site: string;
   onChange: (changes: Partial<PublishInput>) => void;
 };
 
@@ -21,9 +25,10 @@ const ROLE_COLOR: Record<string, "primary" | "default" | "secondary"> = {
 };
 
 /** Which of the model's files go, in their folders as the site keeps them: its model files, its supporting files and
- *  the prepared print, ticked as they start; the site reads what each one is. */
-export default function FilesStep({ form, input, onChange }: Props) {
-  const { t } = useTranslation("models");
+ *  the prepared print, ticked as they start; the site reads what each one is. Those of a kind it doesn't take aren't
+ *  listed, as a line says. */
+export default function FilesStep({ form, input, rules, site, onChange }: Props) {
+  const { t, i18n } = useTranslation("models");
   const picked = new Set(input.files.map(keyOf));
   const folders = new Map<string, PublishModelFile[]>();
   for (const file of form.files) {
@@ -41,6 +46,8 @@ export default function FilesStep({ form, input, onChange }: Props) {
     <Stack spacing={1.5}>
       <Typography variant="body2" color="text.secondary">
         {t("publish.files.count", { count: input.files.length, total: form.files.length })}
+        {rules.fileTypes &&
+          ` · ${t("publish.files.types", { site, types: fileTypesText(rules.fileTypes, i18n.language) })}`}
       </Typography>
       {[...folders.entries()]
         .toSorted(([a], [b]) => a.localeCompare(b))

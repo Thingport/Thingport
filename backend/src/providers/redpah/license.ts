@@ -3,7 +3,7 @@ import type { ProviderLicense } from "../../services/licenseCatalog";
 // Redpah's licences by the id a model's details give (`license.id`), as its upload form offers them and its badges
 // link them: its own Redpah License, Creative Commons' six at 4.0, and the public domain mark, which it names "Public
 // Domain Dedication" but links the mark's deed for.
-const LICENSES: Record<string, string> = {
+export const REDPAH_LICENSES: Record<string, string> = {
   1: "redpah",
   2: "CC-BY-4.0",
   3: "CC-BY-SA-4.0",
@@ -22,7 +22,7 @@ export function redpahLicenseFrom(value: unknown): ProviderLicense | null {
   const { id, name } = value as { id?: unknown; name?: unknown };
   if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) return null;
   const raw = String(id);
-  const known = LICENSES[raw];
+  const known = REDPAH_LICENSES[raw];
   if (known) return { id: known, raw };
   return { id: null, raw, label: typeof name === "string" && name.trim() ? name.trim() : `Redpah licence ${raw}` };
 }

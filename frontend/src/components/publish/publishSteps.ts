@@ -167,6 +167,20 @@ export const LINKS_MAX = 1_000_000;
 export const descriptionLengthOf = (description: string, rules: PublishRules, measured: DescriptionLengths | null) =>
   rules.descriptionAs && measured ? measured[rules.descriptionAs] : description.length;
 
+/** The kinds of file a site takes, as the wizard names them: "STL, TXT and PDF". */
+export const fileTypesText = (types: readonly string[], language: string) =>
+  new Intl.ListFormat(language, { type: "conjunction" }).format(types.map((type) => type.toUpperCase()));
+
+/** The string that says why a model can't go yet, and what it names: a model with no file of the kinds the site takes
+ *  is told which those are. */
+export const problemText = (problem: string, rules: PublishRules, site: string, language: string) =>
+  problem === "no-files" && rules.fileTypes
+    ? ([
+        "models:publish.problems.no-files-of-types",
+        { site, types: fileTypesText(rules.fileTypes, language) },
+      ] as const)
+    : ([`models:publish.problems.${problem}`, { site }] as const);
+
 /** How many tags go, counted as the publish route counts them: trimmed, each once. */
 export const tagCount = (tags: string[]) => new Set(tags.map((tag) => tag.trim())).size;
 
@@ -287,8 +301,8 @@ export function missingByStep(
   const sentTitle = input.title.trim();
   if (!sentTitle) details.push("title");
   else if (sentTitle.length > rules.titleMax) details.push("titleLong");
-  if (input.tags.some((tag) => tag.trim().length > tagMaxOf(rules))) details.push("tagLong");
-  if (rules.tagsMax && tagCount(input.tags) > rules.tagsMax) details.push("tagCount");
+  if (!rules.noTags && input.tags.some((tag) => tag.trim().length > tagMaxOf(rules))) details.push("tagLong");
+  if (!rules.noTags && rules.tagsMax && tagCount(input.tags) > rules.tagsMax) details.push("tagCount");
   if (rules.descriptionRequired && !input.description.trim()) details.push("description");
   else if (rules.descriptionRequired && showsNothing(input.description)) details.push("descriptionPicturesOnly");
   else if (measured?.linksTooLong) details.push("descriptionLinksLong");

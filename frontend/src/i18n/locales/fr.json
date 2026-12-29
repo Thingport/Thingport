@@ -7431,7 +7431,8 @@
         "no-profiles": "{{site}} accepte les modèles avec des 3MF Bambu Studio, et ce modèle n'en a aucun.",
         "license-forbids": "La licence de sa source ne permet pas de publier un remix.",
         "already-there": "Il vient de {{site}}.",
-        "no-files": "Il n'y a ni fichier de modèle ni impression à publier."
+        "no-files": "Il n'y a ni fichier de modèle ni impression à publier.",
+        "no-files-of-types": "{{site}} n'accepte que les fichiers {{types}}, et ce modèle n'a ni fichier de modèle ni impression de ces types."
       },
       "refused": {
         "failed": "Impossible de lancer la publication. Veuillez réessayer.",
@@ -7508,6 +7509,7 @@
       },
       "files": {
         "count": "{{count}} fichiers sur {{total}}",
+        "types": "{{site}} n'accepte que les fichiers {{types}}.",
         "include": "Publier {{name}}",
         "role": {
           "MODEL": "Modèle",

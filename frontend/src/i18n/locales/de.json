@@ -7148,7 +7148,8 @@
         "no-profiles": "{{site}} nimmt Modelle mit Bambu-Studio-3MFs, und dieses Modell hat keine.",
         "license-forbids": "Die Lizenz der Quelle erlaubt keinen veröffentlichten Remix.",
         "already-there": "Es stammt von {{site}}.",
-        "no-files": "Es gibt keine Modelldatei und keinen Druck zum Veröffentlichen."
+        "no-files": "Es gibt keine Modelldatei und keinen Druck zum Veröffentlichen.",
+        "no-files-of-types": "{{site}} nimmt nur Dateien der Typen {{types}} an, und dieses Modell hat keine solche Modelldatei und keinen solchen Druck."
       },
       "refused": {
         "failed": "Die Veröffentlichung konnte nicht gestartet werden. Bitte versuche es erneut.",
@@ -7224,6 +7225,7 @@
       },
       "files": {
         "count": "{{count}} von {{total}} Dateien",
+        "types": "{{site}} nimmt nur Dateien der Typen {{types}} an.",
         "include": "{{name}} veröffentlichen",
         "role": {
           "MODEL": "Modell",

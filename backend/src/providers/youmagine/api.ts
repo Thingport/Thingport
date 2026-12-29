@@ -69,7 +69,10 @@ export class YoumagineRateLimitError extends Error {
  *  `request` puts in its place, so a run of requests carries what the last answer gave. */
 export type YoumagineSession = { session: string };
 
-type Answer = { status: number; location: string | null; body: string };
+export type YoumagineAnswer = { status: number; location: string | null; body: string };
+type Answer = YoumagineAnswer;
+/** What a request that changes something carries: a form, or JSON with the page's CSRF token. */
+export type YoumagineSend = { body: FormData | string; headers?: Record<string, string> };
 
 /** The session cookie the site set, where it set one: its value, or null. */
 export function renewedYoumagineSession(headers: Headers): string | null {
@@ -82,14 +85,22 @@ export function renewedYoumagineSession(headers: Headers): string | null {
   return null;
 }
 
-async function request(path: string, session: YoumagineSession | null, accept: string): Promise<Answer> {
+async function request(
+  path: string,
+  session: YoumagineSession | null,
+  accept: string,
+  send?: YoumagineSend,
+): Promise<Answer> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const url = `${SITE_ORIGIN}${path}`;
     if (session) assertCredentialDestination("youmagine-session", url);
     const res = await fetch(url, {
+      ...(send ? { method: "POST", body: send.body } : {}),
       headers: {
+        ...send?.headers,
+        ...(send ? { Origin: SITE_ORIGIN } : {}),
         Accept: accept,
         "Accept-Language": "en-US,en;q=0.9",
         "User-Agent": USER_AGENT,
@@ -132,6 +143,17 @@ function redirectedTo(res: Answer): URL | null {
 
 /** Where it sends anyone without a sign-in it takes, from a page that needs one. */
 const toSignIn = (url: URL | null) => !!url && urls.isHost(url.hostname) && url.pathname.startsWith("/users/sign_in");
+
+/** One request for publishing (publish.ts): a page read, or a form or JSON sent, once, its answer as it came. */
+export async function youmagineRequest(
+  path: string,
+  session: YoumagineSession | null,
+  { accept = HTML, send }: { accept?: string; send?: YoumagineSend } = {},
+): Promise<YoumagineAnswer> {
+  const res = await request(path, session, accept, send);
+  if (toSignIn(redirectedTo(res))) throw new YoumagineAuthError();
+  return res;
+}
 
 function failure(what: string, res: Answer): Error {
   return new Error(`Couldn't read ${what} on YouMagine (HTTP ${res.status})`);

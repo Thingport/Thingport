@@ -492,9 +492,10 @@ nothing of a profile with an issue only the slicer can fix, as no U1 copy is mad
 ### Publishing
 
 A site models can be published to says so in its manifest, `capabilities.publish` (`PublishRules`): what of the model
-goes (`content`: its 3MFs as print profiles, MakerWorld's, or its files as they are, in their folders, Printables'),
+goes (`content`: its 3MFs as print profiles, MakerWorld's, or its files as they are, in their folders, Printables'), which kinds of file, where
+it doesn't take them all (`fileTypes`),
 how long a title, a summary and a print profile's title may be, how many tags it takes and how long each may be
-(`tagsMax`, `tagMax`, where the site limits them), whether it keeps only the tags it has already (`listedTagsOnly`),
+(`tagsMax`, `tagMax`, where the site limits them), or that it has none (`noTags`), whether it keeps only the tags it has already (`listedTagsOnly`),
 needs a description (`descriptionRequired`) and how long one may be (`descriptionMax`, counted as the site gets it,
 `descriptionAs`: HTML's text, Markdown, or plain text with each web or email link's address written out), how many pictures it takes,
 whose a model may be
