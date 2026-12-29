@@ -607,8 +607,9 @@ async function runJob(job: PublishJob): Promise<void> {
   // Set once a save finds its row no longer going: cancelled, or gone with its model.
   let stopped = false;
   const halted = () => stopped || cancelling.has(job.id);
-  // Whether it waits on a review, from an earlier look too: that wait ends once another run is due, which it would hold up.
-  let reviewing = job.status === "reviewing";
+  // Whether it waits on a review, from an earlier look too, one that failed among them (queued again, its step kept):
+  // that wait ends once another run is due, which it would hold up.
+  let reviewing = job.status === "reviewing" || job.step === "reviewing";
   const givesWay = async () => reviewing && Boolean(await nextDue(inFlight).catch(() => null));
   const linkPage = (url: string) => addSiteLink(job.userId, job.printId, url, "publish");
   // A cancelled run's end: what it knew of the site, and its page there if it had one, kept on its row again first, in

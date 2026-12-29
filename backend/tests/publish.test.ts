@@ -449,6 +449,31 @@ describe("publishing a model to MakerWorld", () => {
     }
   });
 
+  it("gives way as it waits on a review again after a look at it failed", async () => {
+    const [slow, quick] = [await model(), await model()];
+    let held = 0;
+    verdict = (draft) => {
+      held ||= draft;
+      return draft === held ? { status: "reviewing" } : { status: "approved", designId: draft * 10 };
+    };
+    onReviewCheck = () => Promise.reject(new TypeError("fetch failed"));
+    const id = (await start(slow.id, await answers(slow.id, { visibility: "public" }))).body.id;
+    expect(await finish(id)).toMatchObject({ status: "queued" });
+    Object.assign(publishTiming, { recheckMs: 60_000 });
+    Object.assign(reviewTiming, { waitMs: 60_000, pollMs: 60_000 });
+    try {
+      const look = new Promise<void>((resolve) => (onReviewCheck = async () => resolve()));
+      void kickPublishRunner();
+      await look;
+      const other = (await start(quick.id, await answers(quick.id, { visibility: "public" }))).body.id;
+      expect(await finish(other)).toMatchObject({ status: "done" });
+      expect((await prisma.publishJob.findUniqueOrThrow({ where: { id } })).status).toBe("reviewing");
+    } finally {
+      Object.assign(publishTiming, { recheckMs: 0 });
+      Object.assign(reviewTiming, { waitMs: 0, pollMs: 1 });
+    }
+  });
+
   it("finds a draft's review past the first page of a long list, and stops at a list that doesn't page", async () => {
     const own = await model();
     // More of the user's approved drafts ahead of the run's than a page holds, and a full page in review.

@@ -679,6 +679,7 @@ async function publish(run: PublishRun): Promise<PublishOutcome | "pending"> {
       (item) => isId(item.modelId, modelId),
       stillGoing,
     );
+  await run.save({ status: "reviewing" });
   if (!(await awaitReview(run, modelOut))) return "pending";
   const page = voxelshareModelUrl(modelId);
   await run.published(page);
