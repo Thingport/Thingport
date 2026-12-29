@@ -33,16 +33,9 @@ const FILE_MAX_BYTES = 100 * 1024 * 1024;
 const PRIVATE = 0;
 const PUBLIC = 2;
 
-/** What each licence allows, as the picks its form has: credit asked for, changing it, selling it, and passing on what's
- *  made of it under the same terms. */
-const PICKS: Record<string, { remix: boolean; commercial: boolean; share: boolean }> = {
-  "CC-BY-4.0": { remix: true, commercial: true, share: false },
-  "CC-BY-SA-4.0": { remix: true, commercial: true, share: true },
-  "CC-BY-ND-4.0": { remix: false, commercial: true, share: false },
-  "CC-BY-NC-4.0": { remix: true, commercial: false, share: false },
-  "CC-BY-NC-SA-4.0": { remix: true, commercial: false, share: true },
-  "CC-BY-NC-ND-4.0": { remix: false, commercial: false, share: false },
-};
+/** The licence every object made through the API gets, whatever `licenses` or `license` says; only its site's own form
+ *  changes it. So it's the only one offered, and none is sent. */
+const LICENSE = "myminifactory-credit-remix-nc";
 
 type State = {
   /** The account it started on, so a run that comes back to another sends nothing to an object that isn't its. */
@@ -161,8 +154,7 @@ async function itemsOf(run: PublishRun): Promise<{ files: Item[]; pictures: Item
 /** Makes the object, private until its files are up, and keeps the id each of those is sent to. */
 async function make(run: PublishRun, token: string, state: State, items: { files: Item[]; pictures: Item[] }) {
   const { input } = run;
-  const picks = PICKS[input.license];
-  if (!picks) throw new PublishFailure("license-not-offered");
+  if (input.license !== LICENSE) throw new PublishFailure("license-not-offered");
   const listed = (list: Item[]) => list.map(({ name, size }) => ({ filename: name, size }));
   state.making = true;
   await run.save({ state, step: "draft" });
@@ -172,14 +164,6 @@ async function make(run: PublishRun, token: string, state: State, items: { files
       description: descriptionOf(input),
       visibility: PRIVATE,
       tags: input.tags.map((tag) => tag.replaceAll(",", " ")).join(","),
-      licenses: [
-        { type: "mention", value: true },
-        { type: "remix", value: picks.remix },
-        { type: "commercial-use", value: picks.commercial },
-        { type: "share", value: picks.share },
-        { type: "exclusivity", value: false },
-        { type: "store", value: false },
-      ],
       files: listed(items.files),
       images: listed(items.pictures),
     },
@@ -251,12 +235,13 @@ async function publish(run: PublishRun): Promise<PublishOutcome | "pending"> {
 
   const token = (await myminifactoryUser(run.userId).catch(() => null))?.token ?? user.token;
   const status = await call(run, token, "GET", `/objects/${id}/upload_status`);
-  const failed = [...recordsOf(status?.files), ...recordsOf(status?.images)]
-    .filter((one) => one.status === "failed")
+  // Not "pending", though its documentation has those sent again: a picture that's up stays that until it's reviewed.
+  const missing = [...recordsOf(status?.files), ...recordsOf(status?.images)]
+    .filter((one) => ["not_uploaded", "failed"].includes(asText(one.status) ?? ""))
     .map((one) => asText(one.upload_id));
-  if (failed.length) {
+  if (missing.length) {
     // Sent again to the same place on the next try, as its documentation says.
-    state.sent = sent.filter((key) => !failed.includes(state.uploads?.[key] ?? ""));
+    state.sent = sent.filter((key) => !missing.includes(state.uploads?.[key] ?? ""));
     await run.save({ state });
     throw new PublishFailure("upload-failed", null, true);
   }
@@ -291,7 +276,7 @@ async function review(run: PublishRun, state: State, token: string | null): Prom
 }
 
 export const myminifactoryPublisher: ProviderPublisher = {
-  options: async () => ({ categories: [], licenses: Object.keys(PICKS) }),
+  options: async () => ({ categories: [], licenses: [LICENSE] }),
   signedIn: hasMyminifactoryUser,
   publish,
 };
