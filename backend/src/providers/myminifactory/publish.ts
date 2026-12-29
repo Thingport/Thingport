@@ -194,20 +194,27 @@ async function make(run: PublishRun, token: string, state: State, items: { files
   await run.save({ state });
 }
 
-async function publish(run: PublishRun): Promise<PublishOutcome | "pending"> {
-  const state = run.state as State;
+/** The user's token, renewed where it's nearly out: asked for before each step, as a long upload can outlast one. Never
+ *  an earlier one instead, which may be out, or of a sign-in the user has removed since. */
+async function tokenFor(run: PublishRun, state: State): Promise<string> {
   const user = await myminifactoryUser(run.userId).catch(() => {
     throw new PublishFailure("site-unreachable", null, true);
   });
-  if (state.asked && state.objectId) return review(run, state, user?.token ?? null);
   if (!user) throw new PublishFailure("not-signed-in");
   if (state.account && user.account && state.account !== user.account) throw new PublishFailure("other-account");
   state.account ??= user.account;
+  return user.token;
+}
+
+async function publish(run: PublishRun): Promise<PublishOutcome | "pending"> {
+  const state = run.state as State;
+  if (state.asked && state.objectId) return review(run, state);
+  const first = await tokenFor(run, state);
   // Asked again, it could make a second: the user looks on MyMiniFactory instead.
   if (!state.objectId && state.making) throw new PublishFailure("made-unknown");
 
   const items = await itemsOf(run);
-  if (!state.objectId) await make(run, user.token, state, items);
+  if (!state.objectId) await make(run, first, state, items);
   const id = state.objectId!;
   const page = state.page ?? myminifactoryObjectUrl(id);
   await run.drafted(page);
@@ -222,8 +229,7 @@ async function publish(run: PublishRun): Promise<PublishOutcome | "pending"> {
       const uploadId = state.uploads?.[item.key];
       if (!uploadId) throw new PublishFailure("site-refused", `MyMiniFactory made no place for ${item.name}`);
       await run.save({ step: "uploading" });
-      // A long upload can outlast an hour's token: asked for each time, renewed where it's nearly out.
-      const token = (await myminifactoryUser(run.userId).catch(() => null))?.token ?? user.token;
+      const token = await tokenFor(run, state);
       await item.send(async (file) => {
         const path = `/${endpoint}?upload_id=${encodeURIComponent(uploadId)}`;
         await call(run, token, "POST", path, { file, type: item.type });
@@ -233,7 +239,7 @@ async function publish(run: PublishRun): Promise<PublishOutcome | "pending"> {
     }
   }
 
-  const token = (await myminifactoryUser(run.userId).catch(() => null))?.token ?? user.token;
+  const token = await tokenFor(run, state);
   const status = await call(run, token, "GET", `/objects/${id}/upload_status`);
   // Not "pending", though its documentation has those sent again: a picture that's up stays that until it's reviewed.
   const missing = [...recordsOf(status?.files), ...recordsOf(status?.images)]
@@ -251,12 +257,12 @@ async function publish(run: PublishRun): Promise<PublishOutcome | "pending"> {
   await call(run, token, "PATCH", `/objects/${id}`, { json: { visibility: PUBLIC } });
   state.asked = true;
   await run.save({ state });
-  return review(run, state, token);
+  return review(run, state);
 }
 
 /** Whether it's out. The instance's API key sees only what anyone may; without one, its owner's view says when it was
  *  published. */
-async function review(run: PublishRun, state: State, token: string | null): Promise<PublishOutcome | "pending"> {
+async function review(run: PublishRun, state: State): Promise<PublishOutcome | "pending"> {
   const id = state.objectId!;
   const page = state.page ?? myminifactoryObjectUrl(id);
   await run.drafted(page);
@@ -267,7 +273,7 @@ async function review(run: PublishRun, state: State, token: string | null): Prom
       throw new PublishFailure("site-unreachable", null, true);
     });
   } else {
-    if (!token) throw new PublishFailure("not-signed-in");
+    const token = await tokenFor(run, state);
     out = Boolean(asText((await call(run, token, "GET", `/objects/${id}`))?.published_at));
   }
   if (out) return { url: page, externalId: id, draft: false };
