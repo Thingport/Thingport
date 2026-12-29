@@ -14,7 +14,7 @@
 //   - CodeRabbit refusing an ask under its rate limit: the same ask again once the wait it gave is over;
 //   - an ask CodeRabbit took that never finished: `review`;
 //   - CodeRabbit declining as "Already reviewed the last commit", or finishing a plain review without a word:
-//     `full review`;
+//     `full review`. It no longer replies to an ask it takes: a check that starts after the ask says it did;
 //   - a review of the head, a full review taken, other declines, or an ask still unanswered: nothing.
 // A CodeRabbit "review" with no body and no top-level comment is its answer to a thread reply, not a review of the
 // commit, so it doesn't count.
@@ -42,6 +42,8 @@ const WALKTHROUGH_MARKER = "walkthrough_start";
 const MINUTE = 60_000;
 // After the published time, so the ask doesn't land a moment before the allowance is back.
 const MARGIN_MS = 30_000;
+// A wait given in whole minutes is rounded down ("12 minutes" was 12:46), so it may be this much longer.
+const ROUNDED_MS = MINUTE;
 // Refusals of `@coderabbitai review` often give no time; each further one on a pull request waits twice as long.
 const UNKNOWN_WAIT_MS = 15 * MINUTE;
 const LONGEST_WAIT_MS = 2 * 60 * MINUTE;
@@ -87,7 +89,7 @@ const isReview = (review, topLevel) =>
   review.user?.login === CODERABBIT && (Boolean(review.body?.trim()) || topLevel.has(review.id));
 const stuck = (check, now) => check.status !== "completed" && now - time(check.started_at) >= STUCK_REVIEW_MS;
 
-/** How long a CodeRabbit notice says to wait, in ms, or null when it names no time. */
+/** How long to wait by a CodeRabbit notice, in ms, or null when it names no time. */
 export function waitFrom(body) {
   const text = plain(body);
   const unit = { hour: 60 * MINUTE, minute: MINUTE, second: 1000 };
@@ -98,28 +100,35 @@ export function waitFrom(body) {
   const [, amount, first, extra, second] = match;
   let ms = Number(amount) * unit[first.toLowerCase()];
   if (extra) ms += Number(extra) * unit[second.toLowerCase()];
+  if (!/second/i.test(second ?? first)) ms += ROUNDED_MS;
   return Math.min(ms, LONGEST_WAIT_MS);
 }
 
 /** What CodeRabbit's reply to a review command says: refused (rate limit), accepted, or declined for another reason. */
 export function replyOutcome(body) {
   const text = plain(body);
-  if (/review\s+rate\s+limited|rate\s+limit\s+exceeded|review\s+limit\s+reached/i.test(text)) return "refused";
+  if (/review\s+rate\s+limited|rate\s+limit\s+exceeded|review\s+limit\s+(is\s+)?(currently\s+)?reached/i.test(text)) {
+    return "refused";
+  }
   if (/actions?\s+performed/i.test(text)) return "accepted";
-  if (/action\s+not\s+completed/i.test(text)) return "declined";
+  if (/action\s+not\s+completed|already\s+reviewed\s+the\s+last\s+commit|no\s+files\s+to\s+review/i.test(text)) {
+    return "declined";
+  }
   return null;
 }
 
-const declineReason = (body) =>
+const firstSentence = (body) =>
   plain(body)
     .replace(/action\s+not\s+completed/i, "")
     .trim()
     .split(/\n|(?<=\.)\s/)[0]
     .trim();
 
+const ourChecks = (checkRuns) => checkRuns.filter((run) => run.app?.slug === "coderabbitai");
+
 /** The newest CodeRabbit check run among a commit's check runs, or null. */
 export function latestCheck(checkRuns) {
-  const ours = checkRuns.filter((run) => run.app?.slug === "coderabbitai");
+  const ours = ourChecks(checkRuns);
   ours.sort((a, b) => time(b.started_at) - time(a.started_at) || b.id - a.id);
   return ours[0] ?? null;
 }
@@ -182,7 +191,8 @@ export function pullState({ pull, checkRuns, headDate, comments, reviews = [], r
   const ourAsks = comments.filter((c) => c.user?.login === asker && isAsk(c) && time(c.created_at) > headDate);
   if (ourAsks.length >= MAX_ASKS_PER_COMMIT) return no(`asked ${ourAsks.length} times for this commit already`);
 
-  // What happened since the push, oldest first: asks, CodeRabbit's answers, and its reviews of the head.
+  // What happened since the push, oldest first: asks, CodeRabbit's answers, its reviews of the head, and the reviews
+  // that followed an ask and finished without a word, which only their checks tell of.
   const events = [];
   for (const c of comments) {
     if (time(c.created_at) <= headDate) continue;
@@ -194,6 +204,14 @@ export function pullState({ pull, checkRuns, headDate, comments, reviews = [], r
     if (isReview(r, topLevel) && r.commit_id === pull.head?.sha) {
       events.push({ kind: "review", at: time(r.submitted_at) });
     }
+  }
+  const posted = events.filter((e) => e.kind === "review").map((e) => e.at);
+  const askedAt = events.filter((e) => e.kind === "ask").map((e) => e.at);
+  for (const run of ourChecks(checkRuns)) {
+    if (run.conclusion !== "success") continue;
+    const [start, end] = [time(run.started_at), time(run.completed_at)];
+    const spoke = posted.some((at) => at >= start && at <= end + SETTLE_MS);
+    if (!spoke && askedAt.some((at) => at <= start)) events.push({ kind: "quiet", at: end, start });
   }
   events.sort((a, b) => a.at - b.at);
   // Someone else's ask that CodeRabbit ignored changes nothing; ours isn't repeated.
@@ -210,6 +228,15 @@ export function pullState({ pull, checkRuns, headDate, comments, reviews = [], r
       return no(`asked at ${last.comment.created_at}, no answer yet`, last.at + ANSWER_GRACE_MS);
     }
     return no(`CodeRabbit didn't answer the ask at ${last.comment.created_at}`);
+  }
+  const foundNothing = (done) =>
+    now - done < SETTLE_MS
+      ? no("CodeRabbit only just finished", done + SETTLE_MS)
+      : wait({ since: done, why: "the review asked for found nothing to say", ask: FULL_ASK });
+  if (last?.kind === "quiet") {
+    const ask = events.filter((e) => e.kind === "ask" && e.at <= last.start).at(-1).comment;
+    if (isFullAsk(ask)) return no(`the full review asked for at ${ask.created_at} found nothing to say`);
+    return foundNothing(last.at);
   }
   if (last?.kind === "reply") {
     const reply = last.comment;
@@ -229,9 +256,17 @@ export function pullState({ pull, checkRuns, headDate, comments, reviews = [], r
     }
     if (outcome === "declined") {
       if (/already\s+reviewed/i.test(plain(reply.body))) {
+        // Two asks at once, a full one among them: the full one's review is what this answer speaks of.
+        const fullAsk = events.find((e) => e.kind === "ask" && isFullAsk(e.comment));
+        if (
+          fullAsk &&
+          events.some((e) => ["review", "quiet"].includes(e.kind) && e.at >= fullAsk.at && e.at <= last.at)
+        ) {
+          return no(`the full review asked for at ${fullAsk.comment.created_at} is done`);
+        }
         return wait({ since: last.at, why: "CodeRabbit had already reviewed the last commit", ask: FULL_ASK });
       }
-      return no(`CodeRabbit declined: ${declineReason(reply.body)}`);
+      return no(`CodeRabbit declined: ${firstSentence(reply.body)}`);
     }
     if (outcome !== "accepted") return no(`CodeRabbit's answer at ${reply.created_at} isn't one this knows`);
     if (full) return no(`CodeRabbit took the full review asked for at ${ask.created_at}`);
@@ -242,9 +277,7 @@ export function pullState({ pull, checkRuns, headDate, comments, reviews = [], r
       }
       return wait({ since: last.at, why: `the review taken at ${reply.created_at} never finished`, ask: ASK });
     }
-    const done = time(reply.updated_at);
-    if (now - done < SETTLE_MS) return no("CodeRabbit only just finished", done + SETTLE_MS);
-    return wait({ since: done, why: "the review asked for found nothing to say", ask: FULL_ASK });
+    return foundNothing(time(reply.updated_at));
   }
 
   // Nothing since the push, which CodeRabbit reviews on its own: a head it didn't review is owed one, but for a release
@@ -341,6 +374,7 @@ async function survey(github, { asker, now }) {
     const headDate = time(commit.commit.committer.date);
     states.push({
       number: pull.number,
+      sha: pull.head.sha,
       ...pullState({ pull, checkRuns, headDate, comments, reviews, reviewComments, now, asker }),
     });
   }
@@ -358,13 +392,17 @@ async function survey(github, { asker, now }) {
   return { states, waiting, hold };
 }
 
-async function awaitAnswer(github, number, askedAt, { clock, pause }) {
+/** What CodeRabbit makes of an ask: a reply when it refuses or declines, only a new check on the head when it takes it. */
+async function awaitAnswer(github, { number, sha }, askedAt, { clock, pause }) {
   const deadline = clock() + ANSWER_WAIT_MS;
   while (clock() < deadline) {
     await pause(10_000);
     const recent = await github.all(`issues/${number}/comments?since=${iso(askedAt)}`);
     const reply = recent.find((c) => isReply(c) && time(c.created_at) >= askedAt);
     if (reply) return { outcome: replyOutcome(reply.body) ?? "unclear", reply };
+    const check = latestCheck(await github.all(`commits/${sha}/check-runs?filter=all`, (page) => page.check_runs));
+    // A refusal's check comes before its reply, which says how long.
+    if (check && time(check.started_at) >= askedAt && !rateLimited(check)) return { outcome: "accepted" };
   }
   return { outcome: "none" };
 }
@@ -473,10 +511,13 @@ export async function askDue({
     });
     asks++;
     log(`::notice::Posted "${command}" on #${number}`);
-    const { outcome, reply } = await awaitAnswer(github, number, time(ask.created_at), { clock, pause });
-    log(`#${number}: ${outcome}${outcome === "declined" ? ` (${declineReason(reply.body)})` : ""}`);
+    const { outcome, reply } = await awaitAnswer(github, next.pull, time(ask.created_at), { clock, pause });
+    log(`#${number}: ${outcome}${outcome === "declined" ? ` (${firstSentence(reply.body)})` : ""}`);
     if (outcome === "none") {
       log(`::warning::CodeRabbit didn't answer @${asker}'s ask on #${number}; it isn't repeated for this commit`);
+    }
+    if (outcome === "unclear") {
+      log(`::warning::CodeRabbit's answer on #${number} isn't one this knows: ${firstSentence(reply.body)}`);
     }
     // Accepted: the allowance may cover another, so on to the next pull request. Refused: the refusal holds every ask
     // back until the time it gives, which the next look reads.
