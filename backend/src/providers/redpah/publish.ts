@@ -9,6 +9,7 @@ import { PENDING_STORAGE_PATH } from "../../modelFiles/pending";
 import { asRecord, recordsOf } from "../../services/trendingModel";
 import { descriptionHtml, paragraphHtml } from "../../services/publish/description";
 import { pictureToPublish, withFileToPublish } from "../../services/publish/files";
+import { sendToStorage } from "../../services/publish/storage";
 import {
   PublishFailure,
   type ProviderPublisher,
@@ -18,18 +19,14 @@ import {
   type PublishRun,
 } from "../../services/publish/types";
 import { decodeHtmlEntities } from "../../utils/htmlEntities";
-import { fetchPublic } from "../../utils/remoteRequest";
 import { redpahRequest, type RedpahAuth } from "./api";
 import { REDPAH_LICENSES } from "./license";
 import { getUserRedpahAuth, getUserRedpahId, markRedpahSessionRejected } from "./session";
 import { redpahModelUrl } from "./urls.generated";
 
-const UPLOAD_TIMEOUT_MS = 10 * 60_000;
 /** Too many uploads in a row are turned away for a minute: how long each wait is, and how many a call gets. And how
  *  long its categories are kept. */
 export const redpahTiming = { limitWaitMs: 60_000, limitWaits: 5, categoriesMs: 24 * 60 * 60_000 };
-// S3, where its files are kept: by its shared name, its region's, or the bucket's own.
-const STORAGE_HOST = /^(?:[a-z0-9-]+\.)?s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com$/;
 
 const text = (value: unknown) => (typeof value === "string" ? value : typeof value === "number" ? String(value) : "");
 
@@ -80,30 +77,12 @@ async function upload(
     await call(run, auth, "uploads/presign", { type, filename: file.name, size: file.blob.size }),
   );
   const form = asRecord(signed?.upload);
-  const to = text(form?.url) || text(signed?.upload_url);
   const kept = { uuid: text(signed?.uuid), ext: text(signed?.ext) };
-  if (!kept.uuid || !URL.canParse(to)) throw new PublishFailure("site-refused", "Redpah gave no upload address");
-  const url = new URL(to);
-  if (url.protocol !== "https:" || url.port || url.username || !STORAGE_HOST.test(url.hostname)) {
-    throw new PublishFailure("site-refused", "Redpah gave storage Thingport won't send files to");
-  }
-  let body: FormData | Blob = file.blob;
-  if (form) {
-    body = new FormData();
-    for (const [key, value] of Object.entries(asRecord(form.fields) ?? {})) body.append(key, text(value));
-    // Last, as a storage form's policy has it.
-    body.append("file", file.blob, file.name);
-  }
-  if (run.cancelled()) throw new PublishFailure("cancelled");
-  // Connected only to an address it resolved and checked: a name that resolves onto the instance's network is refused.
-  const sent = await fetchPublic(url.href, {
-    method: form ? "POST" : "PUT",
-    body,
-    redirect: "error",
-    signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
-  }).catch(() => null);
-  await sent?.body?.cancel().catch(() => undefined);
-  if (!sent?.ok) throw new PublishFailure("upload-failed", sent ? `HTTP ${sent.status}` : null, true);
+  if (!kept.uuid) throw new PublishFailure("site-refused", "Redpah gave no upload address");
+  const fields = form
+    ? Object.entries(asRecord(form.fields) ?? {}).map(([key, value]): [string, string] => [key, text(value)])
+    : null;
+  await sendToStorage(run, "Redpah", { url: text(form?.url) || text(signed?.upload_url), fields }, file);
   return kept;
 }
 

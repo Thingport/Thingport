@@ -133,6 +133,7 @@ export type Missing =
   | "description"
   | "descriptionPicturesOnly"
   | "descriptionLinksLong"
+  | "descriptionShort"
   | "descriptionLong"
   | "summary"
   | "summaryLong"
@@ -166,6 +167,22 @@ export const LINKS_MAX = 1_000_000;
  *  measured it, else as typed. */
 export const descriptionLengthOf = (description: string, rules: PublishRules, measured: DescriptionLengths | null) =>
   rules.descriptionAs && measured ? measured[rules.descriptionAs] : description.length;
+
+/** Whether a site that needs so many characters of description gets fewer. */
+export const descriptionShortOf = (description: string, rules: PublishRules, measured: DescriptionLengths | null) =>
+  descriptionLengthOf(description, rules, measured) < (rules.descriptionMin ?? 0);
+
+/** What a way of sending is called on the site, under models:publish.send: its "private" may be open to anyone with
+ *  the link (Cults3D). */
+export const visibilityKey = (visibility: PublishInput["visibility"], rules: PublishRules) =>
+  visibility === "private" && rules.privateByLink ? "unlisted" : visibility;
+
+/** The help for a way of sending, under models:publish.send. */
+export const visibilityHelpKey = (visibility: PublishInput["visibility"], rules: PublishRules) =>
+  visibility === "public" && rules.noReview ? "publicNowHelp" : `${visibilityKey(visibility, rules)}Help`;
+
+/** More kinds of file than a line can name go behind a "?". */
+export const MANY_FILE_TYPES = 12;
 
 /** The kinds of file a site takes, as the wizard names them: "STL, TXT and PDF". */
 export const fileTypesText = (types: readonly string[], language: string) =>
@@ -305,6 +322,7 @@ export function missingByStep(
   if (!rules.noTags && rules.tagsMax && tagCount(input.tags) > rules.tagsMax) details.push("tagCount");
   if (rules.descriptionRequired && !input.description.trim()) details.push("description");
   else if (rules.descriptionRequired && showsNothing(input.description)) details.push("descriptionPicturesOnly");
+  else if (descriptionShortOf(input.description, rules, measured)) details.push("descriptionShort");
   else if (measured?.linksTooLong) details.push("descriptionLinksLong");
   else if (descriptionLengthOf(input.description, rules, measured) > descriptionMaxOf(rules)) {
     details.push("descriptionLong");

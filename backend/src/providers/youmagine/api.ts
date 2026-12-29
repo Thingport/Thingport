@@ -213,7 +213,7 @@ function priceIn(box: Selection): string | null {
 }
 
 /** Whether the page is a signed-in user's: only theirs has the menu behind their picture. */
-function signedInOn($: cheerio.CheerioAPI): boolean {
+export function signedInOn($: cheerio.CheerioAPI): boolean {
   return $("#user-menu-button").length > 0;
 }
 

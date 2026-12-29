@@ -176,10 +176,12 @@ export type PublishRules = {
   listedTagsOnly?: true;
   /** The site won't publish a model without a description. */
   descriptionRequired?: true;
+  /** Characters a description needs at least, counted as the site gets it (descriptionAs). */
+  descriptionMin?: number;
   /** Characters a description may have, where the site takes fewer than the 100,000 Thingport does, counted as the site
    *  gets it (descriptionAs): a longer one is refused. */
   descriptionMax?: number;
-  /** How the site gets a description, which descriptionMax counts it as: "html" its text as a browser reads it,
+  /** How the site gets a description, which descriptionMin and descriptionMax count it as: "html" its text as a browser reads it,
    *  "markdown" or "text" (plain, each link's address written out) as written. Absent, it's counted as typed. */
   descriptionAs?: "html" | "markdown" | "text";
   /** Pictures of the model it needs at least and takes at most. */
@@ -195,6 +197,10 @@ export type PublishRules = {
   /** How it's sent: "draft" left on the site to finish there, "private" seen only by its publisher, "public" for
    *  everyone, which the site may review first. */
   visibilities: readonly ("draft" | "private" | "public")[];
+  /** Its "private" is a page out of the site's lists that anyone with its link can open: the wizard calls it unlisted. */
+  privateByLink?: true;
+  /** It shows a public model at once, with no review. */
+  noReview?: true;
 };
 
 /** One field of a credential's connect form, by the name the API takes it under. */

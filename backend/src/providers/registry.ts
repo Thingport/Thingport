@@ -572,6 +572,7 @@ export const PROVIDERS = {
     stopTexts: {
       blocked: `${name("cults3d")}'s Cloudflare turned Thingport away — visit ${siteHost("cults3d")} with Thingport Grab to renew its clearance`,
     },
+    publish: lazyPublisher(async () => (await import("./cults3d/publish")).cults3dPublisher),
   },
   eufymake: {
     starterCategories: eufymakeCategories,

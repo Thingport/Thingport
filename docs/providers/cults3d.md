@@ -10,6 +10,7 @@ and downloads files with your browser's sign-in.
 | FlareSolverr   | Doesn't help -- its browser can't hand over a download link                                             |
 | Network        | Thingport must reach the internet from the same IP address as your browser, as a server at home does    |
 | Imports        | Free and bought models, anyone's likes, your printlists, [synced](../guides/synced-collections.md)      |
+| Publishing     | [Your models](../features/publishing.md), public or unlisted, with your API key alone                   |
 
 ## What comes in
 
@@ -20,6 +21,14 @@ and downloads files with your browser's sign-in.
   imports and syncs.
 - Anyone's likes, and your own printlists (Cults3D's collections; its API shows no one else's).
 
+## Publishing
+
+[Publish to…](../features/publishing.md) makes a free design from a model of yours, with your API key alone.
+
+- **Unlisted** is Cults3D's secret design: out of its listings and search, but anyone with the link can open it.
+- The description needs at least 50 characters.
+- Cults3D doesn't review a design first. Its API can't delete one, so do that on the site.
+
 ## Setup
 
 Per-user (**Configuration → Providers → Cults3D**), in two parts. Both have to be the **same Cults3D account**: a
@@ -28,7 +37,7 @@ it. Thingport reads which account your browser is signed in as and says so befor
 
 ### 1. Your API key
 
-It reads everything but the files. Make one at [cults3d.com/en/api/keys](https://cults3d.com/en/api/keys), then
+It reads everything but the files, and publishes your models. Make one at [cults3d.com/en/api/keys](https://cults3d.com/en/api/keys), then
 right-click **Cults3D** in **Configuration → Providers**, choose **Connect**, and enter your nickname exactly as your
 profile writes it (its capitals count) and the key's secret. Thingport checks them with Cults3D before storing them.
 

@@ -61,6 +61,7 @@ export default {
       maxPictures: 20,
       sources: ["original", "remix"],
       visibilities: ["public"],
+      noReview: true,
     },
   },
   examples: {
