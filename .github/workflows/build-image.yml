@@ -164,7 +164,7 @@ jobs:
     needs: build
     if: inputs.push && inputs.wait_for_workflow != ''
     runs-on: ubuntu-latest
-    # The wait gives up after 90 minutes, time for the other image's whole run (on develop its tests alone can take 40)
+    # The wait gives up after 90 minutes, time for the other image's whole run (on develop its tests can take 15)
     # or a re-run of it.
     timeout-minutes: 95
     permissions:

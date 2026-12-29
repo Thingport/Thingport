@@ -37,6 +37,11 @@ jobs:
     # Not on main, whose pull requests ran this, nor for a main -> develop back-merge, which only brings those and the
     # release commits.
     if: github.head_ref != 'main' && github.ref != 'refs/heads/main'
+    # Its files share one database, so they run one at a time: split over jobs, each with a database of its own.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -74,7 +79,7 @@ jobs:
       # tsc: the typecheck the image build would otherwise be the only one to run.
       - run: npm run build
       - run: npx prisma migrate deploy
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   # A merge into main may give the backend a new version (release-project.yml); the image is built from it.
   release:
