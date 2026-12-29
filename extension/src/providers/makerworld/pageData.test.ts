@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makerworldDesignForImport, makerworldScripts, type MakerworldDesign } from "./pageData";
+import { isMakerworldPrintOnly, makerworldDesignForImport, makerworldScripts, type MakerworldDesign } from "./pageData";
 
 // The shape MakerWorld's own page data uses: designExtension.model_files, one entry per file, a .scad among
 // them where the model was generated from one, and `protected` set on the ones its creator holds back.
@@ -7,6 +7,17 @@ const design = (files: unknown[]): MakerworldDesign => ({ id: 1, designExtension
 
 const getModelFiles = (sent: Record<string, unknown> | null): unknown =>
   (sent?.designExtension as { model_files?: unknown } | undefined)?.model_files;
+
+describe("isMakerworldPrintOnly", () => {
+  it("goes by the licence alone, whatever dash or case it's written with", () => {
+    const license = "Standard Digital File License - Platform Print Only (SDFL-PPO)";
+    expect(isMakerworldPrintOnly({ license })).toBe(true);
+    expect(isMakerworldPrintOnly({ license: license.toLowerCase().replace(/-/g, "\u2013") })).toBe(true);
+    for (const other of ["Standard Digital File License", "BY-NC-SA", "MakerWorld Exclusive License", undefined]) {
+      expect(isMakerworldPrintOnly({ license: other })).toBe(false);
+    }
+  });
+});
 
 describe("makerworldScripts", () => {
   it("finds nothing on a model with no script at all", () => {

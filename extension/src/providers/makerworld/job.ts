@@ -5,12 +5,21 @@
 // Beyond each model's own profile, its others come in as steps of their own on the same page: each
 // is picked in the page's list and downloaded with its button, after the same wait as a model.
 //
+// A model that can't come in is set aside and named in the run's summary, and the run carries on: only what every later
+// model would meet too ends it (see stepFailure.ts), or several models failing in a row.
+//
 // State lives in chrome.storage because an MV3 background can be suspended between steps. For the
 // same reason the wait between models is counted down by the next model's page (see overlays.ts),
 // not slept here: the background is killed after 30s idle.
 
 import type { ImportStatus } from "../../shared/api";
-import type { MakerworldJob, MakerworldJobError, Reply, ResolvedDownload } from "../../shared/messages";
+import type {
+  MakerworldJob,
+  MakerworldJobError,
+  MakerworldSetAside,
+  Reply,
+  ResolvedDownload,
+} from "../../shared/messages";
 import { sendToTab } from "../../shared/messages";
 import { apiCall } from "../../background/api";
 import { importSingle } from "../../background/importJobs";
@@ -19,6 +28,7 @@ import { makerworldModelUrl, parseMakerworldModelUrl } from "./urls.generated";
 import { backgroundText } from "../../background/localize";
 import { showMakerworldPuzzle } from "./puzzleBackground";
 import { makerworldStepKey } from "./step";
+import { PageStepError, readStepFailure, type StepFailure } from "./stepFailure";
 
 const JOB_STORAGE_KEY = "makerworldCollectionJob";
 const JOB_ERROR_STORAGE_KEY = "makerworldJobError";
@@ -26,6 +36,12 @@ const JOB_ERROR_STORAGE_KEY = "makerworldJobError";
 const DOWNLOAD_RESOLVE_TIMEOUT_MS = 30000;
 // Before asking a model's page for its print profiles a second time.
 const PROFILES_RETRY_MS = 2000;
+const TITLE_TIMEOUT_MS = 2000;
+// This many models in a row with nothing brought in, for no known reason of their own, end the run: MakerWorld is likely
+// turning it down, and more requests would make that worse. As many of one model's profiles leave the rest of it.
+const MAX_FAILED_IN_ROW = 3;
+// The summary names this many of the models set aside, and counts them all.
+const SET_ASIDE_NAMED = 50;
 
 async function getJob(): Promise<MakerworldJob | null> {
   const stored = await chrome.storage.local.get(JOB_STORAGE_KEY);
@@ -41,21 +57,32 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   return Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
 }
 
-/** The page's CAPTCHA reply (MAKERWORLD_CAPTCHA_REPLY) and the instance's both say so, in English; API errors carry
- *  only text. */
-function isCaptchaMessage(message: string): boolean {
-  return /captcha/i.test(message);
+/** What the summary says of the models set aside. */
+function setAsideSummary(setAside: MakerworldSetAside[]) {
+  if (!setAside.length) return null;
+  const counts: Partial<Record<MakerworldSetAside["reason"], number>> = {};
+  for (const { reason } of setAside) counts[reason] = (counts[reason] ?? 0) + 1;
+  const models = setAside.slice(0, SET_ASIDE_NAMED).map(({ name, reason, error }) => ({
+    name: name.slice(0, 200),
+    reason,
+    error: error?.slice(0, 200) ?? null,
+  }));
+  return { counts, models };
 }
 
-/** One notification for the whole run, instead of one per model. Best-effort: an older backend has
- *  no summary endpoint. */
-async function sendRunSummary(job: MakerworldJob, stopped: string | null): Promise<void> {
+/** One notification for the whole run, instead of one per model. `unreached`: the models a run that stopped by itself
+ *  never got to, for a sync of the collection to bring in. Best-effort: an older backend has no summary endpoint, or
+ *  leaves out what it doesn't know. */
+async function sendRunSummary(job: MakerworldJob, stopped: string | null, unreached: string[] = []): Promise<void> {
   await apiCall("POST", "/import/summary", {
     source_url: job.originalUrl,
     total: job.total,
     print_ids: job.printIds ?? [],
     collection_id: job.collectionId,
-    stopped,
+    // The most the instance takes.
+    stopped: stopped?.slice(0, 500) ?? null,
+    set_aside: setAsideSummary(job.setAside ?? []),
+    unreached_ids: unreached.flatMap((url) => parseMakerworldModelUrl(url)?.designId ?? []),
   }).catch(() => undefined);
 }
 
@@ -194,16 +221,72 @@ async function waitForNextProfile(tabId: number, job: MakerworldJob): Promise<vo
   if (!reply?.ok) await chrome.tabs.reload(tabId).catch(() => undefined);
 }
 
+/** Ends the run before its last model, saying why where it started from. */
+async function stopRun(tabId: number, job: MakerworldJob, message: string): Promise<void> {
+  await setJob(null);
+  const unreached = new Set([...(job.failedInRow ?? []), ...job.urls.slice(job.index)]);
+  void sendRunSummary(job, message, [...unreached]);
+  const error: MakerworldJobError = { message, imported: job.imported, total: job.total };
+  await chrome.storage.local.set({ [JOB_ERROR_STORAGE_KEY]: error });
+  await chrome.tabs.update(tabId, { url: job.originalUrl });
+}
+
+/** Adds the current model to those the run went on without, by the name its page gives. */
+async function noteSetAside(
+  tabId: number,
+  job: MakerworldJob,
+  reason: MakerworldSetAside["reason"],
+  error: string | null,
+): Promise<void> {
+  const reply = await withTimeout(sendToTab(tabId, "READ_MAKERWORLD_TITLE"), TITLE_TIMEOUT_MS).catch(() => null);
+  const url = job.urls[job.index];
+  const name = (reply?.ok && reply.data) || `MakerWorld ${parseMakerworldModelUrl(url)?.designId ?? url}`;
+  job.setAside = [...(job.setAside ?? []), { name, reason, error }];
+}
+
+/** What came of a step: `held`, nothing was missing, so MakerWorld was asked for nothing. */
+type StepOutcome = "imported" | "held" | StepFailure;
+
 /** Past the current profile, to the model's next one or, with none left, the next model. */
-async function finishProfile(tabId: number, job: MakerworldJob): Promise<void> {
+async function finishProfile(tabId: number, job: MakerworldJob, outcome: StepOutcome = "imported"): Promise<void> {
+  const step = stepOf(job);
+  const failure = typeof outcome === "object" ? outcome : null;
   if (job.profiles) {
-    job.profiles = { ...job.profiles, ids: job.profiles.ids.slice(1), done: job.profiles.done + 1 };
-    if (job.profiles.ids.length) {
+    const { ids, done, brought, failedInRow = 0, error } = job.profiles;
+    job.profiles = {
+      ...job.profiles,
+      ids: ids.slice(1),
+      done: done + 1,
+      brought: brought || outcome === "imported",
+      failedInRow: failure ? failedInRow + 1 : 0,
+      error: failure?.message ?? error,
+    };
+    // The licence is the model's, so its other profiles have no file either.
+    const leaveRest = failure?.kind === "printOnly" || job.profiles.failedInRow! >= MAX_FAILED_IN_ROW;
+    if (job.profiles.ids.length && !leaveRest) {
       await waitForNextProfile(tabId, job);
       return;
     }
   }
-  job.imported += 1;
+
+  const brought = job.profiles ? job.profiles.brought : outcome === "imported";
+  const error = job.profiles ? (job.profiles.error ?? null) : (failure?.message ?? null);
+  const inLibrary = brought || outcome === "held" || Boolean(job.profiles?.held);
+  if (failure?.kind === "printOnly") await noteSetAside(tabId, job, "print_only", null);
+  else if (error) await noteSetAside(tabId, job, inLibrary ? "profiles" : "failed", error);
+  // Aborted, or moved on with Import next, while the page was asked for the name.
+  if (!(await isStillAtStep(tabId, step))) return;
+
+  if (inLibrary) job.imported += 1;
+  if (brought) job.failedInRow = [];
+  else if (error && failure?.kind !== "printOnly") {
+    job.failedInRow = [...(job.failedInRow ?? []), job.urls[job.index]];
+    if (job.failedInRow.length >= MAX_FAILED_IN_ROW) {
+      const count = job.failedInRow.length;
+      await stopRun(tabId, job, await backgroundText("makerworldFailedInRow", { count, error }));
+      return;
+    }
+  }
   await moveForward(tabId, job);
 }
 
@@ -225,12 +308,13 @@ async function stayAtStep(tabId: number, job: MakerworldJob): Promise<void> {
 }
 
 /** What the page resolved with its own session. Null lets the backend resolve it; the content script only answers
- *  with an error for a CAPTCHA or the daily download limit, which the backend would hit too, so those are thrown. */
+ *  with an error for a CAPTCHA, the daily download limit or a print-only model, which the backend would hit too, so
+ *  those are thrown. */
 async function resolvedInPage(
   reply: Promise<Reply<ResolvedDownload | null> | undefined>,
 ): Promise<ResolvedDownload | null> {
   const answer = await withTimeout(reply, DOWNLOAD_RESOLVE_TIMEOUT_MS).catch(() => null);
-  if (answer && !answer.ok) throw new Error(answer.error);
+  if (answer && !answer.ok) throw new PageStepError(answer.error);
   return answer?.ok ? answer.data : null;
 }
 
@@ -270,29 +354,29 @@ async function readProfiles(tabId: number, job: MakerworldJob): Promise<string[]
 
 /** On a model's first visit, the profiles the scope brings less those the library has, the first of them imported
  *  straight away; on each later step the next. A design without profiles brings its own download, as before. */
-async function importProfileStep(tabId: number, job: MakerworldJob): Promise<void> {
+async function importProfileStep(tabId: number, job: MakerworldJob): Promise<"imported" | "held"> {
   const modelUrl = job.urls[job.index];
   if (!job.profiles) {
-    // Asked again once, for a page still reading its data. After that the run stops rather than going on with only
-    // the page's own profile, which would quietly leave the others out.
+    // Asked again once, for a page still reading its data. After that the model is set aside rather than brought in with
+    // only the page's own profile, which would quietly leave the others out.
     const ids =
       (await readProfiles(tabId, job)) ??
       (await new Promise((resolve) => setTimeout(resolve, PROFILES_RETRY_MS)).then(() => readProfiles(tabId, job)));
     if (!ids) {
-      throw new Error(await backgroundText("couldNotReadMakerworldProfiles"));
+      throw new PageStepError(await backgroundText("couldNotReadMakerworldProfiles"));
     }
     await stayAtStep(tabId, job);
     if (!ids.length) {
       await importPageProfile(tabId, job);
-      return;
+      return "imported";
     }
     const missing = await missingProfiles(modelUrl, ids);
     // Kept only for a run still here: saving it for one aborted meanwhile would bring that run back.
     await stayAtStep(tabId, job);
-    job.profiles = { ids: missing, done: 0, total: missing.length };
+    job.profiles = { ids: missing, done: 0, total: missing.length, held: missing.length < ids.length };
     // Kept, so a CAPTCHA or a background woken afresh carries on with this plan rather than asking again.
     await setJob(job);
-    if (!missing.length) return;
+    if (!missing.length) return "held";
   }
   const instanceId = job.profiles.ids[0];
   const resolved =
@@ -304,6 +388,7 @@ async function importProfileStep(tabId: number, job: MakerworldJob): Promise<voi
     { notify: false },
   );
   notePrint(job, print?.id);
+  return "imported";
 }
 
 let claimQueue: Promise<unknown> = Promise.resolve();
@@ -322,37 +407,36 @@ function claimStep(tabId: number): Promise<MakerworldJob | null> {
   return claimed;
 }
 
-/** A CAPTCHA pauses the run on this model for the user to solve on its page; any other failure, the daily
- *  download limit included, stops it, since it almost always means MakerWorld rejected the
- *  request, and more requests would make it worse. */
+/** A CAPTCHA pauses the run on this model for the user to solve on its page. What every later model would meet too, the
+ *  daily download limit say, stops it. Any other failure is this model's: it's set aside, and the run carries on. */
 export async function advanceJob(tabId: number): Promise<void> {
   const job = await claimStep(tabId);
   if (!job) return;
   const step = stepOf(job);
 
+  let outcome: StepOutcome = "imported";
   try {
     if ((job.profileScope ?? "url") === "url") await importPageProfile(tabId, job);
-    else await importProfileStep(tabId, job);
+    else outcome = await importProfileStep(tabId, job);
   } catch (err) {
     // A manual "Import next" may have moved past this step while the request was in flight.
     if (!(await isStillAtStep(tabId, step))) return;
-    const message = err instanceof Error ? err.message : String(err);
-    if (isCaptchaMessage(message)) {
+    const failure = await readStepFailure(err);
+    if (failure.kind === "captcha") {
       // Stays on this page, which brings up MakerWorld's own puzzle (see overlays.ts) and resumes once it's solved.
       await setJob({ ...job, paused: true, handed: null });
       await sendToTab(tabId, "MAKERWORLD_JOB_UPDATED").catch(() => undefined);
       return;
     }
-    await setJob(null);
-    void sendRunSummary(job, message);
-    const error: MakerworldJobError = { message, imported: job.imported, total: job.total };
-    await chrome.storage.local.set({ [JOB_ERROR_STORAGE_KEY]: error });
-    await chrome.tabs.update(tabId, { url: job.originalUrl });
-    return;
+    if (failure.kind === "stop") {
+      await stopRun(tabId, job, failure.message);
+      return;
+    }
+    outcome = failure;
   }
 
   if (!(await isStillAtStep(tabId, step))) return;
-  await finishProfile(tabId, job);
+  await finishProfile(tabId, job, outcome);
 }
 
 /** Manual escape hatch: MV3 can kill the background mid-request on a large import. Confirms the

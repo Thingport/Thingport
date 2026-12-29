@@ -37,11 +37,12 @@ function formatWait(ms: number): string {
 }
 
 function progressHtml(job: MakerworldJob): string {
-  const percent = job.total ? Math.round((job.imported / job.total) * 100) : 0;
+  // The models behind the run, those it went on without among them.
+  const percent = job.total ? Math.round((job.index / job.total) * 100) : 0;
   const profiles = job.profiles?.total
     ? `<div class="tg-overlay__count">${escapeHtml(t("overlayPrintProfileProgress", { current: Math.min(job.profiles.done + 1, job.profiles.total), total: job.profiles.total }))}</div>`
     : "";
-  return `<div class="tg-overlay__count">${escapeHtml(t("overlayProgress", { imported: job.imported, total: job.total, percent }))}</div>
+  return `<div class="tg-overlay__count">${escapeHtml(t("overlayProgress", { imported: job.index, total: job.total, percent }))}</div>
      <div class="tg-progress"><div class="tg-progress__bar" style="width:${percent}%"></div></div>${profiles}`;
 }
 

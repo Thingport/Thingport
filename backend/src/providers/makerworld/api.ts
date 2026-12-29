@@ -26,8 +26,10 @@ import {
   MakerworldAuthError,
   MakerworldCaptchaError,
   MakerworldDownloadLimitError,
+  makerworldPrintOnlyError,
   noteCaptchaChallenge,
 } from "./captcha";
+import { isMakerworldPrintOnly } from "./license";
 import { asCount, asRecord, asText, recordsOf, webImage, type TrendingModel } from "../../services/trendingModel";
 import manifest from "./manifest.generated";
 import { makerworldModelUrl, parseMakerworldModelUrl } from "./urls.generated";
@@ -504,6 +506,35 @@ export async function resolveMakerworldViaCloudApi(
   if (designResult.status === 401 || designResult.status === 403) throw new MakerworldAuthError();
   if (designResult.status !== 200 || !isRecord(designResult.data)) return null;
   const design = designResult.data;
+  const options = { siteFiles, rawFiles };
+  if (!isMakerworldPrintOnly(design)) {
+    return resolveMakerworldDesign(designId, design, requestedInstanceId, bearerToken, paceMs, options);
+  }
+  // Asked once all the same, as its creator may be let have it. A refusal is the licence's, not the sign-in's.
+  const resolved = await resolveMakerworldDesign(
+    designId,
+    design,
+    requestedInstanceId,
+    bearerToken,
+    paceMs,
+    options,
+  ).catch((err: unknown) => {
+    if (err instanceof MakerworldAuthError) return null;
+    throw err;
+  });
+  if (!resolved) throw makerworldPrintOnlyError();
+  return resolved;
+}
+
+/** The signed download URL of a design already read, for the profile asked for, else its default. */
+async function resolveMakerworldDesign(
+  designId: string,
+  design: Record<string, unknown>,
+  requestedInstanceId: string | null,
+  bearerToken: string,
+  paceMs: number | undefined,
+  { siteFiles, rawFiles }: MakerworldResolveOptions,
+): Promise<MakerworldCloudResolution | null> {
   // The profiles selectMakerworldProfiles counts, so a job that found none gets the raw files here too.
   const instances = Array.isArray(design.instances)
     ? design.instances.filter(isRecord).filter((inst) => inst.id != null)

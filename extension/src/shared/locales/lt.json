@@ -375,6 +375,8 @@
   "couldNotGetMakerworldFile": "Nepavyko gauti šio modelio failo iš MakerWorld. Įsitikinkite, kad esate prisijungę prie MakerWorld, tada pabandykite dar kartą.",
   "makerworldCaptchaMessage": "MakerWorld prašo CAPTCHA („patvirtinkite, kad nesate robotas“). Atidarykite bet kurį modelį MakerWorld, spustelėkite rodyklę šalia „Open in Bambu Studio“ (Atidaryti Bambu Studio), pasirinkite „Download 3MF“ (Atsisiųsti 3MF) ir išspręskite galvosūkį, tada bandykite importuoti iš naujo.",
   "makerworldDownloadLimit": "MakerWorld kasdienio atsisiuntimo limitas šiai paskyrai pasiektas. Bandykite dar kartą rytoj.",
+  "makerworldPrintOnly": "Šį modelį galima tik spausdinti: pagal licenciją jis spausdinamas tik per „Bambu Handy“, todėl MakerWorld neturi failo atsisiųsti.",
+  "makerworldFailedInRow": "Nepavyko importuoti {count} modelių iš eilės, todėl gali būti, kad MakerWorld atmeta užklausas. Bandykite vėliau. Paskutinė klaida: {error}",
   "guidedImportAborted": "jūs sustabdėte importavimą.",
   "couldNotReadMakerworldProfiles": "Nepavyko perskaityti šio modelio spausdinimo profilių iš jo puslapio. Pradėkite importavimą iš naujo, kad tęstumėte: jau įkelti modeliai patikrinami tik dėl trūkstamų profilių.",
   "makerworldTabClosed": "MakerWorld skirtukas buvo uždarytas.",

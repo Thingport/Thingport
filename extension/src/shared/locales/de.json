@@ -375,6 +375,8 @@
   "couldNotGetMakerworldFile": "Die Datei dieses Modells konnte nicht von MakerWorld geholt werden. Stell sicher, dass du bei MakerWorld angemeldet bist, und versuche es dann noch einmal.",
   "makerworldCaptchaMessage": "MakerWorld verlangt ein CAPTCHA („Bestätige, dass du kein Roboter bist“). Öffne ein beliebiges Modell auf MakerWorld, klicke auf den Pfeil neben „Open in Bambu Studio“, wähle „Download 3MF“ und löse das Rätsel. Versuche den Import dann erneut.",
   "makerworldDownloadLimit": "Das tägliche Download-Limit von MakerWorld ist für dieses Konto erreicht. Versuche es morgen noch einmal.",
+  "makerworldPrintOnly": "Dieses Modell kann nur gedruckt werden: Seine Lizenz erlaubt den Druck nur über Bambu Handy, daher bietet MakerWorld keine Datei zum Herunterladen an.",
+  "makerworldFailedInRow": "{count} Modelle hintereinander konnten nicht importiert werden, MakerWorld lehnt Anfragen also möglicherweise ab. Versuche es später noch einmal. Letzter Fehler: {error}",
   "guidedImportAborted": "du hast den Import gestoppt.",
   "couldNotReadMakerworldProfiles": "Die Druckprofile dieses Modells konnten nicht von seiner Seite gelesen werden. Starte den Import erneut, um weiterzumachen: Schon übernommene Modelle werden nur auf ihre fehlenden Profile geprüft.",
   "makerworldTabClosed": "der MakerWorld-Tab wurde geschlossen.",

@@ -170,6 +170,30 @@ describe("synced collections", () => {
     await prisma.importJob.updateMany({ where: { userId, status: "RUNNING" }, data: { status: "DONE" } });
   });
 
+  it("brings in the models a run that stopped by itself never got to, and only those", async () => {
+    const cid = newId();
+    const [setAside, unreached] = [newId(), newId()];
+    collections.set(cid, [setAside, unreached]);
+    const { body } = await enable({
+      url: collectionUrl(cid),
+      title: `Stopped ${cid}`,
+      known_ids: [setAside, unreached],
+    });
+
+    await request(app)
+      .post("/api/import/summary")
+      .set(auth())
+      .send({
+        source_url: collectionUrl(cid),
+        total: 2,
+        print_ids: [],
+        stopped: "Daily limit",
+        unreached_ids: [unreached],
+      })
+      .expect(200);
+    expect((await syncOf(body.collection_id)).knownIds).toEqual([setAside]);
+  });
+
   it("is turned on by Grab, filing the models already in the library into a collection named after it", async () => {
     const cid = newId();
     const owned = newId();

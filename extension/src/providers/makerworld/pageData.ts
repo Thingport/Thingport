@@ -10,6 +10,8 @@ export type MakerworldInstance = {
 };
 export type MakerworldDesign = {
   id?: string | number;
+  title?: string;
+  license?: string;
   defaultInstanceId?: string | number;
   designCreator?: MakerworldCreator;
   instances?: MakerworldInstance[];
@@ -105,6 +107,14 @@ export async function loadMakerworldCollectionTotal(pageUrl: string): Promise<nu
   return (
     collectionTotalFromNextData(readNextData(), collectionId) ??
     collectionTotalFromNextData(await fetchNextData(pageUrl), collectionId)
+  );
+}
+
+/** Whether the design is licensed to be printed through Bambu Handy only: MakerWorld then hands out no file. Mirrors the
+ *  backend's. */
+export function isMakerworldPrintOnly(design: MakerworldDesign): boolean {
+  return (
+    typeof design.license === "string" && /\bsdfl[-\u2010-\u2015]ppo\b|platform\s+print\s+only/i.test(design.license)
   );
 }
 

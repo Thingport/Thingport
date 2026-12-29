@@ -163,6 +163,39 @@ describe("single imports", () => {
     });
     expect(summary.body).toContain("Stopped early: MakerWorld wants a CAPTCHA.");
   });
+
+  it("names the models a run went on without, and why", async () => {
+    const summarize = (set_aside: unknown) =>
+      request(app)
+        .post("/api/import/summary")
+        .set(auth())
+        .send({ source_url: "https://makerworld.com/en/collections/1", total: 61, print_ids: [], set_aside });
+    const failed = (name: string, error: string) => ({ name, reason: "failed", error });
+
+    const res = await summarize({
+      counts: { print_only: 1, failed: 2, profiles: 1 },
+      models: [
+        { name: "Italian Knuckles", reason: "print_only", error: null },
+        failed("Vase", "Unreadable file."),
+        failed("Lamp", "Too big."),
+        { name: "Clip", reason: "profiles", error: "Unreadable file." },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect((await notifications())[0].body).toBe(
+      '1 print-only, no file to download: "Italian Knuckles". ' +
+        `2 couldn't be imported: "Vase" (Unreadable file), "Lamp" (Too big). ` +
+        '1 missing some print profiles: "Clip" (Unreadable file).',
+    );
+
+    // The same reason for all is said once, and those past the first few are counted.
+    await prisma.notification.deleteMany({ where: { userId } });
+    const names = ["A", "B", "C", "D", "E", "F"];
+    await summarize({ counts: { failed: 9 }, models: names.map((name) => failed(name, "No file.")) });
+    expect((await notifications())[0].body).toBe(
+      `9 couldn't be imported: "A", "B", "C", "D", "E" and 4 more (No file).`,
+    );
+  });
 });
 
 describe("uploads", () => {

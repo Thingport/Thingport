@@ -60,6 +60,11 @@ and Grab or a fresh paste connects it again.
   on a MakerWorld page, one model or a collection, opens MakerWorld's own puzzle there instead, and carries on once
   it's solved. An import started in Thingport that the CAPTCHA stops waits for a paired Grab too: the import queue
   offers **Solve on MakerWorld**, and Grab finishes it on makerworld.com once you solve the puzzle there.
+- **Print-only models**, licensed to be printed only through Bambu Handy (_Platform Print Only_), have no file to
+  download and can't be imported.
+- A collection import in Grab goes on without a model that can't be imported, and its notification names each one and
+  why. It stops only for what every model after it would meet too, such as the daily download limit or a rejected
+  sign-in, or once three models in a row fail. A synced collection then brings in the ones it never got to.
 - A model whose script is shared, or whose files list a document beside its print profiles with **Include
   supporting files** on, costs one extra download to import, since neither comes with the print profile: MakerWorld
   only hands out a model's raw files as a separate request. Restoring those files later costs one again. An import

@@ -19,13 +19,14 @@ import {
 } from "../../services/importResolvers";
 import { decodeHtmlEntities } from "../../utils/htmlEntities";
 import { fromSiteOf, kindOfStored } from "../../files/kinds";
-import { makerworldLicenseFrom } from "./license";
+import { isMakerworldPrintOnly, makerworldLicenseFrom } from "./license";
 import manifest from "./manifest.generated";
 import {
   isCaptchaChallenge,
   isDownloadLimitReply,
   MakerworldCaptchaError,
   MakerworldDownloadLimitError,
+  makerworldPrintOnlyError,
 } from "./captcha";
 
 const MAKERWORLD_API = manifest.endpoints.api;
@@ -405,11 +406,14 @@ export async function resolveMakerworldDownloadUrl(
       return { downloadUrl: url, profile: { instanceId, coverUrl, titles: makerworldInstanceTitles(design) } };
     }
   }
+  // Asked once all the same, as its creator may be let have it. The rest would only spend requests on the same answer.
+  if (instanceId && isMakerworldPrintOnly(design)) throw makerworldPrintOnlyError();
 
   const modelId = designId || makerworldModelIdFromUrl(pageUrl);
   if (!modelId) return null;
   const url = await fetchMakerworldModelDownloadUrl(modelId, pageUrl, nonce, makerworldCookie);
   if (url) return asDefault(url);
+  if (isMakerworldPrintOnly(design)) throw makerworldPrintOnlyError();
 
   const apiCandidates = [
     `${MAKERWORLD_API}/models/${modelId}`,

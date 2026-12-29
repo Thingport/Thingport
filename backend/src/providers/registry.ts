@@ -807,3 +807,8 @@ export const SESSION_CODES: ReadonlySet<string> = new Set(PROVIDER_IDS.flatMap((
 export const DOWNLOAD_LIMIT_CODES: ReadonlySet<string> = new Set(
   PROVIDER_IDS.flatMap((id) => errorCodes(id).downloadLimit ?? []),
 );
+
+/** The codes of the errors that mean the model has no file to download, whoever asks. */
+export const PRINT_ONLY_CODES: ReadonlySet<string> = new Set(
+  PROVIDER_IDS.flatMap((id) => errorCodes(id).printOnly ?? []),
+);

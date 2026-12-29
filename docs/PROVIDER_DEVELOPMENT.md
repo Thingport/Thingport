@@ -409,7 +409,13 @@ a LICENSE.txt can go beside its files (`services/licenseService.ts`, `licenseFil
 - `downloadLimit`: the account's downloads are used up for now (MakerWorld's and Thangs' daily ones, CGTrader's free
   ones);
 - `needsGrab`: only Grab can fetch the files (MakerOnline, OwlCAD), or read the model on the site's page (an NSFW
-  Thingiverse thing, which Grab reads in the user's tab and sends as `thingiverse_thing`).
+  Thingiverse thing, which Grab reads in the user's tab and sends as `thingiverse_thing`);
+- `printOnly`: the model's licence leaves it no file to download, for anyone (MakerWorld's SDFL-PPO). It's that model's
+  alone, so a batch goes on.
+
+One model's failure shouldn't end a batch, in the backend or in Grab: only what every later model would meet too does.
+Grab's guided MakerWorld run tells the two apart in `extension/src/providers/makerworld/stepFailure.ts`, and also stops
+once three models in a row fail, as MakerWorld is then likely turning it down.
 
 `authStopText` and `stopTexts` explain why a batch stopped.
 

@@ -17,7 +17,7 @@ import {
   findImportedExternalIds,
   inspectImportLink,
 } from "../services/importService";
-import { findLibraryPrints } from "../services/collectionSyncService";
+import { findLibraryPrints, handBackToSync } from "../services/collectionSyncService";
 import { listZipEntries } from "../services/zipService";
 import { createJob, createJobItems, getActiveJob, getJob, listJobItems } from "../services/importJobService";
 import {
@@ -32,7 +32,7 @@ import {
 } from "../services/importQueueService";
 import { getImportTask, startImportTask } from "../services/importTaskService";
 import { profilesImportJob, runLinksImportJob, runListImportJob, runZipImportJob } from "../services/importJobRunner";
-import { notifyImportRun } from "../services/modelNotifications";
+import { notifyImportRun, SET_ASIDE_REASONS } from "../services/modelNotifications";
 import { maskQueued, toImportJobItemOut, toImportJobOut } from "../dto";
 import type { Prisma } from "@prisma/client";
 import { importAndDescribe, prepareSingleImport } from "../services/singleImport";
@@ -104,6 +104,24 @@ const importSummarySchema = z.object({
   collection_id: z.string().nullable().optional(),
   // Why the run stopped early, if it did.
   stopped: z.string().max(500).nullable().optional(),
+  // The models it went on without. Only the first are named, so a long run's summary stays small.
+  set_aside: z
+    .object({
+      counts: z.record(z.enum(SET_ASIDE_REASONS), z.number().int().min(0).max(10_000)),
+      models: z
+        .array(
+          z.object({
+            name: z.string().max(300),
+            reason: z.enum(SET_ASIDE_REASONS),
+            error: z.string().max(500).nullable().optional(),
+          }),
+        )
+        .max(100),
+    })
+    .nullable()
+    .optional(),
+  // The models a run that stopped by itself never got to: a sync following the page brings them in.
+  unreached_ids: z.array(z.string().max(200)).max(10_000).optional(),
 });
 router.post(
   "/import/summary",
@@ -119,12 +137,14 @@ router.post(
           select: { id: true },
         })
       : null;
+    await handBackToSync(req.userId!, body.source_url, body.unreached_ids ?? []);
     await notifyImportRun(req.userId!, {
       sourceUrl: body.source_url,
       total: body.total,
       prints: prints.map((p) => ({ id: p.id, name: p.title || p.name })),
       collectionId: collection?.id ?? null,
       stopped: body.stopped ?? null,
+      setAside: body.set_aside ?? null,
     });
     res.json({ ok: true });
   }),

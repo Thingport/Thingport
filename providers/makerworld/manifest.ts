@@ -70,7 +70,11 @@ export default {
     list: "https://makerworld.com/en/collections/12345-example-collection",
     browse: "https://makerworld.com/en/collections/…",
   },
-  errorCodes: { session: "MAKERWORLD_AUTH", downloadLimit: "MAKERWORLD_DOWNLOAD_LIMIT" },
+  errorCodes: {
+    session: "MAKERWORLD_AUTH",
+    downloadLimit: "MAKERWORLD_DOWNLOAD_LIMIT",
+    printOnly: "MAKERWORLD_PRINT_ONLY",
+  },
   legacy: { lists: [{ path: "collection", idsField: "design_ids" }], profiles: "makerworld-profiles" },
   extension: { site: "builtin", origins: ["*://*.makerworld.com/*"], cookies: true },
 } as const satisfies ProviderManifest;

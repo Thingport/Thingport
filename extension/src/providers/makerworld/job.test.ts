@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MAKERWORLD_CAPTCHA_REPLY, type MakerworldJob, type Reply } from "../../shared/messages";
+import {
+  MAKERWORLD_CAPTCHA_REPLY,
+  MAKERWORLD_DOWNLOAD_LIMIT_REPLY,
+  MAKERWORLD_PRINT_ONLY_REPLY,
+  type MakerworldJob,
+  type Reply,
+} from "../../shared/messages";
 import { makerworldModelUrl } from "./urls.generated";
 
 // The guided collection import, step by step: what each page visit imports and where the run goes next. The page and
@@ -21,9 +27,14 @@ const imported: { url: string; resolved: unknown }[] = [];
 /** Held open, the library's answer waits until a test lets it through. */
 let libraryGate: Promise<void> | null = null;
 const libraryAsked: string[] = [];
+/** What the instance fails an import with, by the link's model or profile id. */
+const refused = new Map<string, Error>();
+const summaries: Record<string, unknown>[] = [];
 
-vi.mock("../../background/api", () => ({
-  apiCall: async (method: string, path: string) => {
+vi.mock("../../background/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../background/api")>()),
+  apiCall: async (method: string, path: string, body?: Record<string, unknown>) => {
+    if (path === "/import/summary") summaries.push(body!);
     if (method === "GET" && path.startsWith("/import/status?url=")) {
       const url = decodeURIComponent(path.slice("/import/status?url=".length));
       libraryAsked.push(url);
@@ -36,6 +47,8 @@ vi.mock("../../background/api", () => ({
 
 vi.mock("../../background/importJobs", () => ({
   importSingle: async ({ url, resolved }: { url: string; resolved: unknown }) => {
+    const error = refused.get(url.match(/profileId-(\d+)/)?.[1] ?? url.match(/models\/(\d+)/)![1]);
+    if (error) throw error;
     imported.push({ url, resolved });
     return { id: `print-${url.match(/models\/(\d+)/)![1]}` };
   },
@@ -44,8 +57,9 @@ vi.mock("../../background/importJobs", () => ({
 vi.stubGlobal("chrome", {
   storage: {
     local: {
-      get: async (key: string) => ({ [key]: store[key] }),
-      set: async (values: Record<string, unknown>) => void Object.assign(store, values),
+      // Copies, as the browser's storage gives: a change to what was read isn't saved by itself.
+      get: async (key: string) => ({ [key]: structuredClone(store[key]) }),
+      set: async (values: Record<string, unknown>) => void Object.assign(store, structuredClone(values)),
       remove: async (key: string) => void delete store[key],
     },
   },
@@ -61,6 +75,8 @@ vi.stubGlobal("chrome", {
 
 const { abortJob, advanceJob, forceAdvanceJob, resumeJob, startJob } = await import("./job");
 const { makerworldStepKey } = await import("./step");
+const { ApiError, ImportTaskError } = await import("../../background/api");
+const noFile = () => new ImportTaskError("No downloadable model file found.", 400);
 
 const job = () => store.makerworldCollectionJob as MakerworldJob | undefined;
 const importedUrls = () => imported.map(({ url }) => url);
@@ -87,7 +103,10 @@ describe("the guided MakerWorld collection import", () => {
     held.clear();
     libraryGate = null;
     libraryAsked.length = 0;
+    refused.clear();
+    summaries.length = 0;
     page = {
+      READ_MAKERWORLD_TITLE: () => ({ ok: true, data: `Model ${Number(job()!.index) + 1}` }),
       READ_MAKERWORLD_PROFILES: () => ({ ok: true, data: ["10", "11", "12"] }),
       RESOLVE_MAKERWORLD_PROFILE_DOWNLOAD: ({ instanceId }) => ({
         ok: true,
@@ -267,24 +286,170 @@ describe("the guided MakerWorld collection import", () => {
     expect(visited).toEqual([MODEL_B]);
   });
 
-  it("stops rather than bring only the page's own profile, when the page still can't say", async () => {
+  it("sets a model aside rather than bring only the page's own profile, when the page still can't say", async () => {
     page.READ_MAKERWORLD_PROFILES = () => ({ ok: true, data: null });
     await start([MODEL_A, MODEL_B], "designer");
     await step();
 
     expect(imported).toEqual([]);
-    expect(job()).toBeUndefined();
-    expect(visited).toEqual([ORIGIN]);
-    expect(store.makerworldJobError).toMatchObject({ message: expect.stringMatching(/print profiles/), imported: 0 });
+    expect(visited).toEqual([MODEL_B]);
+    expect(job()).toMatchObject({
+      index: 1,
+      imported: 0,
+      setAside: [{ name: "Model 1", reason: "failed", error: expect.stringMatching(/print profiles/) }],
+    });
   });
 
   it("stores a guided-import error in the saved locale", async () => {
     store.locale = "uk";
-    page.READ_MAKERWORLD_PROFILES = () => ({ ok: true, data: null });
-    await start([MODEL_A], "designer");
+    page.RESOLVE_MAKERWORLD_DOWNLOAD_URL = () => ({ ok: false, error: MAKERWORLD_DOWNLOAD_LIMIT_REPLY });
+    await start([MODEL_A], "url");
     await step();
 
-    expect(store.makerworldJobError).toMatchObject({ message: expect.stringMatching(/профілі друку/) });
+    expect(store.makerworldJobError).toMatchObject({ message: expect.stringMatching(/ліміту завантажень/) });
+  });
+
+  describe("with a model that can't come in", () => {
+    const models = ["1", "2", "3", "4", "5"].map((id) => makerworldModelUrl(id));
+
+    it("goes on without a print-only model, asking the instance for nothing, and says so at the end", async () => {
+      const resolve = page.RESOLVE_MAKERWORLD_DOWNLOAD_URL;
+      page.RESOLVE_MAKERWORLD_DOWNLOAD_URL = () => ({ ok: false, error: MAKERWORLD_PRINT_ONLY_REPLY });
+      await start([MODEL_A, MODEL_B], "url");
+      await step();
+      expect(imported).toEqual([]);
+      expect(visited).toEqual([MODEL_B]);
+
+      page.RESOLVE_MAKERWORLD_DOWNLOAD_URL = resolve;
+      await step();
+      expect(importedUrls()).toEqual([MODEL_B]);
+      expect(visited).toEqual([MODEL_B, ORIGIN]);
+      expect(store.makerworldJobError).toBeUndefined();
+      expect(summaries).toEqual([
+        expect.objectContaining({
+          total: 2,
+          print_ids: ["print-200"],
+          stopped: null,
+          set_aside: { counts: { print_only: 1 }, models: [{ name: "Model 1", reason: "print_only", error: null }] },
+          unreached_ids: [],
+        }),
+      ]);
+    });
+
+    it("leaves a print-only model's other profiles too, whether its page or the instance says so", async () => {
+      refused.set("10", new ImportTaskError("This model is print-only", 400, "MAKERWORLD_PRINT_ONLY"));
+      await start([MODEL_A, MODEL_B], "all");
+      await step();
+      expect(visited).toEqual([MODEL_B]);
+      expect(job()!.setAside).toEqual([{ name: "Model 1", reason: "print_only", error: null }]);
+    });
+
+    it("never stops for print-only models, however many come in a row", async () => {
+      page.RESOLVE_MAKERWORLD_DOWNLOAD_URL = () => ({ ok: false, error: MAKERWORLD_PRINT_ONLY_REPLY });
+      await start(models, "url");
+      for (const _ of models) await step();
+      expect(visited).toEqual([...models.slice(1), ORIGIN]);
+      expect(summaries[0]).toMatchObject({ stopped: null, set_aside: { counts: { print_only: 5 } } });
+    });
+
+    it("sets a failed model aside with its reason and carries on", async () => {
+      refused.set("100", new ImportTaskError("Internal server error", 500));
+      await start([MODEL_A, MODEL_B], "url");
+      await step();
+      await step();
+      expect(importedUrls()).toEqual([MODEL_B]);
+      expect(summaries[0]).toMatchObject({
+        stopped: null,
+        set_aside: { models: [{ name: "Model 1", reason: "failed", error: "Internal server error" }] },
+      });
+    });
+
+    it("names a model by its id when its page can't say", async () => {
+      page.READ_MAKERWORLD_TITLE = () => ({ ok: true, data: null });
+      refused.set("100", noFile());
+      await start([MODEL_A, MODEL_B], "url");
+      await step();
+      expect(job()!.setAside).toMatchObject([{ name: "MakerWorld 100" }]);
+    });
+
+    it("carries on with a model's other profiles past one that fails", async () => {
+      refused.set("11", noFile());
+      await start([MODEL_A, MODEL_B], "designer");
+      for (let i = 0; i < 3; i++) await step();
+      expect(importedUrls()).toEqual(["10", "12"].map((id) => profileOf(MODEL_A, id)));
+      expect(visited).toEqual([MODEL_B]);
+      expect(job()).toMatchObject({ imported: 1, setAside: [{ name: "Model 1", reason: "profiles" }] });
+      expect(job()!.failedInRow).toEqual([]);
+    });
+
+    it("counts a model whose every profile fails as one failure, and leaves the rest of them after three", async () => {
+      page.READ_MAKERWORLD_PROFILES = () => ({ ok: true, data: ["10", "11", "12", "13", "14"] });
+      for (const id of ["10", "11", "12", "13", "14"]) refused.set(id, noFile());
+      await start([MODEL_A, MODEL_B], "all");
+      for (let i = 0; i < 3; i++) await step();
+      expect(visited).toEqual([MODEL_B]);
+      expect(job()).toMatchObject({ imported: 0, failedInRow: [MODEL_A], setAside: [{ reason: "failed" }] });
+    });
+
+    it("stops after three models in a row, handing them and the rest back for sync to find", async () => {
+      for (const id of ["2", "3", "4"]) refused.set(id, noFile());
+      await start(models, "url");
+      for (let i = 0; i < 4; i++) await step();
+
+      expect(job()).toBeUndefined();
+      expect(visited.at(-1)).toBe(ORIGIN);
+      expect(store.makerworldJobError).toMatchObject({
+        message: expect.stringMatching(/^3 models in a row/),
+        imported: 1,
+      });
+      expect(summaries[0]).toMatchObject({ set_aside: { counts: { failed: 3 } }, unreached_ids: ["2", "3", "4", "5"] });
+    });
+
+    it("starts counting afresh once a model comes in", async () => {
+      for (const id of ["1", "2", "4", "5"]) refused.set(id, noFile());
+      await start(models, "url");
+      for (const _ of models) await step();
+      expect(importedUrls()).toEqual([models[2]]);
+      expect(summaries[0]).toMatchObject({ stopped: null, set_aside: { counts: { failed: 4 } } });
+    });
+
+    it("doesn't take a model with nothing missing for a sign MakerWorld lets it through", async () => {
+      held.add(profileOf(models[1], "10"));
+      page.READ_MAKERWORLD_PROFILES = () => ({ ok: true, data: ["10"] });
+      refused.set("10", noFile());
+      await start(models, "all");
+      for (let i = 0; i < 4; i++) await step();
+      expect(job()).toBeUndefined();
+      expect(summaries[0]).toMatchObject({ unreached_ids: ["1", "3", "4", "5"] });
+    });
+
+    it.each([
+      ["the daily limit, as the page meets it", null, /daily download limit reached/],
+      [
+        "the daily limit, as the instance does",
+        () => new ImportTaskError("Limit", 429, "MAKERWORLD_DOWNLOAD_LIMIT"),
+        /Limit/,
+      ],
+      ["a rejected sign-in", () => new ImportTaskError("Expired", 400, "MAKERWORLD_AUTH"), /Expired/],
+      ["MakerWorld turned off", () => new ApiError("Turned off", 403, "provider_disabled"), /Turned off/],
+      ["a proxy that can't reach the instance", () => new ApiError("Bad gateway", 502), /Bad gateway/],
+      ["no answer at all", () => new TypeError("Failed to fetch"), /Failed to fetch/],
+    ] as const)("still stops at once on %s", async (_what, error, message) => {
+      if (error) refused.set("100", error());
+      else page.RESOLVE_MAKERWORLD_DOWNLOAD_URL = () => ({ ok: false, error: MAKERWORLD_DOWNLOAD_LIMIT_REPLY });
+      await start([MODEL_A, MODEL_B], "url");
+      await step();
+      expect(job()).toBeUndefined();
+      expect(visited).toEqual([ORIGIN]);
+      expect(store.makerworldJobError).toMatchObject({ message: expect.stringMatching(message) });
+      expect(summaries[0]).toMatchObject({ set_aside: null, unreached_ids: ["100", "200"] });
+    });
+
+    it("hands nothing back to sync when the user stops the run", async () => {
+      await start([MODEL_A, MODEL_B], "url");
+      await abortJob(TAB);
+      expect(summaries[0]).toMatchObject({ unreached_ids: [] });
+    });
   });
 
   it("stays stopped when aborted while the library is asked about the model", async () => {

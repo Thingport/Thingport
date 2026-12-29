@@ -93,6 +93,17 @@ export const MAKERWORLD_DOWNLOAD_LIMIT_CODE = MANIFESTS.makerworld.errorCodes.do
 // On the 400 a MakerworldAuthError becomes, so a queued import can tell it from a bad link.
 export const MAKERWORLD_AUTH_CODE = MANIFESTS.makerworld.errorCodes.session;
 
+// A model whose licence lets it be printed only through Bambu Handy: the model's own, so the next one can still import.
+export const MAKERWORLD_PRINT_ONLY_CODE = MANIFESTS.makerworld.errorCodes.printOnly;
+
+export function makerworldPrintOnlyError(): HttpError {
+  return new HttpError(
+    400,
+    "This model is print-only: its license lets it be printed only through Bambu Handy, so MakerWorld has no file to download.",
+    MAKERWORLD_PRINT_ONLY_CODE,
+  );
+}
+
 export class MakerworldDownloadLimitError extends Error {
   constructor() {
     super(MAKERWORLD_DOWNLOAD_LIMIT_MESSAGE);

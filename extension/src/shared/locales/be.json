@@ -375,6 +375,8 @@
   "couldNotGetMakerworldFile": "Не ўдалося атрымаць файл гэтай мадэлі з MakerWorld. Пераканайцеся, што вы ўвайшлі ў MakerWorld, і паспрабуйце зноў.",
   "makerworldCaptchaMessage": "MakerWorld запытвае CAPTCHA («пацвердзіце, што вы не робат»). Адкрыйце любую мадэль на MakerWorld, націсніце стрэлку побач з «Open in Bambu Studio», выберыце «Download 3MF», вырашыце задачу і паўтарыце імпарт.",
   "makerworldDownloadLimit": "Для гэтага ўліковага запісу дасягнуты дзённы ліміт спампоўванняў MakerWorld. Паспрабуйце заўтра.",
+  "makerworldPrintOnly": "Гэту мадэль можна толькі надрукаваць: ліцэнзія дазваляе друк толькі праз Bambu Handy, таму на MakerWorld няма файла для спампоўвання.",
+  "makerworldFailedInRow": "Не ўдалося імпартаваць некалькі мадэляў запар ({count}): магчыма, MakerWorld адхіляе запыты. Паспрабуйце пазней. Апошняя памылка: {error}",
   "guidedImportAborted": "вы спынілі імпарт.",
   "couldNotReadMakerworldProfiles": "Не ўдалося прачытаць профілі друку гэтай мадэлі са старонкі. Запусціце імпарт зноў: для ўжо дададзеных мадэляў правяраюцца толькі адсутныя профілі.",
   "makerworldTabClosed": "укладка MakerWorld была закрыта.",

@@ -21,7 +21,7 @@ import {
 import { providerEnabled } from "../../content/providerSettings";
 import { api, sleep } from "../../content/runtime";
 import { removeSideHost, sideHost } from "../../content/shell";
-import { MakerworldCaptchaError, resolveMakerworldViaApi } from "./downloadResolver";
+import { MakerworldCaptchaError, MakerworldPrintOnlyError, resolveMakerworldViaApi } from "./downloadResolver";
 import { solveMakerworldPuzzle } from "./puzzle";
 import { parseMakerworldModelUrl } from "./urls.generated";
 
@@ -204,6 +204,12 @@ async function run(waiting: WaitingImport[]): Promise<void> {
         resolved = await resolveMakerworldViaApi(row.url, instanceId);
       } catch (err) {
         if (stopped) return;
+        // That model's alone: the rest can still come in.
+        if (err instanceof MakerworldPrintOnlyError) {
+          reportFailed(row, err.message);
+          failed++;
+          continue;
+        }
         if (!(err instanceof MakerworldCaptchaError)) {
           // The daily download limit, say: the rest would only meet it too.
           reportFailed(row, err instanceof Error ? err.message : String(err));
