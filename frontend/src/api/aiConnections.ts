@@ -3,12 +3,16 @@ import { apiBase, readErrorMessage, UnauthorizedError } from "./client";
 import { invalidateAiCategorizationStatus } from "./aiCategorization";
 import { invalidateAiDescriptionStatus } from "./aiDescriptions";
 
-/** How Thingport talks to an AI: the OpenAI-style API most providers and local servers offer, or Claude's own. */
-export const AI_KINDS = ["openai", "anthropic"] as const;
+/** How Thingport talks to an AI: the OpenAI-style API most providers and local servers offer, Claude's own, or that of
+ *  a decision model, which picks from a list and writes no text. */
+export const AI_KINDS = ["openai", "anthropic", "decision"] as const;
 export type AiKind = (typeof AI_KINDS)[number];
 
 /** Where Claude answers unless it's reached through a proxy. */
 export const CLAUDE_BASE_URL = "https://api.anthropic.com";
+
+/** Where TypeSafe's decision models answer; OpenRouter's have its usual address. */
+export const TYPESAFE_BASE_URL = "https://api.typesafe.ai/v1";
 
 /** What a connection may send as reasoning_effort; null sends nothing. */
 export const REASONING_EFFORTS = ["none", "low", "medium", "high"] as const;
@@ -27,6 +31,9 @@ export type AiConnection = {
   vision: boolean;
   is_default: boolean;
 };
+
+/** Whether an AI writes text, which every feature but categorization needs. */
+export const writesText = (connection: AiConnection): boolean => connection.kind !== "decision";
 
 /** api_key: omitted keeps the saved one, null or "" removes it. */
 export type AiConnectionInput = {

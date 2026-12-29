@@ -52,8 +52,14 @@ export async function avatarWebp(input: Buffer, size: number): Promise<Buffer> {
 }
 
 /** Provider copies are small and deliberately omit private camera metadata. */
-export async function aiPreviewJpeg(input: Buffer): Promise<Buffer> {
-  return sharp(input).autoOrient().resize(512, 512, { fit: "inside" }).jpeg().toBuffer();
+export async function aiPreviewJpeg(input: Buffer, square = false): Promise<Buffer> {
+  const image = sharp(input).autoOrient();
+  if (!square) return image.resize(512, 512, { fit: "inside" }).jpeg().toBuffer();
+  return image
+    .flatten({ background: PHOTO_BACKGROUND })
+    .resize(512, 512, { fit: "contain", background: PHOTO_BACKGROUND })
+    .jpeg()
+    .toBuffer();
 }
 
 export async function renderThumbShade(renderPath: string, shade: number[]): Promise<Buffer> {

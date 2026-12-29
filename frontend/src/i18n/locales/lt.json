@@ -2139,7 +2139,7 @@
         "heading": "DI",
         "connection": {
           "heading": "Modeliai",
-          "subtitle": "DI, kuriuos naudoja Thingport funkcijos: su OpenAI suderinamos paslaugos arba Claude.",
+          "subtitle": "DI, kuriuos naudoja Thingport funkcijos: su OpenAI suderinamos paslaugos, Claude arba sprendimų modeliai.",
           "gridHint": "Spustelėkite DI, kad jis taptų numatytuoju. Dukart spustelėkite, kad redaguotumėte ar patikrintumėte, arba spustelėkite dešiniuoju mygtuku, kad pamatytumėte daugiau.",
           "add": "Pridėti DI modelį",
           "addTitle": "Pridėti DI modelį",
@@ -2152,6 +2152,7 @@
           "deleteDefaultMessage": "Tai numatytasis DI. Numatytuoju taps kitas, o funkcijos, nustatytos naudoti šį DI, naudos jį.",
           "defaultTooltip": "Numatytasis DI · {{host}}",
           "tileTooltip": "{{host}} · Spustelėkite, kad taptų numatytuoju",
+          "decisionTooltip": "{{host}} · Tik kategorizavimui",
           "defaultAria": "{{model}}, {{host}}, numatytasis DI",
           "defaultStatus": "Numatytasis · {{host}}",
           "emptyTitle": "DI dar nėra",
@@ -2188,12 +2189,16 @@
           "saving": "Tikrinamas ryšys…",
           "failed": "Nepavyko įkelti arba išsaugoti DI.",
           "kind": "Tipas",
+          "decisionHelp": "Sprendimų modelis, pavyzdžiui, TypeSafe „Jev“, ne rašo tekstą, o renkasi iš sąrašo ir nurodo, kiek yra tikras. Jis greitas ir pigus, bet jį gali naudoti tik DI kategorizavimas, ir jis nepaaiškina savo pasirinkimo. Vėliau DI tipo pakeisti į šį arba iš šio negalima.",
           "kinds": {
             "openai": "Suderinamas su OpenAI",
-            "anthropic": "Claude"
+            "anthropic": "Claude",
+            "decision": "Sprendimų modelis"
           },
           "baseUrlHintClaude": "Palikite kaip yra, nebent Claude pasiekiate per tarpinį serverį.",
+          "baseUrlHintDecision": "TypeSafe: https://api.typesafe.ai/v1 · OpenRouter: https://openrouter.ai/api/v1",
           "keyRequiredClaude": "Būtinas: Anthropic API raktas iš console.anthropic.com, skiltyje API keys.",
+          "keyRequiredDecision": "Būtinas: TypeSafe arba OpenRouter API raktas, pagal tai, kurios paslaugos adresas nurodytas.",
           "modelsNeedKey": "Įveskite API raktą, kad pamatytumėte, kuriuos modelius jis gali naudoti.",
           "effortClaude": "Pastangos",
           "effortClaudeHint": "Kiek Claude mąsto prieš atsakydamas. Žemesnis lygis greitesnis ir pigesnis, o šioms užduotims retai reikia daugiau nei „Žemas“.",
@@ -2231,6 +2236,7 @@
         "suggest": "Siūlyti peržiūrai",
         "auto": "Taikyti automatiškai",
         "threshold": "Automatinio taikymo patikimumo riba",
+        "suggestOnly": "Sprendimų modeliai kol kas tik siūlo: jų patikimumo negalima lyginti su kitų DI.",
         "onImport": "Kategorizuoti naujus importus",
         "sendImage": "Siųsti pirmą peržiūros paveikslėlį",
         "save": "Išsaugoti nustatymus",

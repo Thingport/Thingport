@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Autocomplete from "@mui/material/Autocomplete";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import Dialog from "@mui/material/Dialog";
@@ -21,6 +22,7 @@ import {
   CLAUDE_BASE_URL,
   guessVision,
   REASONING_EFFORTS,
+  TYPESAFE_BASE_URL,
   type AiConnection,
   type AiConnectionInput,
   type AiKind,
@@ -53,6 +55,16 @@ const draftOf = (connection: AiConnection | null): Draft => ({
   vision: connection?.vision ?? false,
 });
 
+/** The address a kind starts with; an OpenAI-compatible one has none of its own. */
+const KIND_BASE_URLS: Partial<Record<AiKind, string>> = { anthropic: CLAUDE_BASE_URL, decision: TYPESAFE_BASE_URL };
+
+/** The address for `kind` after another was picked: its own, unless what's typed in works for it too. */
+function baseUrlFor(kind: AiKind, current: string): string {
+  const typed = current.trim();
+  if (kind === "decision" && /^https:\/\/openrouter\.ai(\/|$)/.test(typed)) return current;
+  return KIND_BASE_URLS[kind] ?? (Object.values(KIND_BASE_URLS).includes(typed) ? "" : current);
+}
+
 /** Adds or edits one AI. Saving tests it first, as the backend only keeps an AI that answers. */
 export default function AiConnectionDialog({ connection, onClose, onChanged, onUnauthorized }: Props) {
   const { t } = useTranslation(["app", "common"]);
@@ -70,7 +82,11 @@ export default function AiConnectionDialog({ connection, onClose, onChanged, onU
   const [modelsError, setModelsError] = useState<string | null>(null);
   const hasApiKey = Boolean(connection?.has_api_key);
   const claude = draft.kind === "anthropic";
-  // Claude can't be asked anything, its models listed included, without a key.
+  const decision = draft.kind === "decision";
+  // Neither can be asked anything without a key, its list of models included.
+  const needsKey = claude || decision;
+  // A saved AI can't become a decision model or stop being one: features are set to it.
+  const kinds = AI_KINDS.filter((kind) => !connection || (kind === "decision") === (connection.kind === "decision"));
   const keyAvailable = Boolean(draft.api_key) || (hasApiKey && !clearKey);
 
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) =>
@@ -85,7 +101,7 @@ export default function AiConnectionDialog({ connection, onClose, onChanged, onU
   // The provider's own list, refetched a moment after the URL or key stops changing; the field still takes any name.
   useEffect(() => {
     const baseUrl = draft.base_url.trim();
-    if (!baseUrl || (draft.kind === "anthropic" && !draft.api_key && (!hasApiKey || clearKey))) {
+    if (!baseUrl || (draft.kind !== "openai" && !draft.api_key && (!hasApiKey || clearKey))) {
       setModels([]);
       setModelsError(null);
       // A fetch it cancels can't say it's done.
@@ -121,13 +137,11 @@ export default function AiConnectionDialog({ connection, onClose, onChanged, onU
     };
   }, [connection, draft.kind, draft.base_url, draft.api_key, clearKey, hasApiKey, onUnauthorized]);
 
-  // Claude has one address, filled in; switching away from it leaves the field for the other kind's own.
   const switchKind = (kind: AiKind) =>
     setDraft((current) => ({
       ...current,
       kind,
-      base_url:
-        kind === "anthropic" ? CLAUDE_BASE_URL : current.base_url.trim() === CLAUDE_BASE_URL ? "" : current.base_url,
+      base_url: baseUrlFor(kind, current.base_url),
       // Claude always thinks, so there's no "none" to ask it for.
       reasoning_effort: kind === "anthropic" && current.reasoning_effort === "none" ? "low" : current.reasoning_effort,
     }));
@@ -142,7 +156,7 @@ export default function AiConnectionDialog({ connection, onClose, onChanged, onU
       model: draft.model.trim(),
       timeout_ms: Number(draft.timeout_ms),
       concurrency: Number(draft.concurrency),
-      reasoning_effort: draft.reasoning_effort,
+      reasoning_effort: decision ? null : draft.reasoning_effort,
       vision,
     };
     try {
@@ -213,7 +227,7 @@ export default function AiConnectionDialog({ connection, onClose, onChanged, onU
     }
   };
 
-  const ready = Boolean(draft.base_url.trim() && draft.model.trim() && (!claude || keyAvailable));
+  const ready = Boolean(draft.base_url.trim() && draft.model.trim() && (!needsKey || keyAvailable));
   const showSavedKey = hasApiKey && !clearKey && !draft.api_key;
   const disabled = busy !== null;
 
@@ -229,20 +243,29 @@ export default function AiConnectionDialog({ connection, onClose, onChanged, onU
       </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <Segmented
-            fullWidth
-            disabled={disabled}
-            label={t("adminSettings.ai.connection.kind")}
-            value={draft.kind}
-            options={AI_KINDS.map((kind) => ({ value: kind, label: t(`adminSettings.ai.connection.kinds.${kind}`) }))}
-            onChange={switchKind}
-          />
+          <Stack direction="row" alignItems="center">
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Segmented
+                fullWidth
+                disabled={disabled}
+                label={t("adminSettings.ai.connection.kind")}
+                value={draft.kind}
+                options={kinds.map((kind) => ({ value: kind, label: t(`adminSettings.ai.connection.kinds.${kind}`) }))}
+                onChange={switchKind}
+              />
+            </Box>
+            <HelpTip text={t("adminSettings.ai.connection.decisionHelp")} />
+          </Stack>
           <TextField
             label={t("adminSettings.ai.connection.baseUrl")}
             value={draft.base_url}
             onChange={(event) => update("base_url", event.target.value)}
             helperText={
-              claude ? t("adminSettings.ai.connection.baseUrlHintClaude") : t("adminSettings.ai.connection.baseUrlHint")
+              claude
+                ? t("adminSettings.ai.connection.baseUrlHintClaude")
+                : decision
+                  ? t("adminSettings.ai.connection.baseUrlHintDecision")
+                  : t("adminSettings.ai.connection.baseUrlHint")
             }
             disabled={disabled}
             fullWidth
@@ -261,13 +284,13 @@ export default function AiConnectionDialog({ connection, onClose, onChanged, onU
               <TextField
                 {...params}
                 label={t("adminSettings.ai.connection.model")}
-                placeholder={claude ? "claude-haiku-5-5" : undefined}
+                placeholder={claude ? "claude-haiku-5-5" : decision ? "jev-latest" : undefined}
                 helperText={
                   modelsError
                     ? t("adminSettings.ai.connection.modelsUnavailable", { error: modelsError })
                     : models.length
                       ? t("adminSettings.ai.connection.modelsAvailable", { count: models.length })
-                      : claude && !keyAvailable
+                      : needsKey && !keyAvailable
                         ? t("adminSettings.ai.connection.modelsNeedKey")
                         : undefined
                 }
@@ -289,7 +312,9 @@ export default function AiConnectionDialog({ connection, onClose, onChanged, onU
                   ? t("adminSettings.ai.connection.keySet")
                   : claude
                     ? t("adminSettings.ai.connection.keyRequiredClaude")
-                    : t("adminSettings.ai.connection.keyOptional")
+                    : decision
+                      ? t("adminSettings.ai.connection.keyRequiredDecision")
+                      : t("adminSettings.ai.connection.keyOptional")
             }
             disabled={disabled}
             autoComplete="new-password"
@@ -337,50 +362,56 @@ export default function AiConnectionDialog({ connection, onClose, onChanged, onU
               fullWidth
             />
           </Stack>
-          {/* A select can't hold null, so "" stands for sending nothing. */}
-          <TextField
-            select
-            label={
-              claude ? t("adminSettings.ai.connection.effortClaude") : t("adminSettings.ai.connection.reasoningEffort")
-            }
-            value={draft.reasoning_effort ?? ""}
-            onChange={(event) => update("reasoning_effort", (event.target.value || null) as ReasoningEffort | null)}
-            helperText={
-              claude
-                ? t("adminSettings.ai.connection.effortClaudeHint")
-                : t("adminSettings.ai.connection.reasoningEffortHint")
-            }
-            disabled={disabled}
-            fullWidth
-          >
-            <MenuItem value="">
-              {claude
-                ? t("adminSettings.ai.connection.effortClaudeDefault")
-                : t("adminSettings.ai.connection.reasoningEffortDefault")}
-            </MenuItem>
-            {REASONING_EFFORTS.filter((effort) => !claude || effort !== "none").map((effort) => (
-              <MenuItem key={effort} value={effort}>
-                {t(`adminSettings.ai.connection.reasoningEffortLevels.${effort}`)}
-              </MenuItem>
-            ))}
-          </TextField>
-          <Stack direction="row" alignItems="center">
-            <FormControlLabel
-              sx={{ ml: 0, mr: 0.5 }}
-              control={
-                <Switch
-                  checked={vision}
-                  disabled={disabled}
-                  onChange={(event) => {
-                    setVisionSet(true);
-                    update("vision", event.target.checked);
-                  }}
+          {!decision && (
+            <>
+              {/* A select can't hold null, so "" stands for sending nothing. */}
+              <TextField
+                select
+                label={
+                  claude
+                    ? t("adminSettings.ai.connection.effortClaude")
+                    : t("adminSettings.ai.connection.reasoningEffort")
+                }
+                value={draft.reasoning_effort ?? ""}
+                onChange={(event) => update("reasoning_effort", (event.target.value || null) as ReasoningEffort | null)}
+                helperText={
+                  claude
+                    ? t("adminSettings.ai.connection.effortClaudeHint")
+                    : t("adminSettings.ai.connection.reasoningEffortHint")
+                }
+                disabled={disabled}
+                fullWidth
+              >
+                <MenuItem value="">
+                  {claude
+                    ? t("adminSettings.ai.connection.effortClaudeDefault")
+                    : t("adminSettings.ai.connection.reasoningEffortDefault")}
+                </MenuItem>
+                {REASONING_EFFORTS.filter((effort) => !claude || effort !== "none").map((effort) => (
+                  <MenuItem key={effort} value={effort}>
+                    {t(`adminSettings.ai.connection.reasoningEffortLevels.${effort}`)}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <Stack direction="row" alignItems="center">
+                <FormControlLabel
+                  sx={{ ml: 0, mr: 0.5 }}
+                  control={
+                    <Switch
+                      checked={vision}
+                      disabled={disabled}
+                      onChange={(event) => {
+                        setVisionSet(true);
+                        update("vision", event.target.checked);
+                      }}
+                    />
+                  }
+                  label={t("adminSettings.ai.connection.vision")}
                 />
-              }
-              label={t("adminSettings.ai.connection.vision")}
-            />
-            <HelpTip text={t("adminSettings.ai.connection.visionHelp")} />
-          </Stack>
+                <HelpTip text={t("adminSettings.ai.connection.visionHelp")} />
+              </Stack>
+            </>
+          )}
           {status && <Alert severity="success">{status}</Alert>}
           {error && <Alert severity="error">{error}</Alert>}
         </Stack>

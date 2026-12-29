@@ -32,6 +32,8 @@ enum ReasoningEffort {
 enum AiProviderKind {
   openai
   anthropic
+  /// Picks from a list of options and writes no text, so only categorization can use it.
+  decision
 }
 
 model User {

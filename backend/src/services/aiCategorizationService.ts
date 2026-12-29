@@ -8,6 +8,7 @@ import { createLog } from "./auditLog";
 import { createNotification } from "./notificationService";
 import { setPrintCategory } from "./printCategoryService";
 import { listClaudeModels } from "./aiAnthropicClient";
+import { askDecision, decisionModelsUrl } from "./aiDecisionClient";
 import { resolveAiProvider, type ResolvedAiProvider } from "./aiConnectionService";
 import {
   askProvider,
@@ -27,7 +28,10 @@ type RequestSettings = ProviderSettings & { sendImage: boolean };
 
 export async function getAiCategorizationSettings(): Promise<AiCategorizationSettings> {
   const prefs = await getAiCategorizationPrefs();
-  return { ...prefs, ...(await resolveAiProvider(prefs.aiConnectionId)) };
+  const provider = await resolveAiProvider(prefs.aiConnectionId);
+  // A decision model spreads its confidence over every category, so the threshold set for the others says nothing
+  // about it: until there's one of its own, its picks are only suggested.
+  return { ...prefs, ...provider, ...(provider.kind === "decision" ? { mode: "suggest" as const } : {}) };
 }
 
 /** AI's suggestions are only shown while categorization is on; switched off, they stay stored for when it's back. */
@@ -124,6 +128,47 @@ function candidateByLabel(candidates: LabelledCandidate[], answer: string): Labe
   return loose.length === 1 ? loose[0] : undefined;
 }
 
+// "Classify this 3D-print model" pulled answers toward 3D printer categories; ask about the object instead.
+const PICK_CATEGORY =
+  "Pick the candidate category that best fits this model. It is a file for a physical object that gets 3D printed, " +
+  "so choose by what the printed object is or is used for, not by the fact that it is 3D printed. " +
+  "Categories about 3D printers fit only parts and accessories for a 3D printer itself.";
+
+/** What a provider is told about the model itself. */
+function describeModel(print: Print, current: LabelledCandidate | undefined): string[] {
+  return [
+    `Title: ${print.title ?? print.name}`,
+    `Tags: ${print.tags.join(", ") || "none"}`,
+    `Creator: ${print.creator ?? "unknown"}`,
+    `Source: ${print.sourceProvider ?? "unknown"}`,
+    ...(current ? [`Current category: ${current.label}`] : []),
+    `Description: ${plainText(print.notes) || "none"}`,
+  ];
+}
+
+/** The same question for a decision model, which gives no reason for its pick. */
+async function requestDecision(
+  print: Print,
+  candidates: LabelledCandidate[],
+  current: LabelledCandidate | undefined,
+  settings: RequestSettings,
+  attempts: number,
+): Promise<ProviderResult> {
+  const image = await previewPart(print.id, settings.sendImage, true);
+  const { option, confidence } = await askDecision({
+    settings,
+    state: describeModel(print, current).join("\n"),
+    image: image ? image.image_url.url.slice(image.image_url.url.indexOf(",") + 1) : null,
+    pick: `${PICK_CATEGORY} If the model has a current category that still fits, pick it again.`,
+    fits: "Does at least one of these categories fit what the 3D printed object is or is used for?",
+    options: candidates.map((candidate) => candidate.label),
+    attempts,
+    log: log.child({ print: print.id, model: settings.model }),
+  });
+  const chosen = option === null ? undefined : candidates.find((candidate) => candidate.label === option);
+  return { categoryId: chosen?.id ?? null, confidence, reason: "" };
+}
+
 async function requestProvider(
   print: Print,
   categories: Candidate[],
@@ -131,17 +176,15 @@ async function requestProvider(
   attempts = 3,
 ): Promise<ProviderResult> {
   const candidates = withLabels(categories);
-  const image = await previewPart(print.id, settings.sendImage);
   // A model that already has a category says so; on its own the model often misses an obvious fit.
   const current = print.categoryId ? candidates.find((candidate) => candidate.id === print.categoryId) : undefined;
+  if (settings.kind === "decision") return requestDecision(print, candidates, current, settings, attempts);
+  const image = await previewPart(print.id, settings.sendImage);
   const content: ProviderContent = [
     {
       type: "text",
       text: [
-        // "Classify this 3D-print model" pulled answers toward 3D printer categories; ask about the object instead.
-        "Pick the candidate category that best fits this model. It is a file for a physical object that gets 3D printed, " +
-          "so choose by what the printed object is or is used for, not by the fact that it is 3D printed. " +
-          "Categories about 3D printers fit only parts and accessories for a 3D printer itself.",
+        PICK_CATEGORY,
         "Give a short reason first, then the full path of the candidate you pick, exactly as listed. " +
           "If the model has a current category that still fits, pick it again. Use null only if no candidate fits.",
         // What every model shares comes first, so a provider can reuse the prompt prefix it already read: on a CPU,
@@ -150,12 +193,7 @@ async function requestProvider(
         ...candidates.map((candidate) => candidate.label),
         "",
         "The model:",
-        `Title: ${print.title ?? print.name}`,
-        `Tags: ${print.tags.join(", ") || "none"}`,
-        `Creator: ${print.creator ?? "unknown"}`,
-        `Source: ${print.sourceProvider ?? "unknown"}`,
-        ...(current ? [`Current category: ${current.label}`] : []),
-        `Description: ${plainText(print.notes) || "none"}`,
+        ...describeModel(print, current),
       ].join("\n"),
     },
   ];
@@ -702,6 +740,7 @@ const MODEL_LIST_TIMEOUT_MS = 10_000;
 /**
  * The models a provider serves, so the settings form can suggest them: from the OpenAI-style `GET /models` that
  * Ollama, LM Studio, vLLM, OpenAI, OpenRouter and Gemini all answer, or from Anthropic's Models API for Claude.
+ * TypeSafe lists its own as `models`, by name.
  */
 export async function listAiProviderModels(provider: {
   kind: AiProviderKind;
@@ -711,18 +750,19 @@ export async function listAiProviderModels(provider: {
   if (provider.kind === "anthropic") return listClaudeModels(provider, MODEL_LIST_TIMEOUT_MS);
   if (!provider.baseUrl) return { ok: false, error: "Set the API base URL first" };
   try {
-    const response = await fetch(`${provider.baseUrl.replace(/\/+$/, "")}/models`, {
+    const baseUrl = provider.baseUrl.replace(/\/+$/, "");
+    const response = await fetch(provider.kind === "decision" ? decisionModelsUrl(baseUrl) : `${baseUrl}/models`, {
       headers: provider.apiKey ? { authorization: `Bearer ${provider.apiKey}` } : {},
       signal: AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS),
     });
     if (!response.ok) return { ok: false, error: `AI provider returned HTTP ${response.status}` };
-    const body = (await response.json()) as { data?: unknown };
-    const ids = Array.isArray(body.data)
-      ? body.data.flatMap((item) =>
-          item && typeof item === "object" && typeof (item as { id?: unknown }).id === "string"
-            ? [(item as { id: string }).id]
-            : [],
-        )
+    const body = (await response.json()) as { data?: unknown; models?: unknown };
+    const listed = body.data ?? (provider.kind === "decision" ? body.models : undefined);
+    const ids = Array.isArray(listed)
+      ? listed.flatMap((item: { id?: unknown; name?: unknown } | null) => {
+          const id = item?.id ?? (provider.kind === "decision" ? item?.name : undefined);
+          return typeof id === "string" ? [id] : [];
+        })
       : [];
     return { ok: true, models: [...new Set(ids)].toSorted((a, b) => a.localeCompare(b)) };
   } catch (error) {

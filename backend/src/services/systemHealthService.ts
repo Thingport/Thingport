@@ -18,6 +18,7 @@ import { resolveAiConnection } from "./aiConnectionService";
 import { testFlaresolverr } from "./flaresolverr";
 import {
   flaresolverrUrlPolicyError,
+  getAiCategorizationPrefs,
   getFlaresolverrUrl,
   getSmtpSettings,
   isAllowedFlaresolverrUrl,
@@ -231,7 +232,9 @@ async function checkProvider(id: ProviderId): Promise<Found> {
 }
 
 async function checkAi(): Promise<Found> {
-  const connection = await resolveAiConnection(null);
+  // Without a default, the one AI in use may be a decision model, which can't be it.
+  const connection =
+    (await resolveAiConnection(null)) ?? (await resolveAiConnection((await getAiCategorizationPrefs()).aiConnectionId));
   if (!connection) return found("not_configured", "not_configured");
   const facts = { host: hostOf(connection.baseUrl), model: connection.model };
   const start = Date.now();
@@ -243,8 +246,9 @@ async function checkAi(): Promise<Found> {
   });
   const latency_ms = Date.now() - start;
   if (!result.ok) return found("error", "unreachable", facts, result.error);
-  // Some providers list nothing they'd still answer for, so a missing model is a warning, not a failure.
-  if (result.models.length && !result.models.includes(connection.model)) {
+  // Some providers list nothing they'd still answer for, so a missing model is a warning, not a failure. TypeSafe lists
+  // only its aliases, never the versions it takes too.
+  if (connection.kind !== "decision" && result.models.length && !result.models.includes(connection.model)) {
     return { ...found("warning", "model_missing", facts), latency_ms };
   }
   return { ...found("ok", "ok", facts), latency_ms };

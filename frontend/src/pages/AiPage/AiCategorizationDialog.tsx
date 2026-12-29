@@ -15,7 +15,7 @@ import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import { UnauthorizedError } from "../../api/client";
 import { settingsApi, type AiCategorizationSettings } from "../../api/settings";
-import type { AiConnection } from "../../api/aiConnections";
+import { writesText, type AiConnection } from "../../api/aiConnections";
 import SectionedDialog from "../../components/SectionedDialog";
 import HelpTip from "../../components/HelpTip";
 import type { FeatureSection } from "./FeatureTile";
@@ -59,6 +59,12 @@ export default function AiCategorizationDialog({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // A decision model's confidence can't be held against the threshold, so the backend only suggests with one.
+  const suggestOnly = connections.some(
+    (connection) => connection.id === draft.ai_connection_id && !writesText(connection),
+  );
+  const mode = suggestOnly ? "suggest" : draft.mode;
 
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setSaved(false);
@@ -113,20 +119,23 @@ export default function AiCategorizationDialog({
             onChange={(id) => update("ai_connection_id", id)}
             disabled={saving}
           />
-          <FormControl fullWidth>
-            <InputLabel id="ai-mode-label">{t("adminSettings.aiCategorization.mode")}</InputLabel>
-            <Select
-              labelId="ai-mode-label"
-              label={t("adminSettings.aiCategorization.mode")}
-              value={draft.mode}
-              onChange={(event) => update("mode", event.target.value as Draft["mode"])}
-              disabled={saving}
-            >
-              <MenuItem value="suggest">{t("adminSettings.aiCategorization.suggest")}</MenuItem>
-              <MenuItem value="auto">{t("adminSettings.aiCategorization.auto")}</MenuItem>
-            </Select>
-          </FormControl>
-          {draft.mode === "auto" && (
+          <Stack direction="row" alignItems="center">
+            <FormControl fullWidth>
+              <InputLabel id="ai-mode-label">{t("adminSettings.aiCategorization.mode")}</InputLabel>
+              <Select
+                labelId="ai-mode-label"
+                label={t("adminSettings.aiCategorization.mode")}
+                value={mode}
+                onChange={(event) => update("mode", event.target.value as Draft["mode"])}
+                disabled={saving || suggestOnly}
+              >
+                <MenuItem value="suggest">{t("adminSettings.aiCategorization.suggest")}</MenuItem>
+                <MenuItem value="auto">{t("adminSettings.aiCategorization.auto")}</MenuItem>
+              </Select>
+            </FormControl>
+            {suggestOnly && <HelpTip text={t("adminSettings.aiCategorization.suggestOnly")} />}
+          </Stack>
+          {mode === "auto" && (
             <TextField
               type="number"
               label={t("adminSettings.aiCategorization.threshold")}

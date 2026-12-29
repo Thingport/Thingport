@@ -2027,7 +2027,7 @@
         "heading": "AI",
         "connection": {
           "heading": "Models",
-          "subtitle": "The AIs Thingport's features use: OpenAI-compatible services, or Claude.",
+          "subtitle": "The AIs Thingport's features use: OpenAI-compatible services, Claude, or decision models.",
           "gridHint": "Click an AI to make it the default. Double-click to edit or test it, or right-click for more.",
           "add": "Add AI model",
           "addTitle": "Add AI model",
@@ -2040,6 +2040,7 @@
           "deleteDefaultMessage": "This is the default AI. The next one becomes the default, and features set to this AI will use it.",
           "defaultTooltip": "Default AI · {{host}}",
           "tileTooltip": "{{host}} · Click to make it the default",
+          "decisionTooltip": "{{host}} · Only for categorization",
           "defaultAria": "{{model}}, {{host}}, default AI",
           "defaultStatus": "Default · {{host}}",
           "emptyTitle": "No AI yet",
@@ -2074,12 +2075,16 @@
           "saving": "Checking connection…",
           "failed": "Failed to load or save the AI.",
           "kind": "Type",
+          "decisionHelp": "A decision model, such as TypeSafe's Jev, picks from a list and says how sure it is instead of writing text. It's fast and cheap, but only AI categorization can use it, and it gives no reason for its pick. An AI's type can't be changed to or from it later.",
           "kinds": {
             "openai": "OpenAI-compatible",
-            "anthropic": "Claude"
+            "anthropic": "Claude",
+            "decision": "Decision model"
           },
           "baseUrlHintClaude": "Leave it as it is unless you reach Claude through a proxy.",
+          "baseUrlHintDecision": "TypeSafe: https://api.typesafe.ai/v1 · OpenRouter: https://openrouter.ai/api/v1",
           "keyRequiredClaude": "Required: an Anthropic API key, from console.anthropic.com under API keys.",
+          "keyRequiredDecision": "Required: an API key from TypeSafe or OpenRouter, whichever the address is.",
           "modelsNeedKey": "Enter the API key to list the models it may use.",
           "effortClaude": "Effort",
           "effortClaudeHint": "How much Claude thinks before it answers. Lower is faster and cheaper, and these tasks rarely need more than Low.",
@@ -2117,6 +2122,7 @@
         "suggest": "Suggest for review",
         "auto": "Apply automatically",
         "threshold": "Auto-apply confidence threshold",
+        "suggestOnly": "Decision models only suggest for now: their confidence isn't comparable to other AIs'.",
         "onImport": "Categorize new imports",
         "sendImage": "Send the first preview image",
         "save": "Save settings",
