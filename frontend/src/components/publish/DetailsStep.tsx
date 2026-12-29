@@ -149,36 +149,38 @@ export default function DetailsStep({ form, input, rules, measured, licenses, si
         isOptionEqualToValue={(a, b) => a.id === b.id}
         renderInput={(params) => <TextField {...params} required label={t("publish.details.category", { site })} />}
       />
-      <Autocomplete
-        size="small"
-        multiple
-        freeSolo
-        options={[]}
-        value={input.tags}
-        onChange={(_event, next) =>
-          onChange({ tags: [...new Set(next.map((tag) => String(tag).trim()).filter(Boolean))] })
-        }
-        renderTags={(tags, getTagProps) =>
-          tags.map((tag, i) => <Chip size="small" label={tag} {...getTagProps({ index: i })} key={tag} />)
-        }
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            label={t("publish.details.tags")}
-            placeholder={t("publish.details.tagsHint")}
-            error={longTag || manyTags}
-            helperText={
-              longTag
-                ? t("publish.missing.tagLong", { tagMax: tagMaxOf(rules) })
-                : manyTags
-                  ? t("publish.missing.tagCount", { max: rules.tagsMax })
-                  : rules.listedTagsOnly
-                    ? t("publish.details.listedTags", { site })
-                    : undefined
-            }
-          />
-        )}
-      />
+      {!rules.noTags && (
+        <Autocomplete
+          size="small"
+          multiple
+          freeSolo
+          options={[]}
+          value={input.tags}
+          onChange={(_event, next) =>
+            onChange({ tags: [...new Set(next.map((tag) => String(tag).trim()).filter(Boolean))] })
+          }
+          renderTags={(tags, getTagProps) =>
+            tags.map((tag, i) => <Chip size="small" label={tag} {...getTagProps({ index: i })} key={tag} />)
+          }
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label={t("publish.details.tags")}
+              placeholder={t("publish.details.tagsHint")}
+              error={longTag || manyTags}
+              helperText={
+                longTag
+                  ? t("publish.missing.tagLong", { tagMax: tagMaxOf(rules) })
+                  : manyTags
+                    ? t("publish.missing.tagCount", { max: rules.tagsMax })
+                    : rules.listedTagsOnly
+                      ? t("publish.details.listedTags", { site })
+                      : undefined
+              }
+            />
+          )}
+        />
+      )}
       <Stack direction="row" alignItems="center" spacing={1} useFlexGap flexWrap="wrap">
         <Segmented<PublishSource>
           label={t("publish.details.origin")}

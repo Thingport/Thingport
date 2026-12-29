@@ -7566,7 +7566,8 @@
         "no-profiles": "{{site}} priima modelius su Bambu Studio 3MF, o šis modelis jų neturi.",
         "license-forbids": "Jo šaltinio licencija neleidžia skelbti remikso.",
         "already-there": "Jis atkeliavo iš {{site}}.",
-        "no-files": "Nėra modelio failo ar spaudinio, kurį būtų galima paskelbti."
+        "no-files": "Nėra modelio failo ar spaudinio, kurį būtų galima paskelbti.",
+        "no-files-of-types": "{{site}} priima tik {{types}} failus, o šis modelis tokio modelio failo ar spaudinio neturi."
       },
       "refused": {
         "failed": "Nepavyko pradėti skelbti. Bandykite dar kartą.",
@@ -7644,6 +7645,7 @@
       },
       "files": {
         "count": "{{count}} iš {{total}} failų",
+        "types": "{{site}} priima tik {{types}} failus.",
         "include": "Paskelbti {{name}}",
         "role": {
           "MODEL": "Modelis",

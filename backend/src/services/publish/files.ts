@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import type { Plate } from "@prisma/client";
 import { prisma } from "../../db";
 import { withModel } from "../../modelFiles/lane";
@@ -87,3 +88,18 @@ export const readToPublish = (source: FileToPublish): Promise<Buffer> =>
 /** Its file copied to `to`, a file of the run's own: what's checked is what's sent, whatever happens to it meanwhile. */
 export const copyToPublish = (source: FileToPublish, to: string): Promise<void> =>
   withFileToPublish(source, (file) => fs.copyFile(file, to));
+
+/** One of the model's pictures as every site takes them: a JPEG or a PNG as it is, anything else made a JPEG. */
+export async function pictureToPublish(
+  printId: string,
+  id: string,
+): Promise<{ bytes: Buffer; ext: "jpg" | "png"; type: string }> {
+  const bytes = await readToPublish({ printId, kind: "picture", id });
+  const meta = await sharp(bytes)
+    .metadata()
+    .catch(() => null);
+  if (!meta?.format) throw new PublishFailure("upload-failed", "One of its pictures can't be read");
+  if (meta.format === "png") return { bytes, ext: "png", type: "image/png" };
+  const sent = meta.format === "jpeg" ? bytes : await sharp(bytes).rotate().jpeg({ quality: 90 }).toBuffer();
+  return { bytes: sent, ext: "jpg", type: "image/jpeg" };
+}

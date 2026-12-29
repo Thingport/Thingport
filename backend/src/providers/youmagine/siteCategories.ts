@@ -84,3 +84,82 @@ export const YOUMAGINE_SITE_CATEGORIES: readonly YoumagineSiteCategory[] = [
   { id: 214, name: "People and animals", parent: 11 },
   { id: 215, name: "Objects", parent: 11 },
 ];
+
+/** The general categories its upload form offers every designer (the RC ones are its store's), with the types each has
+ *  and the group those are sent under. The ids and types are the site's (`/premium_categories/<id>/subcategories`), which
+ *  names no category there, so these names say what its types are. */
+export const YOUMAGINE_GENERAL_CATEGORIES: readonly {
+  id: number;
+  name: string;
+  group: number | null;
+  types: readonly { id: number; name: string }[];
+}[] = [
+  {
+    id: 4,
+    name: "Spare Parts",
+    group: 13,
+    types: [
+      { id: 132, name: "Auto" },
+      { id: 133, name: "Kitchenware" },
+      { id: 134, name: "Plumbing" },
+      { id: 135, name: "Other" },
+    ],
+  },
+  {
+    id: 5,
+    name: "Figures",
+    group: 14,
+    types: [
+      { id: 136, name: "Characters" },
+      { id: 137, name: "Animals" },
+      { id: 138, name: "Tabletop Gaming" },
+      { id: 139, name: "Statues" },
+    ],
+  },
+  {
+    id: 6,
+    name: "Home",
+    group: 15,
+    types: [
+      { id: 140, name: "Decor" },
+      { id: 141, name: "Storage & Organization" },
+      { id: 142, name: "Kitchen" },
+      { id: 143, name: "Garden" },
+      { id: 144, name: "Furniture" },
+    ],
+  },
+  {
+    id: 7,
+    name: "Tools",
+    group: 16,
+    types: [
+      { id: 145, name: "Hand Tools" },
+      { id: 146, name: "Jigs & Fixtures" },
+      { id: 147, name: "Enclosures" },
+      { id: 148, name: "Adapters & Mounts" },
+    ],
+  },
+  {
+    id: 8,
+    name: "Art",
+    group: 17,
+    types: [
+      { id: 149, name: "Sculptures" },
+      { id: 150, name: "Vases" },
+      { id: 151, name: "Wall Art" },
+      { id: 152, name: "Abstract" },
+    ],
+  },
+  {
+    id: 9,
+    name: "Education",
+    group: 18,
+    types: [
+      { id: 153, name: "STEM" },
+      { id: 154, name: "Anatomy" },
+      { id: 155, name: "Geography" },
+      { id: 156, name: "Mechanical" },
+    ],
+  },
+  { id: 10, name: "Other", group: null, types: [] },
+];

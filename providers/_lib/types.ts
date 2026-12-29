@@ -156,9 +156,14 @@ export type PublishRules = {
   /** What of the model goes: "profiles" its 3MFs, each a print profile on the site (MakerWorld), or "files" its files
    *  as they are, in their folders (Printables). */
   content: "profiles" | "files";
+  /** The kinds of file it takes, by extension in lower case, for "files": the model's others aren't offered. Absent, it
+   *  takes any. */
+  fileTypes?: readonly string[];
   /** Characters a print profile's title may have, and pictures each needs (a photo of it printed), for "profiles". */
   profileTitleMax?: number;
   profilePictures?: number;
+  /** The site has no tags: the wizard doesn't ask for them. */
+  noTags?: true;
   /** Tags a model may have, where the site limits them: more and it's refused, none dropped. */
   tagsMax?: number;
   /** Characters a tag may have, where the site takes fewer than the 100 Thingport does: a longer one is refused. */

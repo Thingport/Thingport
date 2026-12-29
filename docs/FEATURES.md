@@ -27,7 +27,7 @@ Everything Thingport does, each with its page in the docs. The [README](../READM
 - **[Open in your slicer](features/slicers.md)**
 - **[Send to your printer or a webhook: OctoPrint, Klipper, PrusaLink, Home Assistant, n8n, Node-RED](guides/send-to.md)**
 - **[Adapted 3MFs: a model opens in your slicer as if it had been made there, for your printer](features/adapted-3mf.md)**
-- **[Publish to ten sites: MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline and eufyMake, several at once](features/publishing.md)**
+- **[Publish to twelve sites: MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline, eufyMake, YouMagine and Redpah, several at once](features/publishing.md)**
 - **[Pictures of a model on real surfaces, for when there's no photo of a print](features/3d-previews.md#pictures-on-real-surfaces)**
 - **[Printed or not: print records, and "Did you print it?" after a download](guides/tools.md#record-a-completed-print)**
 - **[Print profiles on the model page, with their print time, filament and plates](features/importing.md#what-comes-with-a-model)**

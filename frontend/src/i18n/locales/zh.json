@@ -6868,7 +6868,8 @@
         "no-profiles": "{{site}} 只接受带 Bambu Studio 3MF 的模型，而这个模型没有。",
         "license-forbids": "其来源的许可证不允许发布改编作品。",
         "already-there": "它来自 {{site}}。",
-        "no-files": "没有可发布的模型文件或打印件。"
+        "no-files": "没有可发布的模型文件或打印件。",
+        "no-files-of-types": "{{site}} 只接受 {{types}} 文件，而此模型没有这类模型文件或打印件。"
       },
       "refused": {
         "failed": "无法开始发布。请重试。",
@@ -6943,6 +6944,7 @@
       },
       "files": {
         "count": "{{count}} / {{total}} 个文件",
+        "types": "{{site}} 只接受 {{types}} 文件。",
         "include": "发布 {{name}}",
         "role": {
           "MODEL": "模型",

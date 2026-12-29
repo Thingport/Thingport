@@ -39,7 +39,15 @@ import PublishProgress from "./PublishProgress";
 import { useDescriptionLengths } from "./useDescriptionLengths";
 import { useLostStarts } from "./useLostStarts";
 import FilesStep from "./FilesStep";
-import { isOpenJob, missingByStep, openingStep, sentProfiles, stepsFor, type PublishStep } from "./publishSteps";
+import {
+  isOpenJob,
+  missingByStep,
+  openingStep,
+  problemText,
+  sentProfiles,
+  stepsFor,
+  type PublishStep,
+} from "./publishSteps";
 import SendStep from "./SendStep";
 
 const enter = keyframes`
@@ -72,7 +80,7 @@ export default function PublishDialog({
   onRunning,
   onUnauthorized,
 }: Props) {
-  const { t } = useTranslation(["models", "common"]);
+  const { t, i18n } = useTranslation(["models", "common"]);
   const showToast = useToast();
   const site = isProviderId(provider) ? MANIFESTS[provider].name : provider;
   // Where the user connects an account of their own in a dialog (Thingiverse), the wizard opens it.
@@ -362,7 +370,7 @@ export default function PublishDialog({
           <Stack spacing={2} alignItems="center" role="alert" sx={{ py: 4, textAlign: "center" }}>
             {form.problems.map((problem) => (
               <Typography key={problem} variant="body1">
-                {t(`models:publish.problems.${problem}`, { site })}
+                {rules && t(...problemText(problem, rules, site, i18n.language))}
               </Typography>
             ))}
             {form.problems.includes("not-signed-in") && account && (
@@ -404,7 +412,7 @@ export default function PublishDialog({
             {shown === "profiles" && (
               <ProfilesStep form={form} input={input} rules={rules} checks={checks} print={print} onChange={update} />
             )}
-            {shown === "files" && <FilesStep form={form} input={input} onChange={update} />}
+            {shown === "files" && <FilesStep form={form} input={input} rules={rules} site={site} onChange={update} />}
             {shown === "send" && missing && (
               <SendStep
                 input={input}

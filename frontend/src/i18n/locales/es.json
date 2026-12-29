@@ -7418,7 +7418,8 @@
         "no-profiles": "{{site}} acepta modelos con 3MF de Bambu Studio, y este modelo no tiene ninguno.",
         "license-forbids": "La licencia de su origen no permite publicar un remix.",
         "already-there": "Viene de {{site}}.",
-        "no-files": "No hay ningún archivo de modelo ni impresión que publicar."
+        "no-files": "No hay ningún archivo de modelo ni impresión que publicar.",
+        "no-files-of-types": "{{site}} solo acepta archivos {{types}}, y este modelo no tiene ningún archivo de modelo ni impresión de esos tipos."
       },
       "refused": {
         "failed": "No se pudo empezar a publicar. Inténtalo de nuevo.",
@@ -7495,6 +7496,7 @@
       },
       "files": {
         "count": "{{count}} de {{total}} archivos",
+        "types": "{{site}} solo acepta archivos {{types}}.",
         "include": "Publicar {{name}}",
         "role": {
           "MODEL": "Modelo",

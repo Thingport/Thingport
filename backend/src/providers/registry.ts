@@ -770,6 +770,7 @@ export const PROVIDERS = {
     browse: youmagineBrowse,
     trending: youmagineTrending,
     details: youmagineDetails,
+    publish: lazyPublisher(async () => (await import("./youmagine/publish")).youmaginePublisher),
   },
   redpah: {
     starterCategories: redpahCategories,
@@ -782,6 +783,7 @@ export const PROVIDERS = {
     browse: redpahBrowse,
     trending: redpahTrending,
     details: redpahDetails,
+    publish: lazyPublisher(async () => (await import("./redpah/publish")).redpahPublisher),
   },
 } satisfies { [K in ProviderId]: Entry<K> } as { readonly [K in ProviderId]: ProviderBackend };
 

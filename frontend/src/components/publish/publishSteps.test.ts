@@ -9,6 +9,7 @@ import {
   lostRunOf,
   missingByStep,
   openingStep,
+  problemText,
   profileStatus,
   sharedLicenses,
   sharedSources,
@@ -118,6 +119,22 @@ describe("the publish wizard's steps", () => {
     expect(missing.profiles).toEqual([]);
     const done = input({ summary: "A coin.", ai_generated: false, files: [{ id: "p1", kind: "plate" }] });
     expect(openingStep(stepsFor(printables), missingByStep(form(), done, printables, {}))).toBe("send");
+  });
+
+  it("asks nothing of the tags where the site has none", () => {
+    const redpah: PublishRules = { ...printables, summaryMax: undefined, noTags: true, tagsMax: 1, tagMax: 3 };
+    expect(missingByStep(form(), input({ tags: ["coins", "carts"] }), redpah, {}).details).not.toEqual(
+      expect.arrayContaining([expect.stringContaining("tag")]),
+    );
+  });
+
+  it("names the kinds of file a site takes where the model has none of them", () => {
+    const redpah: PublishRules = { ...printables, fileTypes: ["stl", "txt", "pdf"] };
+    expect(problemText("no-files", redpah, "Redpah", "en")).toEqual([
+      "models:publish.problems.no-files-of-types",
+      { site: "Redpah", types: "STL, TXT, and PDF" },
+    ]);
+    expect(problemText("no-files", printables, "Printables", "en")[0]).toBe("models:publish.problems.no-files");
   });
 
   it("holds back more tags than the site takes", () => {
