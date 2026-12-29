@@ -7109,7 +7109,12 @@
         "public": "Öffentlich",
         "draftHelp": "Bleibt als Entwurf mit dem ersten Druckprofil auf {{site}}, damit du ihn dort fertigstellst.",
         "privateHelp": "Nur für dich veröffentlicht, sobald {{site}} es geprüft hat. Stell es dort öffentlich, wenn du so weit bist.",
+        "unlisted": "Nicht gelistet",
+        "unlistedHelp": "Erscheint nicht in den Listen und der Suche von {{site}}, aber jeder mit dem Link kann es öffnen. Mach es dort öffentlich, wenn du so weit bist. Dann ändert sich der Link.",
         "publicHelp": "{{site}} prüft öffentliche Modelle, bevor andere sie sehen: Das dauert länger und braucht echte Fotos jedes Drucks.",
+        "publicNowHelp": "{{site}} prüft Modelle nicht vorab: Alle können es sofort sehen.",
+        "files_one": "{{count}} Datei",
+        "files_other": "{{count}} Dateien",
         "measuring": "Die Beschreibung wird für {{site}} geprüft…",
         "before": "Bevor es losgehen kann",
         "summary": "{{title}}: {{profiles}}, {{pictures}}",
@@ -7124,6 +7129,7 @@
         "tagLong": "Kürze die Tags über {{tagMax}} Zeichen",
         "tagCount": "Höchstens {{max}} Tags",
         "description": "Gib eine Beschreibung ein",
+        "descriptionShort": "Schreibe mindestens {{descriptionMin}} Zeichen Beschreibung",
         "descriptionLong": "Kürze die Beschreibung auf {{descriptionMax, number}} Zeichen",
         "descriptionPicturesOnly": "Ergänze Text in der Beschreibung: Bilder von dieser Thingport-Instanz und HTML-Tags gehen dort nicht mit",
         "descriptionLinksLong": "Verwende weniger oder kürzere Links und Bilder: Mit jeder ausgeschriebenen Adresse kommt die Beschreibung auf über {{linksMax, number}} Zeichen",
@@ -7141,8 +7147,7 @@
         "summaryLong": "Kürze die Zusammenfassung",
         "remixNote": "Schreib, was der Remix geändert hat",
         "aiGenerated": "Gib an, ob es mit KI erstellt wurde",
-        "files": "Wähle eine Modelldatei oder einen Druck",
-        "fileCount": "Höchstens {{filesMax}} Dateien"
+        "files": "Wähle eine Modelldatei oder einen Druck"
       },
       "problems": {
         "not-signed-in": "Melde dich zuerst bei {{site}} an, unter Konfiguration → Plattformen.",
@@ -7150,8 +7155,7 @@
         "license-forbids": "Die Lizenz der Quelle erlaubt keinen veröffentlichten Remix.",
         "already-there": "Es stammt von {{site}}.",
         "no-files": "Es gibt keine Modelldatei und keinen Druck zum Veröffentlichen.",
-        "no-files-of-types": "{{site}} nimmt nur Dateien der Typen {{types}} an, und dieses Modell hat keine solche Modelldatei und keinen solchen Druck.",
-        "no-public-url": "{{site}} holt die Dateien von dieser Thingport-Instanz. Dafür braucht sie eine öffentliche URL, die sich aus dem Internet öffnen lässt. Ein Admin legt sie in der Administration fest."
+        "no-files-of-types": "{{site}} nimmt nur Dateien der Typen {{types}} an, und dieses Modell hat keine solche Modelldatei und keinen solchen Druck."
       },
       "refused": {
         "failed": "Die Veröffentlichung konnte nicht gestartet werden. Bitte versuche es erneut.",
@@ -7166,7 +7170,6 @@
         "uploading": "Wird auf {{site}} hochgeladen",
         "draft": "Entwurf wird erstellt",
         "reviewing": "{{site}} prüft es",
-        "fetching": "{{site}} holt die Dateien",
         "profile": "Druckprofil {{n}} von {{total}} wird hinzugefügt",
         "done": "Auf {{site}} veröffentlicht",
         "doneDraft": "Dein Entwurf liegt auf {{site}}",
@@ -7197,8 +7200,6 @@
         "no-description": "{{site}} braucht eine Beschreibung mit Text: Bilder von dieser Thingport-Instanz gehen dort nicht mit.",
         "made-unknown": "Thingport konnte nicht feststellen, ob {{site}} das Modell angelegt hat: Sieh in deinem {{site}}-Konto nach einem unveröffentlichten, bevor du es erneut veröffentlichst.",
         "left-public": "{{site}} hat das Modell angelegt, aber nicht privat gestellt: Dort kann es jeder sehen, bis du es privat stellst oder löschst.",
-        "not-fetched": "{{site}} hat das Modell angelegt, aber nicht alle Dateien geholt: Füge sie dort hinzu oder lösche es. Die öffentliche URL dieser Thingport-Instanz muss sich aus dem Internet öffnen lassen, ohne vorgeschaltete Anmeldung.",
-        "no-public-url": "{{site}} holt die Dateien von dieser Thingport-Instanz. Dafür braucht sie eine öffentliche URL, die sich aus dem Internet öffnen lässt. Ein Admin legt sie in der Administration fest.",
         "description-long": "Die Beschreibung ist als reiner Text, mit ausgeschriebener Adresse jedes Links, zu lang für {{site}}: Kürze sie.",
         "other-account": "Du bist bei einem anderen {{site}}-Konto angemeldet als dem, mit dem das begonnen wurde: Veröffentliche es erneut, um es dorthin zu senden.",
         "link-failed": "Es ist auf {{site}}, aber seine Seite konnte nicht zu den Links des Modells hinzugefügt werden.",

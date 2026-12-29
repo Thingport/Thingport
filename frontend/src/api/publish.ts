@@ -44,8 +44,7 @@ export type PublishModelFile = {
 };
 
 /** Why a model can't be published as it is. */
-export type PublishProblem =
-  "not-signed-in" | "no-profiles" | "no-files" | "license-forbids" | "already-there" | "no-public-url";
+export type PublishProblem = "not-signed-in" | "no-profiles" | "no-files" | "license-forbids" | "already-there";
 
 export type PublishForm = {
   provider: string;

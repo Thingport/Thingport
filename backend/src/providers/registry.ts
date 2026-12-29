@@ -295,7 +295,6 @@ function lazyPublisher(load: () => Promise<ProviderPublisher>): ProviderPublishe
   return {
     options: async (userId) => (await load()).options(userId),
     signedIn: async (userId) => (await load()).signedIn(userId),
-    problems: async (userId) => (await (await load()).problems?.(userId)) ?? [],
     publish: async (run) => (await load()).publish(run),
   };
 }

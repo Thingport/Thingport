@@ -3,19 +3,18 @@ import request from "supertest";
 import sharp from "sharp";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
-import { cults3dTiming } from "../src/providers/cults3d/publish";
 import { setUserCults3dCredentials } from "../src/providers/cults3d/session";
 import { cancelPublishJob, kickPublishRunner, publishTiming } from "../src/services/publish";
+import * as remote from "../src/utils/remoteRequest";
 
-// Publishing to Cults3D against its GraphQL API's documented shapes, and the links it fetches the files by. The real
-// site is never called.
+// Publishing to Cults3D against its GraphQL API's own shapes and the storage its forms post to, as they answered on
+// 2026-12-29. The real site is never called.
 
 const app = createApp();
 const stamp = Date.now();
 const originalFetch = global.fetch;
 const timing = { ...publishTiming, retryMs: [...publishTiming.retryMs] };
-const limits = { ...cults3dTiming };
-const PUBLIC = "https://93.184.216.34";
+const STORAGE = "https://s3.eu-west-3.amazonaws.com/files.cults3d.com";
 const PAGE = "https://cults3d.com/en/3d-model/various/";
 const node = (kind: string, id: number) => Buffer.from(`${kind}/${id}`).toString("base64");
 
@@ -23,14 +22,16 @@ let token = "";
 let userId = "";
 const auth = () => ({ Authorization: `Bearer ${token}` });
 
-type Design = { name: string; url: string; files: number; pictures: number };
-let designs: Design[] = [];
+type Upload = { url: string; key: string; name: string; body: string; last: string };
+let designs: { name: string; url: string }[] = [];
 let mutations: string[] = [];
-let links: { files: string[]; pictures: string[] } = { files: [], pictures: [] };
+let uploads: Upload[] = [];
+let storage = STORAGE;
+/** How many more files its storage takes before it fails one. */
+let stored = Infinity;
 /** The next call that makes a design: taken but its answer lost, or refused. */
 let making: "ok" | "lost" | "refused" = "ok";
-/** Whether it has fetched a design's files. */
-let fetches = true;
+let forms = 0;
 let turnDown = false;
 let onMake: (() => Promise<void>) | null = null;
 
@@ -42,10 +43,17 @@ function mockSite() {
     if (url.href !== "https://cults3d.com/graphql") return new Response("not here", { status: 404 });
     if (turnDown) return new Response("HTTP Basic: Access denied.", { status: 401 });
     const { query } = JSON.parse(String(init?.body)) as { query: string };
+    const uploader = /create(File|Image)Uploader/.exec(query)?.[1];
+    if (uploader) {
+      const fields = [
+        { name: "key", value: `uploaders/1/${uploader}/${++forms}/\${filename}` },
+        { name: "acl", value: "public-read" },
+        { name: "x-amz-signature", value: "signed" },
+      ];
+      return json({ data: { [`create${uploader}Uploader`]: { uploader: { url: storage, fields }, errors: [] } } });
+    }
     if (query.includes("createCreation")) {
       mutations.push(query);
-      const list = (name: string) => JSON.parse(new RegExp(`${name}: (\\[.*\\])`).exec(query)![1]) as string[];
-      links = { files: list("fileUrls"), pictures: list("imageUrls") };
       await onMake?.();
       if (making === "refused") {
         return json({ data: { createCreation: { creation: null, errors: ["Name is already taken"] } } });
@@ -53,8 +61,6 @@ function mockSite() {
       const design = {
         name: JSON.parse(/name: (".*")/.exec(query)![1]),
         url: `${PAGE}coin-${designs.length}`,
-        files: fetches ? links.files.length : 0,
-        pictures: links.pictures.length,
       };
       designs.push(design);
       if (making === "lost") {
@@ -64,12 +70,7 @@ function mockSite() {
       return json({ data: { createCreation: { creation: { url: design.url }, errors: [] } } });
     }
     if (query.includes("creationsBatch")) {
-      const results = designs.toReversed().map((d) => ({
-        name: d.name,
-        url: d.url,
-        blueprints: Array.from({ length: d.files }, () => ({ fileUrl: "https://files.cults3d.com/x" })),
-        illustrations: Array.from({ length: d.pictures }, () => ({ imageUrl: "https://images.cults3d.com/x" })),
-      }));
+      const results = designs.toReversed();
       return json({ data: { myself: { creationsBatch: { results } } } });
     }
     if (query.includes("licenses")) {
@@ -87,16 +88,18 @@ function mockSite() {
     }
     return json({ data: {} });
   }) as unknown as typeof fetch;
+  vi.spyOn(remote, "fetchPublic").mockImplementation(async (input, init) => {
+    if (stored-- <= 0) return new Response("SlowDown", { status: 503 });
+    const form = init?.body as FormData;
+    const file = form.get("file") as File;
+    const key = String(form.get("key"));
+    uploads.push({ url: String(input), key, name: file.name, body: await file.text(), last: [...form.keys()].at(-1)! });
+    return new Response("<PostResponse/>", { status: 201 });
+  });
 }
 
-const setPublicUrl = (value: string) =>
-  prisma.setting.upsert({
-    where: { key: "public_url" },
-    create: { key: "public_url", value },
-    update: { value },
-  });
-
-async function model(filename = `coin-${stamp}.stl`, notes = "A **coin** for carts."): Promise<string> {
+const NOTES = "A **coin** for shopping carts, with a hole for your key ring.";
+async function model(filename = `coin-${stamp}.stl`, notes = NOTES): Promise<string> {
   const res = await request(app)
     .post("/api/upload")
     .set(auth())
@@ -127,8 +130,8 @@ async function publish(printId: string, changes: Record<string, unknown> = {}) {
   expect(started.status).toBe(202);
   return finish(started.body.id);
 }
-/** As Cults3D fetches a link: with no sign-in, at the instance's address. */
-const open = (link: string) => request(app).get(link.replace(PUBLIC, ""));
+/** The list a design was made with, by the argument's name. */
+const listOf = (name: string) => JSON.parse(new RegExp(`${name}: (\\[.*\\])`).exec(mutations[0])![1]) as string[];
 const endOpenRuns = () =>
   prisma.publishJob.updateMany({
     where: { userId, status: { in: ["queued", "running", "reviewing"] } },
@@ -136,30 +139,25 @@ const endOpenRuns = () =>
   });
 
 describe("publishing a model to Cults3D", () => {
-  let savedUrl: unknown;
-
   beforeAll(async () => {
     const res = await request(app)
       .post("/api/register")
       .send({ displayName: "Cults3D publisher", email: `c3p-${stamp}@example.com`, password: "password123" });
     token = res.body.token;
     userId = res.body.user.id;
-    savedUrl = (await prisma.setting.findUnique({ where: { key: "public_url" } }))?.value;
     Object.assign(publishTiming, { recheckMs: 0, retryMs: [0, 0, 0], tickMs: 60_000 });
-    Object.assign(cults3dTiming, { fetchWaitMs: 1, fetchWaits: 1 });
   });
 
   beforeEach(async () => {
     designs = [];
     mutations = [];
-    links = { files: [], pictures: [] };
+    uploads = [];
+    storage = STORAGE;
+    stored = Infinity;
     making = "ok";
-    fetches = true;
     turnDown = false;
     onMake = null;
-    cults3dTiming.fetchLimitMs = limits.fetchLimitMs;
     mockSite();
-    await setPublicUrl(PUBLIC);
     await endOpenRuns();
     await setUserCults3dCredentials(userId, { nick: "Maker", apiKey: "secret" });
   });
@@ -167,11 +165,9 @@ describe("publishing a model to Cults3D", () => {
   afterAll(async () => {
     await endOpenRuns();
     await kickPublishRunner();
-    if (typeof savedUrl === "string") await setPublicUrl(savedUrl);
-    else await prisma.setting.deleteMany({ where: { key: "public_url" } });
+    vi.restoreAllMocks();
     global.fetch = originalFetch;
     Object.assign(publishTiming, timing);
-    Object.assign(cults3dTiming, limits);
   });
 
   it("starts the wizard with its categories and the licences a free design may have", async () => {
@@ -187,18 +183,21 @@ describe("publishing a model to Cults3D", () => {
     });
   });
 
-  it.each(["", "http://192.168.1.20:8080"])("needs a Public URL the internet can open, not %j", async (url) => {
-    await setPublicUrl(url);
-    const printId = await model();
-    expect((await form(printId)).body.problems).toEqual(["no-public-url"]);
-    expect((await start(printId, await answers(printId))).status).toBeGreaterThanOrEqual(400);
-    expect(mutations).toEqual([]);
-  });
-
-  it("makes a free design of the files' links, with a subcategory under its own", async () => {
+  it("sends each file to its storage, then makes a free design of them", async () => {
     const job = await publish(await model());
     expect(job).toMatchObject({ status: "done", url: `${PAGE}coin-0` });
     expect(job.site_links).toEqual([expect.objectContaining({ url: "https://cults3d.com/en/creations/coin-0" })]);
+    const [file, picture] = uploads;
+    expect(file).toMatchObject({
+      url: STORAGE,
+      name: `coin-${stamp}.stl`,
+      body: "solid coin\nendsolid coin",
+      last: "file",
+    });
+    expect(file.key).toMatch(new RegExp(`^uploaders/1/File/\\d+/coin-${stamp}\\.stl$`));
+    expect(picture.key).toMatch(/^uploaders\/1\/Image\/\d+\/picture-1\.(jpg|png)$/);
+    expect(listOf("fileKeys")).toEqual([file.key]);
+    expect(listOf("imageKeys")).toEqual([picture.key]);
     expect(mutations).toHaveLength(1);
     for (const line of [
       'name: "Coin & holder"',
@@ -208,74 +207,44 @@ describe("publishing a model to Cults3D", () => {
       'licenseCode: "cc_by"',
       'tagNames: ["coin"]',
       "madeWithAi: false",
+      "visibility: SECRET",
     ]) {
       expect(mutations[0]).toContain(line);
     }
-    expect(links.files).toEqual([
-      expect.stringMatching(new RegExp(`^${PUBLIC}/api/publish-files/.+/coin-${stamp}\\.stl$`)),
-    ]);
-    expect(links.pictures).toEqual([expect.stringMatching(/\/picture-1\.(jpg|png)$/)]);
   });
 
-  it("opens only the run's own files, and only while it goes", async () => {
-    const printId = await model();
-    const other = await model(`other-${stamp}.stl`);
-    const plate = (await prisma.plate.findFirstOrThrow({ where: { printId: other } })).id;
-    const got: Record<string, { status: number; body: string; robots?: string }> = {};
-    onMake = async () => {
-      const [link] = links.files;
-      const [key, kind, id, name] = link.split("/").slice(-4);
-      const tries = {
-        file: link,
-        picture: links.pictures[0],
-        wrongKey: link.replace(key, `${key.slice(0, -2)}xx`),
-        otherFile: link.replace(id, plate),
-        otherKind: link.replace(`/${kind}/${id}/${name}`, `/file/${id}/${name}`),
-      };
-      for (const [what, at] of Object.entries(tries)) {
-        const res = await open(at)
-          .buffer(true)
-          .parse(async (r, done) => {
-            const parts: Buffer[] = [];
-            for await (const part of r) parts.push(Buffer.from(part));
-            done(null, Buffer.concat(parts));
-          });
-        got[what] = { status: res.status, body: String(res.body), robots: res.headers["x-robots-tag"] };
-      }
-    };
-    expect((await publish(printId)).status).toBe("done");
-    expect(got.file).toEqual({ status: 200, body: "solid coin\nendsolid coin", robots: "noindex, nofollow" });
-    expect(got.picture.status).toBe(200);
-    expect([got.wrongKey.status, got.otherFile.status, got.otherKind.status]).toEqual([404, 404, 404]);
-    // Over: the same links are gone.
-    expect((await open(links.files[0])).status).toBe(404);
-    expect((await open(links.pictures[0])).status).toBe(404);
+  it("makes it public when asked", async () => {
+    await publish(await model(), { visibility: "public" });
+    expect(mutations[0]).toContain("visibility: PUBLIC");
   });
 
-  it("waits for Cults3D to fetch the files, its page known meanwhile", async () => {
-    fetches = false;
+  it("goes on after a failed upload with those that are up", async () => {
+    stored = 1;
     const printId = await model();
     const started = await start(printId, await answers(printId));
-    const waiting = await finish(started.body.id);
-    expect(waiting).toMatchObject({ status: "reviewing", step: "fetching", url: `${PAGE}coin-0` });
-    expect((await open(links.files[0])).status).toBe(200);
-    designs[0].files = 1;
-    expect((await finish(started.body.id)).status).toBe("done");
-    expect(mutations).toHaveLength(1);
+    let job = await finish(started.body.id);
+    expect(mutations).toEqual([]);
+    stored = Infinity;
+    if (job.status === "queued") job = await finish(started.body.id);
+    expect(job.status).toBe("done");
+    expect(uploads.map((u) => u.name)).toEqual([`coin-${stamp}.stl`, expect.stringMatching(/^picture-1\./)]);
   });
 
-  it("says so where the files are never fetched", async () => {
-    fetches = false;
-    cults3dTiming.fetchLimitMs = -1;
-    expect(await publish(await model())).toMatchObject({
-      status: "failed",
-      error: { code: "not-fetched" },
-      url: `${PAGE}coin-0`,
-    });
+  it("sends nothing to an address that isn't its storage", async () => {
+    storage = "https://files.example.com/upload";
+    expect((await publish(await model())).error.code).toBe("site-refused");
+    expect(uploads).toEqual([]);
+    expect(mutations).toEqual([]);
+  });
+
+  it("needs 50 characters of description, counted as the plain text it gets", async () => {
+    const printId = await model(undefined, `**${"x".repeat(48)}**`);
+    expect((await start(printId, await answers(printId))).body).toMatchObject({ code: "DESCRIPTION_SHORT" });
+    expect((await start(printId, await answers(printId, { description: "x".repeat(50) }))).status).toBe(202);
   });
 
   it("finds the design whose answer was lost rather than make a second", async () => {
-    designs = [{ name: "Coin & holder", url: `${PAGE}older`, files: 1, pictures: 1 }];
+    designs = [{ name: "Coin & holder", url: `${PAGE}older` }];
     making = "lost";
     const printId = await model();
     const started = await start(printId, await answers(printId));
@@ -287,7 +256,11 @@ describe("publishing a model to Cults3D", () => {
 
   it("says what Cults3D found wrong", async () => {
     making = "refused";
-    expect((await publish(await model())).error).toEqual({ code: "site-refused", message: "Name is already taken" });
+    const job = await publish(await model());
+    expect(job.error).toEqual({ code: "site-refused", message: "Name is already taken" });
+    // Nothing was made, so nothing is looked for later.
+    const { state } = await prisma.publishJob.findUniqueOrThrow({ where: { id: job.id } });
+    expect(state).not.toHaveProperty("making");
   });
 
   it("credits a remix's original in the description", async () => {
@@ -305,31 +278,12 @@ describe("publishing a model to Cults3D", () => {
     expect((await form(printId)).body.problems).toEqual(["not-signed-in"]);
   });
 
-  it("ticks ten files at first and takes no more", async () => {
-    const printId = await model();
-    const { id: _id, ...plate } = await prisma.plate.findFirstOrThrow({ where: { printId } });
-    await prisma.plate.createMany({
-      data: Array.from({ length: 10 }, (_, i) => ({
-        ...plate,
-        filename: `more-${i}.stl`,
-        position: plate.position + i + 1,
-        storagePath: `${plate.storagePath}-${i}`,
-      })) as never,
-    });
-    const res = await form(printId);
-    expect(res.body.files).toHaveLength(11);
-    expect(res.body.input.files).toHaveLength(10);
-    const files = res.body.files.map((f: { id: string; kind: string }) => ({ id: f.id, kind: f.kind }));
-    expect((await start(printId, await answers(printId, { files }))).body).toMatchObject({ code: "FILE_COUNT" });
-  });
-
-  it("leaves the design's page on a run stopped as it was made, its links closed", async () => {
+  it("leaves the design's page on a run stopped as it was made", async () => {
     const printId = await model();
     onMake = async () => {
       const job = await prisma.publishJob.findFirstOrThrow({ where: { printId, status: "running" } });
       await cancelPublishJob(userId, job.id);
     };
     expect(await publish(printId)).toMatchObject({ status: "cancelled", url: `${PAGE}coin-0` });
-    expect((await open(links.files[0])).status).toBe(404);
   });
 });

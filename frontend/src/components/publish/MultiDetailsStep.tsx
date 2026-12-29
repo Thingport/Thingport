@@ -20,6 +20,7 @@ import { ProviderLogo } from "../Layout/ConfigurationDialog/providerLogos";
 import {
   descriptionLengthOf,
   descriptionMaxOf,
+  descriptionShortOf,
   isWebLink,
   LINKS_MAX,
   sharedLicenses,
@@ -76,6 +77,10 @@ export default function MultiDetailsStep({ sites, shared, measured, licenses, on
   const longDescription = sites
     .filter((s) => descriptionLength(s) > descriptionMaxOf(s.rules))
     .toSorted((a, b) => descriptionMaxOf(a.rules) - descriptionMaxOf(b.rules))[0];
+  // Of the sites that need more of it, once something is written, the one needing most.
+  const shortDescription = sites
+    .filter((s) => shared.description.trim() && descriptionShortOf(shared.description, s.rules, measured ?? null))
+    .toSorted((a, b) => b.rules.descriptionMin! - a.rules.descriptionMin!)[0];
   // The shortest a site that limits it takes, whose count shows under it.
   const descriptionLimit = sites
     .filter((s) => s.rules.descriptionMax)
@@ -136,7 +141,7 @@ export default function MultiDetailsStep({ sites, shared, measured, licenses, on
         label={t("publish.details.description")}
         value={shared.description}
         onChange={(event) => onShared({ description: event.target.value })}
-        error={longLinks || Boolean(longDescription) || noWords}
+        error={longLinks || Boolean(longDescription) || noWords || Boolean(shortDescription)}
         helperText={
           longLinks
             ? t("publish.missing.descriptionLinksLong", { linksMax: LINKS_MAX })
@@ -144,14 +149,16 @@ export default function MultiDetailsStep({ sites, shared, measured, licenses, on
               ? `${longDescription.rules.descriptionMax ? `${longDescription.name}: ` : ""}${t("publish.missing.descriptionLong", { descriptionMax: descriptionMaxOf(longDescription.rules) })}`
               : noWords
                 ? t("publish.missing.descriptionPicturesOnly")
-                : descriptionLimit && (
-                    <DescriptionCount
-                      count={`${descriptionLimit.name} ${t("publish.details.count", { count: descriptionLength(descriptionLimit), max: descriptionLimit.rules.descriptionMax })}`}
-                      rules={descriptionLimit.rules}
-                      site={descriptionLimit.name}
-                      measured={measured}
-                    />
-                  )
+                : shortDescription
+                  ? `${shortDescription.name}: ${t("publish.missing.descriptionShort", { descriptionMin: shortDescription.rules.descriptionMin })}`
+                  : descriptionLimit && (
+                      <DescriptionCount
+                        count={`${descriptionLimit.name} ${t("publish.details.count", { count: descriptionLength(descriptionLimit), max: descriptionLimit.rules.descriptionMax })}`}
+                        rules={descriptionLimit.rules}
+                        site={descriptionLimit.name}
+                        measured={measured}
+                      />
+                    )
         }
       />
       {sites.some((s) => !s.rules.noTags) && (

@@ -148,7 +148,6 @@ export async function preparePublish(userId: string, printId: string, provider: 
   if (rules.content === "files" && !files.some((f) => f.kind === "plate" || f.role === "PREPARED")) {
     problems.push("no-files");
   }
-  if (publisher.problems) problems.push(...(await publisher.problems(userId)));
   if (modelPagesOf(print).some((page) => page.provider === id)) problems.push("already-there");
   if (sourceLicenses && !fromSource) problems.push("license-forbids");
 
@@ -188,7 +187,7 @@ export async function preparePublish(userId: string, printId: string, provider: 
         pictures: [],
         printer: null,
       })),
-      files: files.slice(0, rules.maxFiles ?? Infinity).map((f) => ({ id: f.id, kind: f.kind })),
+      files: files.map((f) => ({ id: f.id, kind: f.kind })),
       visibility: rules.visibilities[0],
     },
   };
@@ -307,6 +306,9 @@ function checkedInput(body: unknown, prepared: PublishPrepared, rules: PublishRu
       "DESCRIPTION_PICTURES_ONLY",
     );
   }
+  if (rules.descriptionMin && descriptionLength(raw.description, rules.descriptionAs) < rules.descriptionMin) {
+    refuse(`A description needs at least ${rules.descriptionMin} characters`, "DESCRIPTION_SHORT");
+  }
   // Counted as the site gets it: as plain text, a link's address written out makes it longer than the Markdown.
   if (rules.descriptionMax && descriptionLength(raw.description, rules.descriptionAs) > rules.descriptionMax) {
     const as = rules.descriptionAs === "text" ? " as plain text" : rules.descriptionAs === "html" ? " of text" : "";
@@ -344,7 +346,6 @@ function checkedInput(body: unknown, prepared: PublishPrepared, rules: PublishRu
     if (picked.some((f) => !files.has(`${f.kind}:${f.id}`))) refuse("Not one of the model's files", "NOT_A_FILE");
     const printable = picked.some((f) => f.kind === "plate" || files.get(`file:${f.id}`)?.role === "PREPARED");
     if (!printable) refuse("Pick a model file or a print", "NO_MODEL_FILE");
-    if (picked.length > (rules.maxFiles ?? Infinity)) refuse(`Pick up to ${rules.maxFiles} files`, "FILE_COUNT");
   }
   if (
     !rules.noCategories &&

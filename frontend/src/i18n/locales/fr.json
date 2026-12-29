@@ -7390,7 +7390,13 @@
         "public": "Public",
         "draftHelp": "Reste sur {{site}} en brouillon avec le premier profil d'impression, pour que vous le terminiez là-bas.",
         "privateHelp": "Publié pour vous seul, une fois vérifié par {{site}}. Rendez-le public là-bas quand vous voulez.",
+        "unlisted": "Non répertorié",
+        "unlistedHelp": "Absent des listes et de la recherche de {{site}}, mais toute personne ayant le lien peut l’ouvrir. Rendez-le public là-bas quand vous voulez. Son lien changera alors.",
         "publicHelp": "{{site}} examine les modèles publics avant que d'autres les voient : c'est plus long, et il faut de vraies photos de chaque impression.",
+        "publicNowHelp": "{{site}} n'examine pas les modèles au préalable : tout le monde le voit aussitôt.",
+        "files_one": "{{count}} fichier",
+        "files_many": "{{count}} fichiers",
+        "files_other": "{{count}} fichiers",
         "measuring": "Vérification de la description pour {{site}}…",
         "before": "Avant l'envoi",
         "summary": "{{title}}: {{profiles}}, {{pictures}}",
@@ -7407,6 +7413,7 @@
         "tagLong": "Raccourcissez les étiquettes de plus de {{tagMax}} caractères",
         "tagCount": "{{max}} étiquettes au maximum",
         "description": "Donnez une description",
+        "descriptionShort": "Écrivez une description d’au moins {{descriptionMin}} caractères",
         "descriptionLong": "Raccourcissez la description à {{descriptionMax, number}} caractères",
         "descriptionPicturesOnly": "Ajoutez du texte à la description : les images de cette instance Thingport et les balises HTML n'y sont pas envoyées",
         "descriptionLinksLong": "Utilisez moins de liens et d'images, ou des plus courts : avec l'adresse de chacun écrite en entier, la description dépasse {{linksMax, number}} caractères",
@@ -7424,8 +7431,7 @@
         "summaryLong": "Raccourcissez le résumé",
         "remixNote": "Indiquez ce que le remix a changé",
         "aiGenerated": "Indiquez s'il a été fait avec l'IA",
-        "files": "Choisissez un fichier de modèle ou une impression",
-        "fileCount": "{{filesMax}} fichiers au maximum"
+        "files": "Choisissez un fichier de modèle ou une impression"
       },
       "problems": {
         "not-signed-in": "Connectez-vous d'abord à {{site}}, dans Configuration → Fournisseurs.",
@@ -7433,8 +7439,7 @@
         "license-forbids": "La licence de sa source ne permet pas de publier un remix.",
         "already-there": "Il vient de {{site}}.",
         "no-files": "Il n'y a ni fichier de modèle ni impression à publier.",
-        "no-files-of-types": "{{site}} n'accepte que les fichiers {{types}}, et ce modèle n'a ni fichier de modèle ni impression de ces types.",
-        "no-public-url": "{{site}} récupère les fichiers sur cette instance Thingport : il lui faut donc une URL publique qui s'ouvre depuis Internet. Un administrateur la définit dans Administration."
+        "no-files-of-types": "{{site}} n'accepte que les fichiers {{types}}, et ce modèle n'a ni fichier de modèle ni impression de ces types."
       },
       "refused": {
         "failed": "Impossible de lancer la publication. Veuillez réessayer.",
@@ -7449,7 +7454,6 @@
         "uploading": "Envoi sur {{site}}",
         "draft": "Création du brouillon",
         "reviewing": "{{site}} le vérifie",
-        "fetching": "{{site}} récupère les fichiers",
         "profile": "Ajout du profil d'impression {{n}} sur {{total}}",
         "done": "Publié sur {{site}}",
         "doneDraft": "Votre brouillon est sur {{site}}",
@@ -7480,8 +7484,6 @@
         "no-description": "{{site}} a besoin d'une description avec du texte : les images de cette instance Thingport n'y sont pas envoyées.",
         "made-unknown": "Thingport n'a pas pu savoir si {{site}} a créé le modèle : cherchez-en un non publié dans votre compte {{site}} avant de le publier à nouveau.",
         "left-public": "{{site}} a créé le modèle, mais ne l'a pas rendu privé : tout le monde peut le voir là-bas jusqu'à ce que vous le rendiez privé ou le supprimiez.",
-        "not-fetched": "{{site}} a créé le modèle, mais n'a pas récupéré tous ses fichiers : ajoutez-les là-bas ou supprimez-le. L'URL publique de cette instance Thingport doit s'ouvrir depuis Internet, sans connexion à passer avant.",
-        "no-public-url": "{{site}} récupère les fichiers sur cette instance Thingport : il lui faut donc une URL publique qui s'ouvre depuis Internet. Un administrateur la définit dans Administration.",
         "description-long": "La description est trop longue pour {{site}} en texte brut, avec l'adresse de chaque lien écrite en entier : raccourcissez-la.",
         "other-account": "Vous êtes connecté à un autre compte {{site}} que celui sur lequel cela a commencé : publiez-le à nouveau pour l'y envoyer.",
         "link-failed": "Il est sur {{site}}, mais sa page n'a pas pu être ajoutée aux liens du modèle.",

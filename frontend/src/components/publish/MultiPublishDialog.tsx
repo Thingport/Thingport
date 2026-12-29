@@ -52,6 +52,7 @@ import {
   sharedSources,
   siteInput,
   tagMaxOf,
+  visibilityKey,
   type Missing,
   type PublishStep,
   type SharedAnswers,
@@ -319,8 +320,8 @@ export default function MultiPublishDialog({
           text: t(`models:publish.missing.${first.what}`, {
             site: s.name,
             max: s.rules.tagsMax,
-            filesMax: s.rules.maxFiles,
             tagMax: tagMaxOf(s.rules),
+            descriptionMin: s.rules.descriptionMin,
             descriptionMax: descriptionMaxOf(s.rules),
             linksMax: LINKS_MAX,
           }),
@@ -676,7 +677,10 @@ export default function MultiPublishDialog({
                         disabled={starting}
                         label={t("models:publish.send.as")}
                         value={s.input.visibility}
-                        options={s.rules.visibilities.map((v) => ({ value: v, label: t(`models:publish.send.${v}`) }))}
+                        options={s.rules.visibilities.map((v) => ({
+                          value: v,
+                          label: t(`models:publish.send.${visibilityKey(v, s.rules)}`),
+                        }))}
                         onChange={(visibility) => changeSite(s.site, { visibility })}
                       />
                     </Stack>

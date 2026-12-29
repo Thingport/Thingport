@@ -10,7 +10,15 @@ import type { PublishInput, PublishVisibility } from "../../api/publish";
 import type { PublishRules } from "../../providers/_lib/types.generated";
 import Segmented from "../controls/Segmented";
 import InlineNote from "../InlineNote";
-import { descriptionMaxOf, LINKS_MAX, tagMaxOf, type Missing, type PublishStep } from "./publishSteps";
+import {
+  descriptionMaxOf,
+  LINKS_MAX,
+  tagMaxOf,
+  visibilityHelpKey,
+  visibilityKey,
+  type Missing,
+  type PublishStep,
+} from "./publishSteps";
 
 type Props = {
   input: PublishInput;
@@ -37,17 +45,20 @@ export default function SendStep({ input, rules, site, steps, missing, measuring
         value={input.visibility}
         options={rules.visibilities.map((visibility) => ({
           value: visibility,
-          label: t(`publish.send.${visibility}`),
+          label: t(`publish.send.${visibilityKey(visibility, rules)}`),
         }))}
         onChange={(visibility) => onChange({ visibility })}
       />
-      <InlineNote tone="info">{t(`publish.send.${input.visibility}Help`, { site })}</InlineNote>
+      <InlineNote tone="info">{t(`publish.send.${visibilityHelpKey(input.visibility, rules)}`, { site })}</InlineNote>
       <Typography variant="body2" color="text.secondary">
         {t("publish.send.summary", {
           title: input.title,
-          profiles: t("publish.send.profiles", {
-            count: input.visibility === "draft" ? Math.min(1, input.profiles.length) : input.profiles.length,
-          }),
+          profiles:
+            rules.content === "files"
+              ? t("publish.send.files", { count: input.files.length })
+              : t("publish.send.profiles", {
+                  count: input.visibility === "draft" ? Math.min(1, input.profiles.length) : input.profiles.length,
+                }),
           pictures: t("publish.send.pictures", { count: input.pictures.length }),
         })}
       </Typography>
@@ -84,8 +95,8 @@ export default function SendStep({ input, rules, site, steps, missing, measuring
                     <Typography variant="body2" component="span">
                       {t(`publish.missing.${what}`, {
                         max: rules.tagsMax,
-                        filesMax: rules.maxFiles,
                         tagMax: tagMaxOf(rules),
+                        descriptionMin: rules.descriptionMin,
                         descriptionMax: descriptionMaxOf(rules),
                         linksMax: LINKS_MAX,
                       })}

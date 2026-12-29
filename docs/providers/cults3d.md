@@ -10,7 +10,7 @@ and downloads files with your browser's sign-in.
 | FlareSolverr   | Doesn't help -- its browser can't hand over a download link                                             |
 | Network        | Thingport must reach the internet from the same IP address as your browser, as a server at home does    |
 | Imports        | Free and bought models, anyone's likes, your printlists, [synced](../guides/synced-collections.md)      |
-| Publishing     | [Your models](../features/publishing.md), public, from an instance the internet can reach               |
+| Publishing     | [Your models](../features/publishing.md), public or unlisted, with your API key alone                   |
 
 ## What comes in
 
@@ -23,9 +23,11 @@ and downloads files with your browser's sign-in.
 
 ## Publishing
 
-[Publish to…](../features/publishing.md) makes a free, public design from a model of yours, with your API key alone.
-Cults3D downloads the files from your Thingport instance, so
-[it needs a Public URL that opens from the internet](../features/publishing.md#cults3d-fetches-the-files-itself).
+[Publish to…](../features/publishing.md) makes a free design from a model of yours, with your API key alone.
+
+- **Unlisted** is Cults3D's secret design: out of its listings and search, but anyone with the link can open it.
+- The description needs at least 50 characters.
+- Cults3D doesn't review a design first. Its API can't delete one, so do that on the site.
 
 ## Setup
 

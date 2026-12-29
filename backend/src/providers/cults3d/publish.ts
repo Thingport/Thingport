@@ -1,15 +1,17 @@
 // Publishing a model to Cults3D through its GraphQL API, with the user's nickname and API key, as imports read it, always
-// free of charge. The API takes no file, only addresses it fetches them from, so the instance has to have a Public URL
-// the internet can open: each file and picture gets a link that works while the run goes (services/publish/links.ts).
-// The design is public once it's made; the run then waits until Cults3D has fetched everything, and the links end.
-// Its examples: gist.github.com/sunny/07db54478ac030bd277c19cfe734648b. docs/PROVIDER_DEVELOPMENT.md, Publishing.
+// free of charge. Each file and picture goes to its storage with a form the API signs, then one call makes the design of
+// them, public or secret. It has no drafts and no review: it's there once made, with all its files.
+// Its examples (gist.github.com/sunny/07db54478ac030bd277c19cfe734648b) leave the uploads and "SECRET" out; its schema has
+// them. docs/PROVIDER_DEVELOPMENT.md, Publishing.
 
+import { openAsBlob } from "node:fs";
+import path from "node:path";
 import { prisma } from "../../db";
 import { PENDING_STORAGE_PATH } from "../../modelFiles/pending";
 import { asRecord, asText, recordsOf } from "../../services/trendingModel";
 import { descriptionText } from "../../services/publish/description";
-import { pictureToPublish } from "../../services/publish/files";
-import { linksFor, publicUrlForSites } from "../../services/publish/links";
+import { pictureToPublish, withFileToPublish } from "../../services/publish/files";
+import { sendToStorage } from "../../services/publish/storage";
 import {
   PublishFailure,
   type ProviderPublisher,
@@ -23,15 +25,9 @@ import { cults3dLicenseFrom } from "./license";
 import { getUserCults3dCredentials, markCults3dApiRejected } from "./session";
 import { parseCults3dModelUrl } from "./urls.generated";
 
-/** How long it's looked for the files at once before the run gives way, how long it has to fetch them in all, how long
- *  the call that makes the design may take (it may fetch them first), and how long its lists are kept. */
-export const cults3dTiming = {
-  fetchWaitMs: 10_000,
-  fetchWaits: 3,
-  fetchLimitMs: 6 * 60 * 60_000,
-  makeTimeoutMs: 5 * 60_000,
-  listsMs: 24 * 60 * 60_000,
-};
+/** How long the call that makes the design may take, and how long its lists are kept. */
+const MAKE_TIMEOUT_MS = 2 * 60_000;
+const LISTS_MS = 24 * 60 * 60_000;
 
 /** A GraphQL string, or a list of them: JSON's are written the same. */
 const literal = (value: string | string[]) => JSON.stringify(value);
@@ -40,13 +36,14 @@ const categoryNode = (id: string) => Buffer.from(`Category/${id}`).toString("bas
 type State = {
   /** The account it started on, so a run that comes back to another makes nothing there. */
   account?: string;
+  /** Where each file and picture is in its storage, by its key ("picture:<id>", "plate:<id>", "file:<id>"). */
+  uploads?: Record<string, string>;
   /** The user's designs by its title before it was made: after an answer that was lost, one more by it is it. */
   before?: string[];
   /** Set as the call that makes it goes: one whose answer was lost isn't sent again. */
   making?: boolean;
-  /** Its page, and when it was made. */
+  /** Its page. */
   page?: string;
-  madeAt?: number;
 };
 
 async function call(
@@ -69,30 +66,40 @@ async function call(
   }
 }
 
-type Design = { name: string; url: string; files: number; pictures: number };
-
-/** The user's newest designs, with how many of each one's files and pictures Cults3D has. */
-async function ownDesigns(run: PublishRun, credentials: Cults3dCredentials): Promise<Design[]> {
+/** The pages of the user's newest designs by this title. */
+async function ownByTitle(run: PublishRun, credentials: Cults3dCredentials, title: string): Promise<string[]> {
   const data = await call(
     run.userId,
     credentials,
-    `{ myself { creationsBatch(limit: 100, offset: 0) { results {
-      name(locale: EN) url(locale: EN) blueprints { fileUrl } illustrations { imageUrl }
-    } } } }`,
+    `{ myself { creationsBatch(limit: 100, offset: 0) { results { name(locale: EN) url(locale: EN) } } } }`,
   );
-  const list = asRecord(asRecord(data.myself)?.creationsBatch)?.results;
-  return recordsOf(list).flatMap((one) => {
-    const url = asText(one.url);
-    if (!url) return [];
-    return [
-      {
-        name: asText(one.name) ?? "",
-        url,
-        files: recordsOf(one.blueprints).filter((file) => asText(file.fileUrl)).length,
-        pictures: recordsOf(one.illustrations).filter((picture) => asText(picture.imageUrl)).length,
-      },
-    ];
-  });
+  return recordsOf(asRecord(asRecord(data.myself)?.creationsBatch)?.results)
+    .filter((one) => asText(one.name) === title)
+    .flatMap((one) => asText(one.url) ?? []);
+}
+
+/** Puts one file in its storage, and gives where it is there, as the call that makes the design names it. */
+async function upload(
+  run: PublishRun,
+  credentials: Cults3dCredentials,
+  kind: "File" | "Image",
+  file: { name: string; blob: Blob },
+): Promise<string> {
+  const answer = await call(
+    run.userId,
+    credentials,
+    `mutation { create${kind}Uploader { uploader { url fields { name value } } errors } }`,
+  );
+  const uploader = asRecord(asRecord(answer[`create${kind}Uploader`])?.uploader);
+  // The form leaves the name to the storage, to put where it says: put there here, so where it went is known.
+  const fields = recordsOf(uploader?.fields).map(({ name, value }): [string, string] => [
+    asText(name) ?? "",
+    (typeof value === "string" ? value : "").replace("${filename}", () => file.name),
+  ]);
+  const key = fields.find(([name]) => name === "key")?.[1];
+  if (!key) throw new PublishFailure("site-refused", "Cults3D gave no upload address");
+  await sendToStorage(run, "Cults3D", { url: asText(uploader?.url) ?? "", fields }, file);
+  return key;
 }
 
 /** Its description there, plain text, as the site shows it. A remix has no field for its original, so it's credited at
@@ -103,38 +110,37 @@ function descriptionOf(input: PublishInput): string {
   return original && !input.description.includes(original) ? `${plain}\n\nRemix of ${original}`.trim() : plain;
 }
 
-async function publish(run: PublishRun): Promise<PublishOutcome | "pending"> {
+async function publish(run: PublishRun): Promise<PublishOutcome> {
   const { input } = run;
   const state = run.state as State;
+  const done = (url: string): PublishOutcome => ({ url, externalId: null, draft: false });
+  if (state.page) return done(state.page);
   const credentials = await getUserCults3dCredentials(run.userId);
   if (!credentials) throw new PublishFailure("not-signed-in");
   if (state.account && state.account !== credentials.nick) throw new PublishFailure("other-account");
   state.account = credentials.nick;
-  if (!state.page && state.making) {
+  if (state.making) {
     const known = new Set(state.before);
-    const made = (await ownDesigns(run, credentials)).find((one) => one.name === input.title && !known.has(one.url));
+    const made = (await ownByTitle(run, credentials, input.title)).find((url) => !known.has(url));
     if (!made) throw new PublishFailure("made-unknown");
-    await keepPage(run, state, made.url);
+    return done(await keepPage(run, state, made));
   }
-  if (!state.page) await make(run, credentials, state);
-  return fetched(run, credentials, state);
+  return done(await make(run, credentials, state));
 }
 
-async function keepPage(run: PublishRun, state: State, url: string): Promise<void> {
+async function keepPage(run: PublishRun, state: State, url: string): Promise<string> {
   const page = parseCults3dModelUrl(url) ? url : null;
   if (!page) throw new PublishFailure("site-refused", "Cults3D gave no page for the design");
   delete state.making;
   state.page = page;
-  state.madeAt = Date.now();
   // Before the save, which ends a run stopped as the call went: its page is the run's link even so.
   await run.published(page);
   await run.save({ state });
+  return page;
 }
 
-async function make(run: PublishRun, credentials: Cults3dCredentials, state: State): Promise<void> {
+async function make(run: PublishRun, credentials: Cults3dCredentials, state: State): Promise<string> {
   const { input } = run;
-  const publicUrl = await publicUrlForSites();
-  if (!publicUrl) throw new PublishFailure("no-public-url");
   const print = await prisma.print.findUnique({
     where: { id: run.printId },
     select: {
@@ -149,20 +155,33 @@ async function make(run: PublishRun, credentials: Cults3dCredentials, state: Sta
   const category = lists.categories.find((one) => one.id === input.categoryId);
   if (!category) throw new PublishFailure("site-refused", "Cults3D doesn't have that category");
 
-  const link = linksFor(run, publicUrl);
-  const files = input.files.map((f) => {
+  const uploads = (state.uploads ??= {});
+  const send = async (key: string, sending: () => Promise<string>) => {
+    if (uploads[key]) return;
+    await run.save({ step: "uploading" });
+    uploads[key] = await sending();
+    await run.save({ state });
+  };
+  for (const f of input.files) {
     const row = (f.kind === "plate" ? print.plates : print.files).find((one) => one.id === f.id);
     if (!row) throw new PublishFailure("profile-gone");
-    return link(f.kind, f.id, row.filename);
-  });
-  const pictures: string[] = [];
+    await send(`${f.kind}:${f.id}`, () =>
+      withFileToPublish({ printId: run.printId, ...f }, async (at) =>
+        upload(run, credentials, "File", { name: path.basename(row.filename), blob: await openAsBlob(at) }),
+      ),
+    );
+  }
   for (const [i, id] of input.pictures.entries()) {
-    pictures.push(link("picture", id, `picture-${i + 1}.${(await pictureToPublish(run.printId, id)).ext}`));
+    await send(`picture:${id}`, async () => {
+      const { bytes, ext, type } = await pictureToPublish(run.printId, id);
+      const blob = new Blob([new Uint8Array(bytes)], { type });
+      return upload(run, credentials, "Image", { name: `picture-${i + 1}.${ext}`, blob });
+    });
   }
 
-  state.before = (await ownDesigns(run, credentials)).filter((one) => one.name === input.title).map((one) => one.url);
+  state.before = await ownByTitle(run, credentials, input.title);
   state.making = true;
-  await run.save({ state, step: "fetching" });
+  await run.save({ state, step: "uploading" });
   let answer: Record<string, unknown> | null;
   try {
     const data = await call(
@@ -171,8 +190,8 @@ async function make(run: PublishRun, credentials: Cults3dCredentials, state: Sta
       `mutation { createCreation(
         name: ${literal(input.title)}
         description: ${literal(descriptionOf(input))}
-        imageUrls: ${literal(pictures)}
-        fileUrls: ${literal(files)}
+        imageKeys: ${literal(input.pictures.map((id) => uploads[`picture:${id}`]))}
+        fileKeys: ${literal(input.files.map((f) => uploads[`${f.kind}:${f.id}`]))}
         locale: EN
         categoryId: ${literal(categoryNode(category.parentId ?? category.id))}
         subCategoryIds: ${literal(category.parentId ? [categoryNode(category.id)] : [])}
@@ -181,8 +200,9 @@ async function make(run: PublishRun, credentials: Cults3dCredentials, state: Sta
         licenseCode: ${literal(license)}
         tagNames: ${literal(input.tags)}
         madeWithAi: ${input.aiGenerated === true}
+        visibility: ${input.visibility === "public" ? "PUBLIC" : "SECRET"}
       ) { creation { url(locale: EN) } errors } }`,
-      cults3dTiming.makeTimeoutMs,
+      MAKE_TIMEOUT_MS,
     );
     answer = asRecord(data.createCreation);
   } catch (err) {
@@ -196,33 +216,11 @@ async function make(run: PublishRun, credentials: Cults3dCredentials, state: Sta
   const url = asText(asRecord(answer?.creation)?.url);
   if (!url) {
     delete state.making;
+    await run.save({ state });
     const errors = Array.isArray(answer?.errors) ? answer.errors.map(asText).filter(Boolean) : [];
     throw new PublishFailure("site-refused", errors.join("; ").slice(0, 500) || "Cults3D made no design");
   }
-  await keepPage(run, state, url);
-}
-
-/** Whether Cults3D has all of its files and pictures. The run's end closes their links, so it isn't over before. */
-async function fetched(
-  run: PublishRun,
-  credentials: Cults3dCredentials,
-  state: State,
-): Promise<PublishOutcome | "pending"> {
-  const page = state.page!;
-  const { input } = run;
-  await run.save({ step: "fetching", status: "reviewing" });
-  for (let waits = 0; ; waits++) {
-    const own = (await ownDesigns(run, credentials)).find((one) => one.url === page);
-    if (own && own.files >= input.files.length && own.pictures >= input.pictures.length) {
-      return { url: page, externalId: null, draft: false };
-    }
-    const since = Date.now() - (state.madeAt ?? 0);
-    if (since > cults3dTiming.fetchLimitMs) throw new PublishFailure("not-fetched");
-    // Later rounds look once: a key has some 500 calls a day, for imports too.
-    if (waits >= cults3dTiming.fetchWaits || since > cults3dTiming.fetchWaitMs * cults3dTiming.fetchWaits)
-      return "pending";
-    if (!(await run.wait(cults3dTiming.fetchWaitMs))) throw new PublishFailure("cancelled");
-  }
+  return keepPage(run, state, url);
 }
 
 type Lists = { categories: PublishOptions["categories"]; licenses: { id: string; code: string }[] };
@@ -230,7 +228,7 @@ let lists: { at: number; value: Lists } | null = null;
 
 /** Its categories, and the licences a free design may have, as its API lists them (read again after a day). */
 async function listsOf(userId: string, credentials: Cults3dCredentials): Promise<Lists> {
-  if (lists && Date.now() - lists.at < cults3dTiming.listsMs) return lists.value;
+  if (lists && Date.now() - lists.at < LISTS_MS) return lists.value;
   const data = await call(
     userId,
     credentials,
@@ -272,6 +270,5 @@ async function options(userId: string): Promise<PublishOptions> {
 export const cults3dPublisher: ProviderPublisher = {
   options,
   signedIn: async (userId) => Boolean(await getUserCults3dCredentials(userId)),
-  problems: async () => ((await publicUrlForSites()) ? [] : ["no-public-url"]),
   publish,
 };

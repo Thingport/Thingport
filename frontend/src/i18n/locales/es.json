@@ -7377,7 +7377,13 @@
         "public": "Público",
         "draftHelp": "Se queda en {{site}} como borrador con el primer perfil de impresión, para que lo termines allí.",
         "privateHelp": "Publicado solo para ti, cuando {{site}} lo haya comprobado. Hazlo público allí cuando quieras.",
+        "unlisted": "No listado",
+        "unlistedHelp": "No aparece en los listados ni en la búsqueda de {{site}}, pero cualquiera con el enlace puede abrirlo. Hazlo público allí cuando quieras. Entonces cambiará su enlace.",
         "publicHelp": "{{site}} revisa los modelos públicos antes de que nadie los vea: tarda más y pide fotos reales de cada impresión.",
+        "publicNowHelp": "{{site}} no revisa los modelos antes: todos podrán verlo al momento.",
+        "files_one": "{{count}} archivo",
+        "files_many": "{{count}} archivos",
+        "files_other": "{{count}} archivos",
         "measuring": "Comprobando la descripción para {{site}}…",
         "before": "Antes de enviarlo",
         "summary": "{{title}}: {{profiles}}, {{pictures}}",
@@ -7394,6 +7400,7 @@
         "tagLong": "Acorta las etiquetas de más de {{tagMax}} caracteres",
         "tagCount": "Usa como máximo {{max}} etiquetas",
         "description": "Escribe una descripción",
+        "descriptionShort": "Escribe una descripción de al menos {{descriptionMin}} caracteres",
         "descriptionLong": "Acorta la descripción a {{descriptionMax, number}} caracteres",
         "descriptionPicturesOnly": "Añade texto a la descripción: las imágenes de esta instancia de Thingport y las etiquetas HTML no se envían allí",
         "descriptionLinksLong": "Usa menos enlaces e imágenes, o más cortos: con la dirección de cada uno escrita, la descripción supera los {{linksMax, number}} caracteres",
@@ -7411,8 +7418,7 @@
         "summaryLong": "Acorta el resumen",
         "remixNote": "Indica qué cambió el remix",
         "aiGenerated": "Indica si se hizo con IA",
-        "files": "Elige un archivo de modelo o una impresión",
-        "fileCount": "Usa como máximo {{filesMax}} archivos"
+        "files": "Elige un archivo de modelo o una impresión"
       },
       "problems": {
         "not-signed-in": "Primero inicia sesión en {{site}}, en Configuración → Proveedores.",
@@ -7420,8 +7426,7 @@
         "license-forbids": "La licencia de su origen no permite publicar un remix.",
         "already-there": "Viene de {{site}}.",
         "no-files": "No hay ningún archivo de modelo ni impresión que publicar.",
-        "no-files-of-types": "{{site}} solo acepta archivos {{types}}, y este modelo no tiene ningún archivo de modelo ni impresión de esos tipos.",
-        "no-public-url": "{{site}} descarga los archivos de esta instancia de Thingport, así que necesita una URL pública que se abra desde internet. Un administrador la configura en Administración."
+        "no-files-of-types": "{{site}} solo acepta archivos {{types}}, y este modelo no tiene ningún archivo de modelo ni impresión de esos tipos."
       },
       "refused": {
         "failed": "No se pudo empezar a publicar. Inténtalo de nuevo.",
@@ -7436,7 +7441,6 @@
         "uploading": "Subiendo a {{site}}",
         "draft": "Creando el borrador",
         "reviewing": "{{site}} lo está comprobando",
-        "fetching": "{{site}} está descargando los archivos",
         "profile": "Añadiendo el perfil de impresión {{n}} de {{total}}",
         "done": "Publicado en {{site}}",
         "doneDraft": "Tu borrador está en {{site}}",
@@ -7467,8 +7471,6 @@
         "no-description": "{{site}} necesita una descripción con texto: las imágenes de esta instancia de Thingport no se envían allí.",
         "made-unknown": "Thingport no pudo saber si {{site}} creó el modelo: busca uno sin publicar en tu cuenta de {{site}} antes de publicarlo de nuevo.",
         "left-public": "{{site}} creó el modelo, pero no lo hizo privado: cualquiera puede verlo allí hasta que lo hagas privado o lo elimines.",
-        "not-fetched": "{{site}} creó el modelo, pero no descargó todos sus archivos: añádelos allí o elimínalo. La URL pública de esta instancia de Thingport tiene que abrirse desde internet, sin un inicio de sesión delante.",
-        "no-public-url": "{{site}} descarga los archivos de esta instancia de Thingport, así que necesita una URL pública que se abra desde internet. Un administrador la configura en Administración.",
         "description-long": "La descripción es demasiado larga para {{site}} como texto sin formato, con la dirección de cada enlace escrita: acórtala.",
         "other-account": "Has iniciado sesión en otra cuenta de {{site}} distinta de aquella en la que se empezó: publícalo de nuevo para enviarlo allí.",
         "link-failed": "Está en {{site}}, pero su página no se pudo añadir a los enlaces del modelo.",

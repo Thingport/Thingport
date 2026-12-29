@@ -16,6 +16,7 @@ import DescriptionCount from "./DescriptionCount";
 import {
   descriptionLengthOf,
   descriptionMaxOf,
+  descriptionShortOf,
   isWebLink,
   licensesFor,
   LINKS_MAX,
@@ -71,6 +72,9 @@ export default function DetailsStep({ form, input, rules, measured, licenses, si
   const descriptionLength = descriptionLengthOf(input.description, rules, measured ?? null);
   const longDescription = descriptionLength > descriptionMax;
   const longLinks = Boolean(measured?.linksTooLong);
+  // Said once something is written: an empty one is only required.
+  const shortDescription =
+    Boolean(input.description.trim()) && descriptionShortOf(input.description, rules, measured ?? null);
   const noWords = Boolean(rules.descriptionRequired) && showsNothing(input.description);
 
   const originHelp = t(fromSource ? "publish.details.fromSourceHelp" : "publish.details.originHelp");
@@ -119,7 +123,7 @@ export default function DetailsStep({ form, input, rules, measured, licenses, si
         label={t("publish.details.description")}
         value={input.description}
         onChange={(event) => onChange({ description: event.target.value })}
-        error={longLinks || longDescription || noWords}
+        error={longLinks || longDescription || noWords || shortDescription}
         helperText={
           longLinks ? (
             t("publish.missing.descriptionLinksLong", { linksMax: LINKS_MAX })
@@ -127,6 +131,8 @@ export default function DetailsStep({ form, input, rules, measured, licenses, si
             t("publish.missing.descriptionLong", { descriptionMax })
           ) : noWords ? (
             t("publish.missing.descriptionPicturesOnly")
+          ) : shortDescription ? (
+            t("publish.missing.descriptionShort", { descriptionMin: rules.descriptionMin })
           ) : input.source === "remix" && !rules.remixNote ? (
             t("publish.details.remixNote", { site })
           ) : rules.descriptionMax ? (

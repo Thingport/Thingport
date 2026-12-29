@@ -47,7 +47,6 @@ import widgetRoutes from "./routes/widgets";
 import toolRoutes from "./routes/tools";
 import studioRoutes from "./routes/studio";
 import publishRoutes from "./routes/publish";
-import publishFilesRoutes from "./routes/publishFiles";
 import { toolLocks } from "./routes/toolLocks";
 import migrateExportRoutes from "./routes/migrateExport";
 import shareLinkRoutes from "./routes/shareLinks";
@@ -83,8 +82,6 @@ export function createApp(): Express {
   app.use("/api/migrate-export", migrateExportRoutes);
   // What a share link opens, for anyone who has it: before every router that asks for a sign-in.
   app.use("/api/s", sharedPageRoutes);
-  // The files of a publish run going on, for the site that fetches them by the run's own links.
-  app.use("/api/publish-files", publishFilesRoutes);
   // A widget's script, HTML and fetch body are larger than the default 100 kB; their own validation sets the limits.
   app.use("/api/widgets", express.json({ limit: "8mb" }));
   // A tool's script and the values it keeps.

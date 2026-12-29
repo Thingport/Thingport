@@ -48,17 +48,27 @@ export default {
     ownLists: "signIn",
     categoryIds: "number",
     trending: { kind: "popular", moreUrl: "https://cults3d.com/en/creations/popular", rank: 7 },
-    // Through its API with the user's key, free of charge, public at once. It takes up to ten addresses of files and ten
-    // of pictures, which it fetches from this instance. Thingport's own cap on the title.
+    // Through its API with the user's key, free of charge, with no review. The kinds of file are those its refusal of
+    // another lists. Thingport's own caps on the title and the pictures: it takes 255 characters, and says no most.
     publish: {
       titleMax: 100,
       content: "files",
-      maxFiles: 10,
+      // prettier-ignore
+      fileTypes: [
+        "3ds", "3mf", "ai", "amf", "bin", "blend", "bmp", "curaprofile", "dae", "doc", "dst", "dwg", "dxf", "eps", "f3d",
+        "f3z", "fcstd", "fff", "gbr", "gbx", "gcode", "ini", "mtl", "obj", "pdf", "ply", "ppt", "psd", "rar", "rcp",
+        "scad", "skp", "sldasm", "sldprt", "step", "stl", "stp", "svg", "txt", "x3d", "zip",
+      ],
+      descriptionRequired: true,
+      descriptionMin: 50,
+      descriptionAs: "text",
       aiGenerated: true,
       minPictures: 1,
-      maxPictures: 10,
+      maxPictures: 20,
       sources: ["original", "remix"],
-      visibilities: ["public"],
+      visibilities: ["private", "public"],
+      noReview: true,
+      privateByLink: true,
     },
   },
   examples: {
