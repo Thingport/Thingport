@@ -26,23 +26,36 @@ type Call = { method: string; path: string; body: FormData | Record<string, unkn
 const calls: Call[] = [];
 const stored: { url: string; method: string; headers: Headers }[] = [];
 let renewals = 0;
-let status: "none" | "draft" | "pending" | "published" = "none";
+let status: "none" | "draft" | "pending" | "published" | "deleted" = "none";
 let files: string[] = [];
 let storage = "https://ym-uploads.nyc3.digitaloceanspaces.com";
 let categories = ["4", "5", "6", "7", "8", "9", "10"];
 /** What becomes of its next form: taken, taken with the answer lost, or sent back. */
-let draftAnswer: "ok" | "lost" = "ok";
+let draftAnswer: "ok" | "lost" | "refused" = "ok";
 let formAnswer: "ok" | "lost" | "refused" = "ok";
 let signedOut = false;
 let onBlob: (() => Promise<void>) | null = null;
 
+const BANNER = {
+  none: "",
+  draft: "This design is not published.",
+  pending: "This design is not published. Pending review.",
+  published: "",
+  deleted: "This design was marked as <b>DELETED</b>.",
+};
 const MENU = `<button id="user-menu-button"></button>`;
 const designPage = (
   own: boolean,
 ) => `<html><head><meta name="csrf-token" content="page-token"></head><body>${own ? MENU : ""}
   <div class="y-product-page-header"><h1 class="y-product-page-title">Coin</h1></div>
   <div><h3>Files and Archives</h3></div><table><tbody>${files.map((f) => `<tr><td><span>${f}</span></td></tr>`).join("")}</tbody></table>
-  ${own && status === "draft" ? `<form action="/designs/${SLUG}/mark_as/published"><input name="authenticity_token" value="publish-token"></form>` : ""}
+  ${
+    own
+      ? `<div class="ym-design-control-bar"><div>${BANNER[status]}</div><div class="ym-design-controls">
+        <form action="/designs/${SLUG}/mark_as/published"><input name="authenticity_token" value="publish-token">
+        <button>Publish</button></form></div></div>`
+      : ""
+  }
   </body></html>`;
 
 function mockSite() {
@@ -72,6 +85,10 @@ function mockSite() {
       return answer(`<form action="/designs"><input name="authenticity_token" value="new-token"></form>`);
     }
     if (url.pathname === "/designs" && method === "POST") {
+      if (draftAnswer === "refused" || !(body as FormData).get("design[premium_category_id]")) {
+        return answer(`<turbo-stream action="replace"><template><div class="field_with_errors"></div>
+          <p class="yt-design-form__error">Pick a category</p></template></turbo-stream>`);
+      }
       status = "draft";
       if (draftAnswer === "lost") throw new TypeError("fetch failed");
       return answer(`<turbo-stream action="redirect" url="/designs/${SLUG}/edit"></turbo-stream>`);
@@ -211,6 +228,7 @@ describe("publishing a model to YouMagine", () => {
     expect(sent("/designs")).toEqual([
       ["authenticity_token", "new-token"],
       ["design[name]", "Coin"],
+      ["design[premium_category_id]", "7"],
       ["commit", "Save"],
     ]);
     expect(posts("/rails/active_storage/direct_uploads").map((c) => (c.body as { blob: unknown }).blob)).toEqual([
@@ -249,6 +267,7 @@ describe("publishing a model to YouMagine", () => {
     const printId = await model();
     const job = await publish(printId, { visibility: "public" });
     expect(job).toMatchObject({ status: "reviewing", url: `${PAGE}/edit` });
+    expect(await finish(job.id)).toMatchObject({ status: "reviewing", error: null });
     expect(sent(`/designs/${SLUG}/mark_as/published`)).toEqual([
       ["_method", "put"],
       ["authenticity_token", "publish-token"],
@@ -274,9 +293,9 @@ describe("publishing a model to YouMagine", () => {
     expect((await finish(job.id)).status).toBe("done");
   });
 
-  it("says a design deleted during its review is gone", async () => {
+  it.each(["none", "deleted"] as const)("says a design deleted during its review is gone (%s)", async (now) => {
     const job = await publish(await model(), { visibility: "public" });
-    status = "none";
+    status = now;
     expect(await finish(job.id)).toMatchObject({ status: "failed", error: { code: "site-refused" } });
   });
 
@@ -309,6 +328,16 @@ describe("publishing a model to YouMagine", () => {
       url: `${PAGE}/edit`,
       error: { code: "site-refused", message: "License is invalid" },
     });
+  });
+
+  it("says what it found wrong with the draft, and makes none", async () => {
+    draftAnswer = "refused";
+    expect(await publish(await model())).toMatchObject({
+      status: "failed",
+      url: null,
+      error: { code: "site-refused", message: "Pick a category" },
+    });
+    expect(stored).toEqual([]);
   });
 
   it("uploads nothing for a category the account isn't offered", async () => {
