@@ -130,6 +130,11 @@ function caller(userId: string, token: string): Call {
     // Its own failures come as a code other than 0; an HTTP failure is one whatever its body says.
     if (answer.status >= 500 || answer.code === null) throw new PublishFailure("site-unreachable", null, true);
     if (answer.status < 200 || answer.status >= 300 || answer.code !== CODE_OK) {
+      // MakerOnline wraps transient backend failures as HTTP 200 with code 1 and this message.
+      if (/^Exception calling internal service\.?$/i.test(answer.message ?? "")) {
+        log.warn("MakerOnline internal service error", { path: apiPath, status: answer.status, code: answer.code });
+        throw new PublishFailure("site-unreachable", answer.message, true);
+      }
       throw new PublishFailure("site-refused", answer.message ?? `HTTP ${answer.status}, code ${answer.code}`);
     }
     return answer;

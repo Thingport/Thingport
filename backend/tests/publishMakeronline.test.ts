@@ -76,6 +76,8 @@ let failNextThreeMf = false;
 let uploadWithoutUrl = false;
 /** A path whose next answer is an HTTP failure with a body that reads as done, and that does nothing. */
 let httpFailure: { path: string; status: number } | null = null;
+/** A path whose next answer is HTTP 200 with a non-zero code, doing nothing. */
+let apiError: { path: string; message: string } | null = null;
 let listsUnreadable = false;
 /** What the model's list of print profiles answers once a profile's been added to it, where it isn't its list. */
 let profilesAfterAdd: unknown = null;
@@ -134,6 +136,11 @@ function mockSite() {
       const { status } = httpFailure;
       httpFailure = null;
       return json({ code: 0, message: "Successful operation", data: { id: MODEL_ID, status: 1 } }, status);
+    }
+    if (apiError?.path === path) {
+      const { message } = apiError;
+      apiError = null;
+      return json({ code: 1, message, data: null });
     }
     switch (path) {
       case "/file/upload": {
@@ -459,6 +466,7 @@ describe("publishing a model to MakerOnline", () => {
     failNextThreeMf = false;
     uploadWithoutUrl = false;
     httpFailure = null;
+    apiError = null;
     listsUnreadable = false;
     profilesAfterAdd = null;
     stopOnUpload = false;
@@ -979,6 +987,32 @@ describe("publishing a model to MakerOnline", () => {
     const res = await start(own.id, await answers(own.id, { visibility: "draft" }));
     const job = await settle(res.body.id);
     expect([job.status, job.error?.code]).toEqual(["failed", "site-refused"]);
+  });
+
+  it("retries when MakerOnline answers with a transient internal service error, resuming without re-uploading", async () => {
+    const own = await model();
+    apiError = { path: "/file/parse-info", message: "Exception calling internal service." };
+    const first = await start(own.id, await answers(own.id, { visibility: "draft" }));
+    expect((await settle(first.body.id)).status).toBe("done");
+    expect(calls.filter((c) => c.path === "/file/upload")).toHaveLength(3);
+    expect(sentTo("/file/parse-info")).toHaveLength(2);
+
+    calls.length = 0;
+    uploads.length = 0;
+    apiError = { path: "/mold/create", message: "Exception calling internal service." };
+    const second = await start(own.id, await answers(own.id, { visibility: "private" }));
+    expect((await settle(second.body.id)).status).toBe("done");
+    expect(sentTo("/user/personal/index")).toHaveLength(1);
+    expect(made()).toHaveLength(2);
+  });
+
+  it("does not retry other code 1 refusals", async () => {
+    const own = await model();
+    apiError = { path: "/mold/save-draft", message: "Title is too long" };
+    const res = await start(own.id, await answers(own.id, { visibility: "draft" }));
+    const job = await settle(res.body.id);
+    expect([job.status, job.error]).toEqual(["failed", { code: "site-refused", message: "Title is too long" }]);
+    expect(made()).toHaveLength(1);
   });
 
   it("fails an upload the site kept no address for", async () => {
