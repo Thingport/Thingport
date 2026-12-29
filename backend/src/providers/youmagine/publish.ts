@@ -91,12 +91,17 @@ function tokenOf($: cheerio.CheerioAPI, action?: string): string {
   return token;
 }
 
+/** What a design's page tells its owner of its status, beside buttons it has in every one: "This design is not
+ *  published." for a draft, with "Pending review." after it while its team has it. */
+const statusOn = ($: cheerio.CheerioAPI) =>
+  $(".ym-design-control-bar").clone().find(".ym-design-controls").remove().end().text();
+
 /** Why its form came back rather than being taken, in its own words; null for one that was taken. */
 function refusalIn(res: YoumagineAnswer): string | null {
   if (res.status >= 300 && res.status < 400) return null;
   const $ = cheerio.load(res.body);
   if (res.status < 400 && !$(".field_with_errors").length) return null;
-  const said = $(".error, .errors li, .invalid-feedback, .alert-danger, [class*='error-message']")
+  const said = $(".error, .errors li, .invalid-feedback, .alert-danger, [class*='error-message'], [class*='__error']")
     .toArray()
     .map((el) => $(el).text().replace(/\s+/g, " ").trim())
     .filter(Boolean);
@@ -229,6 +234,8 @@ async function send(run: PublishRun, session: YoumagineSession): Promise<Publish
     const form = new FormData();
     form.set("authenticity_token", tokenOf(await page("/designs/new", session), "/designs"));
     form.set("design[name]", input.title);
+    // It makes no design without one.
+    form.set("design[premium_category_id]", String(category.id));
     form.set("commit", "Save");
     state.making = true;
     await run.save({ state, step: "draft" });
@@ -334,8 +341,8 @@ async function send(run: PublishRun, session: YoumagineSession): Promise<Publish
 
   const publishing = `${design}/mark_as/published`;
   const $ = await page(design, session);
-  // Its page has that button until it's pressed: gone, an earlier try's press went through.
-  if (formTo($, publishing).length) {
+  // Already with its team where an earlier try's press went through.
+  if (!/pending/i.test(statusOn($))) {
     const form = new FormData();
     form.set("_method", "put");
     form.set("authenticity_token", tokenOf($, publishing));
@@ -366,17 +373,17 @@ async function ownPage(userId: string, design: string): Promise<string | null> {
 }
 
 /** Whether its team let it out: anyone can open its page then. Sent back, it's a draft again, which anyone with its
- *  link can open too, so its owner's page is looked at first: a draft's has the button to publish it. */
+ *  link can open too, so its owner's page is looked at first. */
 async function review(run: PublishRun, slug: string): Promise<PublishOutcome | "pending"> {
   const design = `/designs/${slug}`;
   await run.drafted(editUrlOf(slug));
   const own = await ownPage(run.userId, design);
   if (own) {
-    const $ = cheerio.load(own);
-    if (/marked as deleted/i.test($("body").text())) {
+    const status = statusOn(cheerio.load(own));
+    if (/marked as deleted/i.test(status)) {
       throw new PublishFailure("site-refused", "The design was deleted on YouMagine");
     }
-    if (formTo($, `${design}/mark_as/published`).length) throw new PublishFailure("rejected");
+    if (/not published/i.test(status) && !/pending/i.test(status)) throw new PublishFailure("rejected");
   }
   const seen = await call(design, null).catch((err: unknown) => {
     // Sent to sign in, as anyone is from a page that isn't out.

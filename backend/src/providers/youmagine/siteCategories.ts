@@ -86,8 +86,7 @@ export const YOUMAGINE_SITE_CATEGORIES: readonly YoumagineSiteCategory[] = [
 ];
 
 /** The general categories its upload form offers every designer (the RC ones are its store's), with the types each has
- *  and the group those are sent under. The ids and types are the site's (`/premium_categories/<id>/subcategories`), which
- *  names no category there, so these names say what its types are. */
+ *  and the group those are sent under: as `/designs/new` and `/premium_categories/<id>/subcategories` name them. */
 export const YOUMAGINE_GENERAL_CATEGORIES: readonly {
   id: number;
   name: string;
@@ -107,7 +106,7 @@ export const YOUMAGINE_GENERAL_CATEGORIES: readonly {
   },
   {
     id: 5,
-    name: "Figures",
+    name: "Figurines & Miniatures",
     group: 14,
     types: [
       { id: 136, name: "Characters" },
@@ -118,7 +117,7 @@ export const YOUMAGINE_GENERAL_CATEGORIES: readonly {
   },
   {
     id: 6,
-    name: "Home",
+    name: "Home & Garden",
     group: 15,
     types: [
       { id: 140, name: "Decor" },
@@ -130,7 +129,7 @@ export const YOUMAGINE_GENERAL_CATEGORIES: readonly {
   },
   {
     id: 7,
-    name: "Tools",
+    name: "Tools & Functional",
     group: 16,
     types: [
       { id: 145, name: "Hand Tools" },
@@ -141,7 +140,7 @@ export const YOUMAGINE_GENERAL_CATEGORIES: readonly {
   },
   {
     id: 8,
-    name: "Art",
+    name: "Art & Sculpture",
     group: 17,
     types: [
       { id: 149, name: "Sculptures" },
