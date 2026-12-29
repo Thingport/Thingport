@@ -24,6 +24,7 @@ import {
 import { HttpError } from "../../utils/fileUtils";
 import { fetchPublic } from "../../utils/remoteRequest";
 import {
+  signedInOn,
   YoumagineAuthError,
   youmagineModelFromPage,
   youmagineRequest,
@@ -361,7 +362,11 @@ async function ownPage(userId: string, design: string): Promise<string | null> {
     return await withYoumagineSession(userId, async (session) => {
       if (!session) return null;
       const own = await call(design, session);
-      if (own.status === 200) return own.body;
+      if (own.status === 200) {
+        // A draft opens for a visitor too, which a sign-in that ran out makes this.
+        if (!signedInOn(cheerio.load(own.body))) throw new YoumagineAuthError();
+        return own.body;
+      }
       // Sent away, as a visitor is while it's reviewed: an account's own page turns down a sign-in that ran out.
       await call("/profile", session);
       throw new PublishFailure("site-refused", "The design is gone from YouMagine");
@@ -373,24 +378,24 @@ async function ownPage(userId: string, design: string): Promise<string | null> {
 }
 
 /** Whether its team let it out: anyone can open its page then. Sent back, it's a draft again, which anyone with its
- *  link can open too, so its owner's page is looked at first. */
+ *  link can open too: only its owner's page tells the two apart, so without a sign-in it goes on waiting. */
 async function review(run: PublishRun, slug: string): Promise<PublishOutcome | "pending"> {
   const design = `/designs/${slug}`;
   await run.drafted(editUrlOf(slug));
   const own = await ownPage(run.userId, design);
-  if (own) {
-    const status = statusOn(cheerio.load(own));
-    if (/marked as deleted/i.test(status)) {
-      throw new PublishFailure("site-refused", "The design was deleted on YouMagine");
-    }
-    if (/not published/i.test(status) && !/pending/i.test(status)) throw new PublishFailure("rejected");
+  const status = own ? statusOn(cheerio.load(own)) : "";
+  if (/marked as deleted/i.test(status)) {
+    throw new PublishFailure("site-refused", "The design was deleted on YouMagine");
   }
-  const seen = await call(design, null).catch((err: unknown) => {
-    // Sent to sign in, as anyone is from a page that isn't out.
-    if (err instanceof YoumagineAuthError) return null;
-    throw err;
-  });
-  if (seen?.status !== 200 || !youmagineModelFromPage(seen.body, slug)) {
+  if (/not published/i.test(status) && !/pending/i.test(status)) throw new PublishFailure("rejected");
+  const seen =
+    own &&
+    (await call(design, null).catch((err: unknown) => {
+      // Sent to sign in, as anyone is from a page that isn't out.
+      if (err instanceof YoumagineAuthError) return null;
+      throw err;
+    }));
+  if (!seen || seen.status !== 200 || !youmagineModelFromPage(seen.body, slug)) {
     await run.save({ step: "reviewing", status: "reviewing" });
     return "pending";
   }

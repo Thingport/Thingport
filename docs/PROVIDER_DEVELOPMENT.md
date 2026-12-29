@@ -496,11 +496,11 @@ goes (`content`: its 3MFs as print profiles, MakerWorld's, or its files as they 
 it doesn't take them all (`fileTypes`),
 how long a title, a summary and a print profile's title may be, how many tags it takes and how long each may be
 (`tagsMax`, `tagMax`, where the site limits them), or that it has none (`noTags`), whether it asks for no category (`noCategories`), whether it keeps only the tags it has already (`listedTagsOnly`),
-needs a description (`descriptionRequired`) and how long one may be (`descriptionMax`, counted as the site gets it,
-`descriptionAs`: HTML's text, Markdown, or plain text with each web or email link's address written out), how many pictures it takes,
+needs a description (`descriptionRequired`), how long one has to be (`descriptionMin`) and may be (`descriptionMax`), both counted as the site gets it
+(`descriptionAs`: HTML's text, Markdown, or plain text with each web or email link's address written out), how many pictures it takes,
 whose a model may be
 (`sources`: `original`, `remix`, `reupload`), whether a remix says what it changed apart (`remixNote`), whether it asks
-about AI (`aiGenerated`), and how it may go (`visibilities`: a `draft` left on the site, `private`, `public`). The
+about AI (`aiGenerated`), and how it may go (`visibilities`: a `draft` left on the site, `private`, `public`; `privateByLink` where anyone with its link opens a private one, `noReview` where a public one shows at once). The
 wizard checks a form against these before anything is sent, and the publish route again.
 
 Publishing uses the sign-in imports do. Where it came before imports needed one (Printables), it's a sign-in slot of
@@ -527,6 +527,8 @@ the wizard's starting point from the model, the checks, the `PublishJob` row and
   each may take, `options.remixLicenses`. A model from another site goes as a remix or a reupload of its page, under
   what that page's licence allows.
 - A run that ends on the site's page adds it to the model's links, `addedBy: "publish"`; a draft adds none.
+- A site that signs an address on S3 for each file (Redpah, Cults3D) is sent them with `sendToStorage`
+  (`services/publish/storage.ts`), which holds the address to S3's.
 - Read the model's files and pictures with `services/publish/files.ts` (`readToPublish`, `copyToPublish`,
   `withFileToPublish`), by id, as each is read: a path worked out when the run began is gone once the model's files move
   (a rename), and these go through the file door, with a file that went as it was read tried again.

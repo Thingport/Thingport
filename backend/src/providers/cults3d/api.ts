@@ -79,6 +79,17 @@ export class Cults3dAuthError extends Error {
   }
 }
 
+/** The API's own refusal of a call: `said` is why, where it gave a reason. */
+export class Cults3dApiError extends Error {
+  constructor(
+    readonly said: string | null,
+    readonly status: number,
+  ) {
+    super(`Cults3D's API failed${said ? `: ${said}` : ` (HTTP ${status})`}`);
+    this.name = "Cults3dApiError";
+  }
+}
+
 /** The API's rate limit, still in place after waiting it out. */
 export class Cults3dRateLimitError extends Error {
   constructor() {
@@ -181,13 +192,14 @@ async function postGraphql(
   credentials: Cults3dCredentials,
   query: string,
   variables: Record<string, unknown>,
+  timeoutMs: number,
 ): Promise<Response> {
   const auth = Buffer.from(`${credentials.nick}:${credentials.apiKey}`).toString("base64");
   return credentialRequest("cults3d-api", GRAPHQL_URL, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Basic ${auth}` },
     body: JSON.stringify({ query, variables }),
-    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 }
 
@@ -204,14 +216,15 @@ async function graphql(
   credentials: Cults3dCredentials,
   query: string,
   variables: Record<string, unknown> = {},
+  timeoutMs = API_TIMEOUT_MS,
 ): Promise<Record<string, unknown>> {
-  let res = await postGraphql(credentials, query, variables);
+  let res = await postGraphql(credentials, query, variables, timeoutMs);
   for (let retry = 1; retry <= RATE_LIMIT_RETRIES && res.status === 429; retry++) {
     await res.body?.cancel().catch(() => undefined);
     const wait = rateLimitWait(res.headers) ?? 15_000 * retry;
     if (wait > MAX_RATE_LIMIT_WAIT_MS) break;
     await sleep(wait);
-    res = await postGraphql(credentials, query, variables);
+    res = await postGraphql(credentials, query, variables, timeoutMs);
   }
   if (res.status === 401) {
     await res.body?.cancel().catch(() => undefined);
@@ -226,11 +239,13 @@ async function graphql(
   // Partial data beside errors is a failure too: a field that errored reads as null, which would pass for a user or
   // printlist that doesn't exist, and a sync unsyncs what's missing.
   if (!res.ok || !isRecord(body) || !isRecord(body.data) || errors.length) {
-    const message = errors.map((e) => str(e.message)).find(Boolean);
-    throw new Error(`Cults3D's API failed${message ? `: ${message}` : ` (HTTP ${res.status})`}`);
+    throw new Cults3dApiError(errors.map((e) => str(e.message)).find(Boolean) ?? null, res.status);
   }
   return body.data;
 }
+
+/** One query, or change, for publishing (publish.ts). */
+export const cults3dGraphql = graphql;
 
 /** Whose the credentials are, or "rejected"/"unreachable". */
 export async function checkCults3dCredentials(

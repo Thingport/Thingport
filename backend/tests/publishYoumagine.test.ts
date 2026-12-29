@@ -177,6 +177,14 @@ describe("publishing a model to YouMagine", () => {
     Object.assign(publishTiming, { recheckMs: 0, retryMs: [0, 0, 0], tickMs: 60_000 });
   });
 
+  async function connect() {
+    const connected = await request(app)
+      .patch("/api/providers/youmagine/connection/default")
+      .set(auth())
+      .send({ session: cookie(0), verify: true });
+    if (connected.status !== 200) throw new Error(`Couldn't connect: ${connected.status}`);
+  }
+
   beforeEach(async () => {
     calls.length = 0;
     stored.length = 0;
@@ -193,11 +201,7 @@ describe("publishing a model to YouMagine", () => {
       where: { userId, status: { in: ["queued", "running", "reviewing"] } },
       data: { status: "cancelled" },
     });
-    const connected = await request(app)
-      .patch("/api/providers/youmagine/connection/default")
-      .set(auth())
-      .send({ session: cookie(0), verify: true });
-    if (connected.status !== 200) throw new Error(`Couldn't connect: ${connected.status}`);
+    await connect();
     calls.length = 0;
   });
 
@@ -285,12 +289,18 @@ describe("publishing a model to YouMagine", () => {
     expect(await finish(job.id)).toMatchObject({ status: "failed", error: { code: "rejected" } });
   });
 
-  it("goes on waiting for the review after the sign-in ran out", async () => {
+  it.each([
+    ["published", "done"],
+    ["draft", "failed"],
+  ] as const)("waits for a new sign-in to say how the review ended (%s)", async (now, ends) => {
     const job = await publish(await model(), { visibility: "public" });
     signedOut = true;
+    // Its page opens for anyone either way.
+    status = now;
     expect((await finish(job.id)).status).toBe("reviewing");
-    status = "published";
-    expect((await finish(job.id)).status).toBe("done");
+    signedOut = false;
+    await connect();
+    expect((await finish(job.id)).status).toBe(ends);
   });
 
   it.each(["none", "deleted"] as const)("says a design deleted during its review is gone (%s)", async (now) => {

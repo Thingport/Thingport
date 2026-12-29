@@ -7,7 +7,8 @@ import Typography from "@mui/material/Typography";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import type { PublishForm, PublishInput, PublishModelFile } from "../../api/publish";
 import type { PublishRules } from "../../providers/_lib/types.generated";
-import { fileTypesText } from "./publishSteps";
+import HelpTip from "../HelpTip";
+import { fileTypesText, MANY_FILE_TYPES } from "./publishSteps";
 
 type Props = {
   form: PublishForm;
@@ -35,6 +36,8 @@ export default function FilesStep({ form, input, rules, site, onChange }: Props)
     const folder = file.folder ?? "";
     folders.set(folder, [...(folders.get(folder) ?? []), file]);
   }
+  const types =
+    rules.fileTypes && t("publish.files.types", { site, types: fileTypesText(rules.fileTypes, i18n.language) });
   const toggle = (file: PublishModelFile) =>
     onChange({
       files: picked.has(keyOf(file))
@@ -46,8 +49,7 @@ export default function FilesStep({ form, input, rules, site, onChange }: Props)
     <Stack spacing={1.5}>
       <Typography variant="body2" color="text.secondary">
         {t("publish.files.count", { count: input.files.length, total: form.files.length })}
-        {rules.fileTypes &&
-          ` · ${t("publish.files.types", { site, types: fileTypesText(rules.fileTypes, i18n.language) })}`}
+        {types && (rules.fileTypes!.length > MANY_FILE_TYPES ? <HelpTip text={types} /> : ` · ${types}`)}
       </Typography>
       {[...folders.entries()]
         .toSorted(([a], [b]) => a.localeCompare(b))

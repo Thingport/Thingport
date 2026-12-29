@@ -306,6 +306,9 @@ function checkedInput(body: unknown, prepared: PublishPrepared, rules: PublishRu
       "DESCRIPTION_PICTURES_ONLY",
     );
   }
+  if (rules.descriptionMin && descriptionLength(raw.description, rules.descriptionAs) < rules.descriptionMin) {
+    refuse(`A description needs at least ${rules.descriptionMin} characters`, "DESCRIPTION_SHORT");
+  }
   // Counted as the site gets it: as plain text, a link's address written out makes it longer than the Markdown.
   if (rules.descriptionMax && descriptionLength(raw.description, rules.descriptionAs) > rules.descriptionMax) {
     const as = rules.descriptionAs === "text" ? " as plain text" : rules.descriptionAs === "html" ? " of text" : "";
