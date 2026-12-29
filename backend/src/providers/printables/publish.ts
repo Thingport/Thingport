@@ -420,7 +420,10 @@ async function send(run: PublishRun): Promise<PublishOutcome | "pending"> {
         "printPublishRequest",
         run.cancelled,
       );
-    } else await save(false);
+    } else {
+      await save(false);
+      await run.published(printablesModelUrl(state.modelId!));
+    }
     state.requested = true;
     await run.save({ state, step: "reviewing", status: "reviewing" });
   } else {

@@ -386,6 +386,18 @@ describe("publishing a model to Printables", () => {
     expect(ops("PrintPublishRequest")).toEqual([]);
   });
 
+  it("keeps the page of a model it made public though asking after it fails", async () => {
+    const printId = await model();
+    const site = global.fetch;
+    global.fetch = async (...args) => {
+      const res = await site(...args);
+      if (ops("ModelUpdate").length === 3) erring = { op: "ModelState", message: "Permission denied" };
+      return res;
+    };
+    const id = (await start(printId, await answers(printId, { visibility: "public" }))).body.id;
+    expect(await finish(id)).toMatchObject({ status: "failed", url: "https://www.printables.com/model/777" });
+  });
+
   it("asks again whether it needs approval when Printables doesn't say, rather than publish it", async () => {
     const printId = await model();
     published = "held";
