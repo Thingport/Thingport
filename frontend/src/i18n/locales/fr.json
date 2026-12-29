@@ -9395,6 +9395,47 @@
       }
     },
     "myminifactory": {
+      "account": {
+        "menu": "Ton compte MyMiniFactory",
+        "title": "Connecter ton compte MyMiniFactory",
+        "guide": "Guide de configuration",
+        "side": "Que connecter",
+        "publish": "Publier",
+        "imports": "Modèles achetés",
+        "steps": {
+          "app": "Ton app",
+          "allow": "Autoriser"
+        },
+        "createApp": "Crée une app avec ces réglages sur",
+        "name": "Nom",
+        "nameValue": "Ce que tu veux, par exemple Thingport",
+        "callback": "Redirect URL",
+        "copy": "Copier la Redirect URL",
+        "copied": "Redirect URL copiée",
+        "emailed": "MyMiniFactory t’envoie ensuite ces deux informations par e-mail :",
+        "clientId": "Client key",
+        "clientIdPlaceholder": "Dans l’e-mail",
+        "clientSecret": "Client secret",
+        "next": "Suivant",
+        "allow": "Autoriser sur MyMiniFactory",
+        "allowHint": "MyMiniFactory te demande d'autoriser ton app.",
+        "waiting": "En attente de Thingport Grab…",
+        "timedOut": "Cette connexion n’a pas reçu de réponse à temps. Recommence-la.",
+        "noGrab": "Pas de Grab ? Colle l'adresse où tu arrives",
+        "pastePlaceholder": "https://www.myminifactory.com/?code=…&state=…",
+        "save": "Enregistrer",
+        "back": "Retour",
+        "connectedAs": "Connecté en tant que {{account}}",
+        "connectedNote": "Il sert à publier sur MyMiniFactory.",
+        "importsNote": "Sert à importer les modèles que tu as achetés.",
+        "expired": "MyMiniFactory a refusé ta connexion",
+        "expiredNote": "Autorisez à nouveau votre application sur MyMiniFactory pour continuer à publier.",
+        "reconnect": "Reconnecter",
+        "disconnect": "Déconnecter",
+        "disconnectTitle": "Déconnecter ton compte MyMiniFactory ?",
+        "disconnectMessage": "Thingport oublie ta connexion MyMiniFactory. Tu peux aussi retirer l'accès de ton app sur myminifactory.com.",
+        "done": "Terminé"
+      },
       "connect": {
         "steps": [
           "Le plus simple : avec Thingport Grab, il suffit d’ouvrir myminifactory.com en étant connecté, et votre compte sera relié automatiquement.",

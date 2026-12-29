@@ -1,6 +1,6 @@
 # Thingport Grab privacy policy
 
-_Effective 9 December 2026._
+_Effective 29 December 2026._
 
 Thingport Grab is a browser extension that imports 3D-printing models from MakerWorld, Printables,
 Thingiverse and, once you allow them, MyMiniFactory, Snapmaker Space, MakerOnline, Creality Cloud, NexPrint, Thangs, Cults3D, eufyMake, Pinshape, Toymakr3D, Makerables, CGTrader, GrabCAD, Meshy, PIXUP, Fab365, 3DExport, QIDI Maker, VoxelShare, YouMagine, Redpah and OwlCAD into **your own self-hosted Thingport instance**, and converts MakerWorld files for
@@ -213,6 +213,10 @@ from the image servers of the sites you viewed them on, without saying which pag
   `state` it's waiting for and turns any other away. Once it's kept, the extension closes that tab, unless you've gone
   on to another page in it. Your instance uses it to publish to Thingiverse as you, and to read Thingiverse while its
   admin has set no App Token.
+- When you connect your own MyMiniFactory app in Thingport (**Configuration → Providers → Your MyMiniFactory account**):
+  the one-time `code` MyMiniFactory puts in the address of the page it sends you back to once you allow your app, and
+  the `state` your instance gave that sign-in, on the same terms as Thingiverse's above. Your instance uses it to
+  publish to MyMiniFactory as you.
 - On OwlCAD, once you've allowed it there: the geometry of a CAD project you import from its page, and of each one
   waiting on your Thingport instance to be imported. OwlCAD stores no file for a project -- its own editor builds one
   in the page -- so the extension opens the project in a tab of its own, exports it there and sends the bytes to your

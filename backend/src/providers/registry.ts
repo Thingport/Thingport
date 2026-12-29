@@ -123,6 +123,7 @@ import { snapmakerChinaConnection, snapmakerConnection } from "./snapmaker/conne
 import { thangsConnection } from "./thangs/connection";
 import { thingiverseConnection } from "./thingiverse/connection";
 import { thingiverseAccountConnection } from "./thingiverse/account";
+import { myminifactoryAccountConnection } from "./myminifactory/account";
 import { makerworldSync } from "./makerworld/sync";
 import { printablesSync } from "./printables/sync";
 import { thingiverseSync } from "./thingiverse/sync";
@@ -462,7 +463,11 @@ export const PROVIDERS = {
   },
   myminifactory: {
     starterCategories: myminifactoryCategories,
-    connection: { default: myminifactorySessionConnection, instance: myminifactoryKeyConnection },
+    connection: {
+      default: myminifactorySessionConnection,
+      instance: myminifactoryKeyConnection,
+      publish: myminifactoryAccountConnection,
+    },
     authStopText: grabSignInStop("myminifactory"),
     sourcedImport: myminifactoryImport,
     lists: myminifactoryLists,
@@ -471,6 +476,7 @@ export const PROVIDERS = {
     trending: myminifactoryTrending,
     details: myminifactoryDetails,
     instanceHealth: myminifactoryInstanceHealth,
+    publish: lazyPublisher(async () => (await import("./myminifactory/publish")).myminifactoryPublisher),
   },
   snapmaker: {
     starterCategories: snapmakerCategories,

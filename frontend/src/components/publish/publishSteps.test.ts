@@ -121,6 +121,14 @@ describe("the publish wizard's steps", () => {
     expect(openingStep(stepsFor(printables), missingByStep(form(), done, printables, {}))).toBe("send");
   });
 
+  it("asks for no category where the site has none", () => {
+    const uncategorised = input({ category_id: null });
+    expect(missingByStep(form(), uncategorised, printables, {}).details).toContain("category");
+    expect(missingByStep(form(), uncategorised, { ...printables, noCategories: true }, {}).details).not.toContain(
+      "category",
+    );
+  });
+
   it("asks nothing of the tags where the site has none", () => {
     const redpah: PublishRules = { ...printables, summaryMax: undefined, noTags: true, tagsMax: 1, tagMax: 3 };
     expect(missingByStep(form(), input({ tags: ["coins", "carts"] }), redpah, {}).details).not.toEqual(

@@ -4,6 +4,34 @@ import manifest from "./manifest";
 
 const SITE_ORIGIN = manifest.site;
 
+/** Where MyMiniFactory sends the browser once a user allows their own app: the app's redirect address, which has to be
+ *  exactly this. The code comes in the address's query, which Grab or the user hands to Thingport. */
+export const MYMINIFACTORY_CALLBACK_URL = `${SITE_ORIGIN}/`;
+/** Begins the `state` of every sign-in Thingport starts, so Grab takes a code only from one of those. */
+export const MYMINIFACTORY_STATE_PREFIX = "thingport.";
+
+const CODE = /^[\w.~-]{8,512}$/;
+
+/** The page that asks the user to allow their own app (by its Client ID). */
+export function myminifactoryAuthorizeUrl(clientId: string, state: string): string {
+  const query = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: MYMINIFACTORY_CALLBACK_URL,
+    response_type: "code",
+    state,
+  });
+  return `https://auth.myminifactory.com/web/authorize?${query}`;
+}
+
+/** The code, and the sign-in it answers, from the address MyMiniFactory sent the browser to (`…/?code=…&state=…`);
+ *  null for any other. */
+export function myminifactorySignInFrom(address: string): { code: string; state: string } | null {
+  const url = parseUrl(address.trim());
+  const code = url?.searchParams.get("code") ?? "";
+  const state = url?.searchParams.get("state");
+  return state && CODE.test(code) ? { code, state } : null;
+}
+
 function isHost(hostname: string): boolean {
   return hostIsSite(hostname, manifest.hosts[0]);
 }

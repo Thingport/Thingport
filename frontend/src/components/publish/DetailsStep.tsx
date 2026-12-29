@@ -139,16 +139,18 @@ export default function DetailsStep({ form, input, rules, measured, licenses, si
           ) : undefined
         }
       />
-      <Autocomplete
-        size="small"
-        options={categories}
-        groupBy={(c) => c.group}
-        getOptionLabel={(c) => c.name}
-        value={category}
-        onChange={(_event, next) => onChange({ category_id: next?.id ?? null })}
-        isOptionEqualToValue={(a, b) => a.id === b.id}
-        renderInput={(params) => <TextField {...params} required label={t("publish.details.category", { site })} />}
-      />
+      {!rules.noCategories && (
+        <Autocomplete
+          size="small"
+          options={categories}
+          groupBy={(c) => c.group}
+          getOptionLabel={(c) => c.name}
+          value={category}
+          onChange={(_event, next) => onChange({ category_id: next?.id ?? null })}
+          isOptionEqualToValue={(a, b) => a.id === b.id}
+          renderInput={(params) => <TextField {...params} required label={t("publish.details.category", { site })} />}
+        />
+      )}
       {!rules.noTags && (
         <Autocomplete
           size="small"

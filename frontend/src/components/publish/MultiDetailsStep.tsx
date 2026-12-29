@@ -255,18 +255,20 @@ function SiteRow({ siteForm, onSite }: { siteForm: SiteForm; onSite: Props["onSi
           {name}
         </Typography>
       </Stack>
-      <Autocomplete
-        size="small"
-        options={categories}
-        groupBy={(c) => c.group}
-        getOptionLabel={(c) => c.name}
-        value={category}
-        onChange={(_event, next) => change({ category_id: next?.id ?? null })}
-        isOptionEqualToValue={(a, b) => a.id === b.id}
-        renderInput={(params) => (
-          <TextField {...params} required label={t("publish.details.category", { site: name })} />
-        )}
-      />
+      {!rules.noCategories && (
+        <Autocomplete
+          size="small"
+          options={categories}
+          groupBy={(c) => c.group}
+          getOptionLabel={(c) => c.name}
+          value={category}
+          onChange={(_event, next) => change({ category_id: next?.id ?? null })}
+          isOptionEqualToValue={(a, b) => a.id === b.id}
+          renderInput={(params) => (
+            <TextField {...params} required label={t("publish.details.category", { site: name })} />
+          )}
+        />
+      )}
       {rules.summaryMax && (
         <TextField
           size="small"

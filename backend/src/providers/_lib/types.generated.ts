@@ -164,6 +164,8 @@ export type PublishRules = {
   /** Characters a print profile's title may have, and pictures each needs (a photo of it printed), for "profiles". */
   profileTitleMax?: number;
   profilePictures?: number;
+  /** The site asks for no category: the wizard doesn't either. */
+  noCategories?: true;
   /** The site has no tags: the wizard doesn't ask for them. */
   noTags?: true;
   /** Tags a model may have, where the site limits them: more and it's refused, none dropped. */

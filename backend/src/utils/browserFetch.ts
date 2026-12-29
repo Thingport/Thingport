@@ -86,7 +86,8 @@ export function browserFetchAs(url: string): keyof typeof CLIENTS {
 
 /** fetch with Chrome's TLS fingerprint. `timeoutMs` covers waiting for the response, not reading
  * the body, which only fails on silence (readCapped.ts). The caller's User-Agent is dropped: one that doesn't match the handshake is itself a
- * bot signal. A form's body carries files (Thingiverse's uploads), each read from its Blob as it's sent. */
+ * bot signal. A form's body carries files (Thingiverse's uploads), each read from its Blob as it's sent, as a file sent alone is
+ * (MyMiniFactory's). */
 export async function browserFetch(
   url: string,
   {
@@ -98,7 +99,7 @@ export async function browserFetch(
     redirect = "follow",
   }: {
     method?: "GET" | "POST" | "PATCH";
-    body?: string | FormData;
+    body?: string | FormData | Blob;
     headers?: Record<string, string>;
     timeoutMs?: number;
     signal?: AbortSignal;
@@ -106,7 +107,12 @@ export async function browserFetch(
   },
 ): Promise<Response> {
   const sent = Object.fromEntries(Object.entries(headers).filter(([name]) => name.toLowerCase() !== "user-agent"));
-  const form = body instanceof FormData ? streamedForm(body) : null;
+  const form =
+    body instanceof FormData
+      ? streamedForm(body)
+      : body instanceof Blob
+        ? { body: body.stream() as ReadableStream<Uint8Array>, headers: { "Content-Length": String(body.size) } }
+        : null;
   const controller = new AbortController();
   const onAbort = () => controller.abort();
   signal?.addEventListener("abort", onAbort);
@@ -115,7 +121,7 @@ export async function browserFetch(
     const client = CLIENTS[browserFetchAs(url)][redirect === "follow" ? "follow" : "manual"];
     const res = await client.fetch(url, {
       method,
-      body: form?.body ?? body,
+      body: form?.body ?? (body as string | undefined),
       headers: { ...sent, ...form?.headers },
       signal: controller.signal,
     });

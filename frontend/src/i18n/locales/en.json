@@ -8996,6 +8996,47 @@
       }
     },
     "myminifactory": {
+      "account": {
+        "menu": "Your MyMiniFactory account",
+        "title": "Connect your MyMiniFactory account",
+        "guide": "Setup guide",
+        "side": "What to connect",
+        "publish": "Publish",
+        "imports": "Bought models",
+        "steps": {
+          "app": "Your app",
+          "allow": "Allow"
+        },
+        "createApp": "Create an app with these settings at",
+        "name": "Name",
+        "nameValue": "Anything, such as Thingport",
+        "callback": "Redirect URL",
+        "copy": "Copy the Redirect URL",
+        "copied": "Redirect URL copied",
+        "emailed": "MyMiniFactory then emails you both of these:",
+        "clientId": "Client key",
+        "clientIdPlaceholder": "From the email",
+        "clientSecret": "Client secret",
+        "next": "Next",
+        "allow": "Allow on MyMiniFactory",
+        "allowHint": "MyMiniFactory asks you to allow your app.",
+        "waiting": "Waiting for Thingport Grab…",
+        "timedOut": "That sign-in wasn't answered in time. Start it again.",
+        "noGrab": "No Grab? Paste the address you land on",
+        "pastePlaceholder": "https://www.myminifactory.com/?code=…&state=…",
+        "save": "Save",
+        "back": "Back",
+        "connectedAs": "Connected as {{account}}",
+        "connectedNote": "Publishing to MyMiniFactory uses it.",
+        "importsNote": "Importing the models you bought uses it.",
+        "expired": "MyMiniFactory turned down your sign-in",
+        "expiredNote": "Allow your app on MyMiniFactory again to keep publishing.",
+        "reconnect": "Connect again",
+        "disconnect": "Disconnect",
+        "disconnectTitle": "Disconnect your MyMiniFactory account?",
+        "disconnectMessage": "Thingport forgets your MyMiniFactory sign-in. You can also remove your app's access on myminifactory.com.",
+        "done": "Done"
+      },
       "connect": {
         "steps": [
           "Easiest: with Thingport Grab, just open myminifactory.com while signed in, and it connects your account for you.",

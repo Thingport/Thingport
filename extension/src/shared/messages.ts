@@ -258,6 +258,8 @@ export type BackgroundMessages = {
   /** The token Thingiverse sent the browser back with, from a sign-in the user started in Thingport with their own
    *  app: handed to the instance, which takes it only for that sign-in, then the tab closes. */
   SAVE_THINGIVERSE_SIGN_IN: { payload: { token: string; state: string }; result: { account: string | null } };
+  /** The code MyMiniFactory sent the browser back with, from such a sign-in there. */
+  SAVE_MYMINIFACTORY_SIGN_IN: { payload: { code: string; state: string }; result: { account: string | null } };
   /** Who the user is signed in as on a provider, read from its pages. */
   REPORT_PROVIDER_ACCOUNT: { payload: { provider: AccountProvider; value: string }; result: null };
   /** On a provider's page: send its sign-in on, if it changed. Says who's signed in there, where its cookies tell.

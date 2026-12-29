@@ -14,6 +14,7 @@ import {
   schedulePrintablesRenewal,
 } from "./printables/background";
 import { scheduleSnapmakerRenewal, SNAPMAKER_ALARM } from "./snapmaker/session";
+import { myminifactoryHandlers } from "./myminifactory/background";
 import { thingiverseHandlers } from "./thingiverse/background";
 
 export const PROVIDER_HANDLERS: Partial<Handlers<BackgroundMessages>> = {
@@ -22,6 +23,7 @@ export const PROVIDER_HANDLERS: Partial<Handlers<BackgroundMessages>> = {
   ...makerworldHandlers,
   ...printablesHandlers,
   ...thingiverseHandlers,
+  ...myminifactoryHandlers,
 };
 
 /** On every wake of the background, and whenever site access changes. Snapmaker's sign-in lasts a day: renewed on a

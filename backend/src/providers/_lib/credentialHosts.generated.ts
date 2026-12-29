@@ -24,6 +24,9 @@ export const CREDENTIAL_HOSTS = {
   "myminifactory-session": {
     exact: ["www.myminifactory.com"],
   },
+  "myminifactory-auth": {
+    exact: ["auth.myminifactory.com"],
+  },
   "snapmaker-api": {
     exact: ["api-models.snapmaker.com", "api-models.snapmaker.cn"],
   },

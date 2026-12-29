@@ -9006,6 +9006,47 @@
       }
     },
     "myminifactory": {
+      "account": {
+        "menu": "Dein MyMiniFactory-Konto",
+        "title": "Dein MyMiniFactory-Konto verbinden",
+        "guide": "Einrichtungsanleitung",
+        "side": "Was verbunden wird",
+        "publish": "Veröffentlichen",
+        "imports": "Gekaufte Modelle",
+        "steps": {
+          "app": "Deine App",
+          "allow": "Erlauben"
+        },
+        "createApp": "Erstelle eine App mit diesen Einstellungen auf",
+        "name": "Name",
+        "nameValue": "Beliebig, etwa Thingport",
+        "callback": "Redirect URL",
+        "copy": "Redirect URL kopieren",
+        "copied": "Redirect URL kopiert",
+        "emailed": "MyMiniFactory schickt dir dann beides per E-Mail:",
+        "clientId": "Client key",
+        "clientIdPlaceholder": "Aus der E-Mail",
+        "clientSecret": "Client secret",
+        "next": "Weiter",
+        "allow": "Auf MyMiniFactory erlauben",
+        "allowHint": "MyMiniFactory fragt, ob du deine App erlaubst.",
+        "waiting": "Warte auf Thingport Grab…",
+        "timedOut": "Diese Anmeldung wurde nicht rechtzeitig beantwortet. Starte sie erneut.",
+        "noGrab": "Kein Grab? Füge die Adresse ein, auf der du landest",
+        "pastePlaceholder": "https://www.myminifactory.com/?code=…&state=…",
+        "save": "Speichern",
+        "back": "Zurück",
+        "connectedAs": "Verbunden als {{account}}",
+        "connectedNote": "Das Veröffentlichen auf MyMiniFactory nutzt es.",
+        "importsNote": "Wird für den Import deiner gekauften Modelle verwendet.",
+        "expired": "MyMiniFactory hat deine Anmeldung abgelehnt",
+        "expiredNote": "Erlaube deine App auf MyMiniFactory erneut, um weiter zu veröffentlichen.",
+        "reconnect": "Erneut verbinden",
+        "disconnect": "Trennen",
+        "disconnectTitle": "Dein MyMiniFactory-Konto trennen?",
+        "disconnectMessage": "Thingport vergisst deine MyMiniFactory-Anmeldung. Den Zugriff deiner App kannst du auch auf myminifactory.com entfernen.",
+        "done": "Fertig"
+      },
       "connect": {
         "steps": [
           "Am einfachsten: Öffne mit Thingport Grab einfach myminifactory.com, während du angemeldet bist – dann wird dein Konto für dich verbunden.",

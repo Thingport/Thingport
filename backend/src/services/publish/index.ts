@@ -344,7 +344,10 @@ function checkedInput(body: unknown, prepared: PublishPrepared, rules: PublishRu
     const printable = picked.some((f) => f.kind === "plate" || files.get(`file:${f.id}`)?.role === "PREPARED");
     if (!printable) refuse("Pick a model file or a print", "NO_MODEL_FILE");
   }
-  if (raw.category_id === null || !prepared.options.categories.some((c) => c.id === raw.category_id)) {
+  if (
+    !rules.noCategories &&
+    (raw.category_id === null || !prepared.options.categories.some((c) => c.id === raw.category_id))
+  ) {
     refuse("Pick one of the site's categories", "CATEGORY");
   }
   if (!prepared.options.licenses.includes(raw.license)) refuse("Pick one of the site's licences", "LICENSE");
@@ -375,7 +378,7 @@ function checkedInput(body: unknown, prepared: PublishPrepared, rules: PublishRu
     summary: rules.summaryMax ? raw.summary : "",
     description: raw.description,
     tags: rules.noTags ? [] : [...new Set(raw.tags)],
-    categoryId: raw.category_id,
+    categoryId: rules.noCategories ? null : raw.category_id,
     license: raw.license,
     source: raw.source,
     originalUrl,

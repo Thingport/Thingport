@@ -8616,6 +8616,47 @@
       }
     },
     "myminifactory": {
+      "account": {
+        "menu": "你的 MyMiniFactory 账号",
+        "title": "连接你的 MyMiniFactory 账号",
+        "guide": "设置指南",
+        "side": "选择要连接的内容",
+        "publish": "发布",
+        "imports": "已购模型",
+        "steps": {
+          "app": "你的应用",
+          "allow": "授权"
+        },
+        "createApp": "在以下页面按这些设置创建应用：",
+        "name": "名称",
+        "nameValue": "任意，例如 Thingport",
+        "callback": "Redirect URL",
+        "copy": "复制 Redirect URL",
+        "copied": "已复制 Redirect URL",
+        "emailed": "随后 MyMiniFactory 会将以下两项通过电子邮件发送给你：",
+        "clientId": "Client key",
+        "clientIdPlaceholder": "见邮件",
+        "clientSecret": "Client secret",
+        "next": "下一步",
+        "allow": "在 MyMiniFactory 上授权",
+        "allowHint": "MyMiniFactory 会请你授权你的应用。",
+        "waiting": "正在等待 Thingport Grab…",
+        "timedOut": "此次登录未及时得到响应，请重新开始。",
+        "noGrab": "没有 Grab？粘贴你跳转到的地址",
+        "pastePlaceholder": "https://www.myminifactory.com/?code=…&state=…",
+        "save": "保存",
+        "back": "返回",
+        "connectedAs": "已连接：{{account}}",
+        "connectedNote": "用于发布到 MyMiniFactory。",
+        "importsNote": "用于导入你购买的模型。",
+        "expired": "MyMiniFactory 拒绝了你的登录信息",
+        "expiredNote": "请在 MyMiniFactory 上重新允许您的应用，以继续发布。",
+        "reconnect": "重新连接",
+        "disconnect": "断开连接",
+        "disconnectTitle": "要断开你的 MyMiniFactory 账号吗？",
+        "disconnectMessage": "Thingport 会忘记你的 MyMiniFactory 登录信息。你也可以在 myminifactory.com 上移除应用的访问权限。",
+        "done": "完成"
+      },
       "connect": {
         "steps": [
           "最简单的方法：装好 Thingport Grab 后，在已登录状态下打开 myminifactory.com 即可，它会为你连接账号。",
