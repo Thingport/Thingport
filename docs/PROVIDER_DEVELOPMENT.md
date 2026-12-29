@@ -415,7 +415,8 @@ a LICENSE.txt can go beside its files (`services/licenseService.ts`, `licenseFil
 
 One model's failure shouldn't end a batch, in the backend or in Grab: only what every later model would meet too does.
 Grab's guided MakerWorld run tells the two apart in `extension/src/providers/makerworld/stepFailure.ts`, and also stops
-once three models in a row fail, as MakerWorld is then likely turning it down.
+once three models fail with none coming in between them, as MakerWorld is then likely turning it down: one that was
+skipped as print-only, or had nothing missing, doesn't start the count again.
 
 `authStopText` and `stopTexts` explain why a batch stopped.
 

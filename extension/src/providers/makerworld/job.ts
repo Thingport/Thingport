@@ -27,6 +27,7 @@ import { type BackgroundMessages, type Handlers, senderTabId } from "../../share
 import { makerworldModelUrl, parseMakerworldModelUrl } from "./urls.generated";
 import { backgroundText } from "../../background/localize";
 import { showMakerworldPuzzle } from "./puzzleBackground";
+import { sendRunSummary, sendUnsentSummaries } from "./runSummary";
 import { makerworldStepKey } from "./step";
 import { PageStepError, readStepFailure, type StepFailure } from "./stepFailure";
 
@@ -40,8 +41,6 @@ const TITLE_TIMEOUT_MS = 2000;
 // This many models in a row with nothing brought in, for no known reason of their own, end the run: MakerWorld is likely
 // turning it down, and more requests would make that worse. As many of one model's profiles leave the rest of it.
 const MAX_FAILED_IN_ROW = 3;
-// The summary names this many of the models set aside, and counts them all.
-const SET_ASIDE_NAMED = 50;
 
 async function getJob(): Promise<MakerworldJob | null> {
   const stored = await chrome.storage.local.get(JOB_STORAGE_KEY);
@@ -55,35 +54,6 @@ async function setJob(job: MakerworldJob | null): Promise<void> {
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   return Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
-}
-
-/** What the summary says of the models set aside. */
-function setAsideSummary(setAside: MakerworldSetAside[]) {
-  if (!setAside.length) return null;
-  const counts: Partial<Record<MakerworldSetAside["reason"], number>> = {};
-  for (const { reason } of setAside) counts[reason] = (counts[reason] ?? 0) + 1;
-  const models = setAside.slice(0, SET_ASIDE_NAMED).map(({ name, reason, error }) => ({
-    name: name.slice(0, 200),
-    reason,
-    error: error?.slice(0, 200) ?? null,
-  }));
-  return { counts, models };
-}
-
-/** One notification for the whole run, instead of one per model. `unreached`: the models a run that stopped by itself
- *  never got to, for a sync of the collection to bring in. Best-effort: an older backend has no summary endpoint, or
- *  leaves out what it doesn't know. */
-async function sendRunSummary(job: MakerworldJob, stopped: string | null, unreached: string[] = []): Promise<void> {
-  await apiCall("POST", "/import/summary", {
-    source_url: job.originalUrl,
-    total: job.total,
-    print_ids: job.printIds ?? [],
-    collection_id: job.collectionId,
-    // The most the instance takes.
-    stopped: stopped?.slice(0, 500) ?? null,
-    set_aside: setAsideSummary(job.setAside ?? []),
-    unreached_ids: unreached.flatMap((url) => parseMakerworldModelUrl(url)?.designId ?? []),
-  }).catch(() => undefined);
 }
 
 /** `urls` are the designs to visit: the not-yet-imported ones, and with more than each page's own profile wanted, those
@@ -166,12 +136,14 @@ function takeHanded(job: MakerworldJob, instanceId: string | null): ResolvedDown
   return instanceId && handed.download.instanceId !== instanceId ? null : handed.download;
 }
 
-/** A just-stopped job's error is read-and-clear, so it's shown exactly once. */
+/** A just-stopped job's error is read-and-clear, so it's shown exactly once. Every page asks, so this is also when a
+ *  summary the instance couldn't be given goes out. */
 export async function getJobForTab(
   tabId: number | undefined,
 ): Promise<{ job: MakerworldJob | null; error: MakerworldJobError | null }> {
   const job = tabId != null ? await getJob() : null;
   if (job && job.tabId === tabId) return { job, error: null };
+  void sendUnsentSummaries();
   const stored = await chrome.storage.local.get(JOB_ERROR_STORAGE_KEY);
   const error = (stored[JOB_ERROR_STORAGE_KEY] as MakerworldJobError | undefined) ?? null;
   if (error) await chrome.storage.local.remove(JOB_ERROR_STORAGE_KEY);

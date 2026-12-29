@@ -30,11 +30,16 @@ const libraryAsked: string[] = [];
 /** What the instance fails an import with, by the link's model or profile id. */
 const refused = new Map<string, Error>();
 const summaries: Record<string, unknown>[] = [];
+/** What the instance answers a summary with, where it doesn't take it. */
+let summaryError: Error | null = null;
 
 vi.mock("../../background/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../background/api")>()),
   apiCall: async (method: string, path: string, body?: Record<string, unknown>) => {
-    if (path === "/import/summary") summaries.push(body!);
+    if (path === "/import/summary") {
+      if (summaryError) throw summaryError;
+      summaries.push(body!);
+    }
     if (method === "GET" && path.startsWith("/import/status?url=")) {
       const url = decodeURIComponent(path.slice("/import/status?url=".length));
       libraryAsked.push(url);
@@ -58,7 +63,8 @@ vi.stubGlobal("chrome", {
   storage: {
     local: {
       // Copies, as the browser's storage gives: a change to what was read isn't saved by itself.
-      get: async (key: string) => ({ [key]: structuredClone(store[key]) }),
+      get: async (keys: string | string[]) =>
+        Object.fromEntries([keys].flat().map((key) => [key, structuredClone(store[key])])),
       set: async (values: Record<string, unknown>) => void Object.assign(store, structuredClone(values)),
       remove: async (key: string) => void delete store[key],
     },
@@ -73,7 +79,7 @@ vi.stubGlobal("chrome", {
   },
 });
 
-const { abortJob, advanceJob, forceAdvanceJob, resumeJob, startJob } = await import("./job");
+const { abortJob, advanceJob, forceAdvanceJob, getJobForTab, resumeJob, startJob } = await import("./job");
 const { makerworldStepKey } = await import("./step");
 const { ApiError, ImportTaskError } = await import("../../background/api");
 const noFile = () => new ImportTaskError("No downloadable model file found.", 400);
@@ -92,6 +98,27 @@ async function start(urls: string[], profileScope: MakerworldJob["profileScope"]
 async function step(): Promise<void> {
   store.makerworldCollectionJob = { ...job()!, startAt: 0 };
   await advanceJob(TAB);
+  await settled();
+}
+
+/** A run's summary goes out without the run waiting for it. */
+const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+/** Any page Grab opens on asks for its run, which is when an unsent summary goes out. */
+async function nextPage() {
+  await getJobForTab(TAB);
+  await settled();
+}
+
+/** A run of two models that ends at the first, with the instance gone. */
+async function stopUnreachable() {
+  Object.assign(store, { instanceUrl: "http://nas.lan:3000", email: "a@example.test" });
+  refused.set("100", new TypeError("Failed to fetch"));
+  summaryError = new TypeError("Failed to fetch");
+  await start([MODEL_A, MODEL_B], "url");
+  await step();
+  expect(job()).toBeUndefined();
+  expect(summaries).toEqual([]);
 }
 
 describe("the guided MakerWorld collection import", () => {
@@ -105,6 +132,7 @@ describe("the guided MakerWorld collection import", () => {
     libraryAsked.length = 0;
     refused.clear();
     summaries.length = 0;
+    summaryError = null;
     page = {
       READ_MAKERWORLD_TITLE: () => ({ ok: true, data: `Model ${Number(job()!.index) + 1}` }),
       READ_MAKERWORLD_PROFILES: () => ({ ok: true, data: ["10", "11", "12"] }),
@@ -448,7 +476,42 @@ describe("the guided MakerWorld collection import", () => {
     it("hands nothing back to sync when the user stops the run", async () => {
       await start([MODEL_A, MODEL_B], "url");
       await abortJob(TAB);
+      await settled();
       expect(summaries[0]).toMatchObject({ unreached_ids: [] });
+    });
+
+    describe("and an instance that can't be reached", () => {
+      it("keeps the summary until it answers, then sends it once", async () => {
+        await stopUnreachable();
+        await nextPage();
+        expect(summaries).toEqual([]);
+
+        summaryError = null;
+        await nextPage();
+        await nextPage();
+        expect(summaries).toEqual([expect.objectContaining({ unreached_ids: ["100", "200"] })]);
+      });
+
+      it("keeps it from another account, for the one the run was for", async () => {
+        await stopUnreachable();
+        summaryError = null;
+        store.email = "b@example.test";
+        await nextPage();
+        expect(summaries).toEqual([]);
+
+        store.email = "a@example.test";
+        await nextPage();
+        expect(summaries).toHaveLength(1);
+      });
+
+      it("drops it where the instance has no use for it", async () => {
+        await stopUnreachable();
+        summaryError = new ApiError("Not found", 404);
+        await nextPage();
+        summaryError = null;
+        await nextPage();
+        expect(summaries).toEqual([]);
+      });
     });
   });
 
