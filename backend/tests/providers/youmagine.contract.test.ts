@@ -20,6 +20,7 @@ import {
   keptSiteFiles,
   type ProviderContractSpec,
 } from "./contract";
+import { removeImports } from "./removeImports";
 import {
   assertThat,
   binary,
@@ -473,7 +474,7 @@ describe("YouMagine specifics", () => {
     expect((await getYoumagineConnection(ctx.userId)).state).toBe("connected");
 
     // Grab saves a new sign-in while the import is out: the one YouMagine renewed for the import doesn't replace it.
-    await prisma.print.deleteMany({ where: { userId: ctx.userId, sourceProvider: "youmagine" } });
+    await removeImports(ctx.userId, "youmagine");
     await connect(ctx.userId);
     const replace = { path: /\/download\//, run: () => connect(ctx.userId, OTHER) };
     ctx.install(handlerFor("ok", { renews: true, before: replace }));
