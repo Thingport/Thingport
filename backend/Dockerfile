@@ -11,7 +11,17 @@ ENV DATABASE_URL="postgresql://thingport:thingport@localhost:5432/thingport_test
     FILE_STORAGE=/tmp/thingport-storage
 CMD ["npm", "test"]
 
-FROM dependencies AS build
+# Compiling runs on the build machine's own platform: its output, plain JavaScript, is the same for every architecture,
+# and tsc under QEMU for the arm64 image took four minutes. The dependencies above are still installed per platform, as
+# the image runs with them and Prisma's engine is a native binary.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build-dependencies
+WORKDIR /app
+RUN apk add --no-cache openssl
+COPY package*.json ./
+COPY prisma ./prisma
+RUN npm ci --no-audit --no-fund && npx prisma generate
+
+FROM build-dependencies AS build
 COPY . .
 RUN npm run build
 
