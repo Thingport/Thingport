@@ -321,7 +321,7 @@ describe("publishing a model to Printables", () => {
 
   it("saves a draft with the files in their folders and the pictures, as the user", async () => {
     const printId = await model();
-    const res = await start(printId, await answers(printId));
+    const res = await start(printId, await answers(printId, { tags: ["Coin", "coin"] }));
     expect(res.status).toBe(202);
     const job = await finish(res.body.id);
 
@@ -330,6 +330,7 @@ describe("publishing a model to Printables", () => {
 
     const [draft, saved] = ops("ModelUpdate");
     expect(draft.variables).toMatchObject({ name: "Shopping cart coin", draft: true, authorship: "author" });
+    expect(draft.variables.tags).toEqual(["coin"]);
     expect(draft.variables.id).toBeUndefined();
     const stl = ops("UploadModel").find((c) => String(c.variables.fileName).endsWith(".stl"))!;
     expect(stl.variables).toMatchObject({ folder: "Parts", unzip: false });
