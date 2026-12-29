@@ -67,6 +67,7 @@ export default function Segmented<T extends string>({
               py: iconOnly ? 0.75 : 0.625,
               display: iconOnly || option.startIcon ? "inline-flex" : undefined,
               alignItems: "center",
+              justifyContent: "center",
               gap: option.startIcon ? 0.75 : undefined,
               borderRadius: "7px",
               font: "inherit",

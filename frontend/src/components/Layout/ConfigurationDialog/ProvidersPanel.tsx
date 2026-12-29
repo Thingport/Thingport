@@ -2,17 +2,11 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Divider from "@mui/material/Divider";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import CloseIcon from "@mui/icons-material/Close";
 import LinkIcon from "@mui/icons-material/Link";
 import LinkOffIcon from "@mui/icons-material/LinkOff";
 import ContentPasteIcon from "@mui/icons-material/ContentPaste";
@@ -37,7 +31,9 @@ import {
 } from "../../../providers/overrides";
 import { useProviderAbout } from "../../providerAbout/ProviderAboutProvider";
 import { ACCOUNT_DIALOGS } from "../../../providers/accountDialogs";
-import Segmented from "../../controls/Segmented";
+import { type AccountSide, firstSide } from "../../../providers/AppAccountDialog";
+import ConnectBox from "./ConnectBox";
+import ImportSide from "./ImportSide";
 
 const PROVIDERS: { id: ProviderId; name: string }[] = [
   ...PROVIDER_IDS.map((id) => ({ id, name: MANIFESTS[id].name })),
@@ -69,6 +65,8 @@ const extraAuths = (id: ProviderId) =>
     (auth) =>
       auth.slot !== tileSlot(id) && auth.scope === "user" && !isRegionSlot(id, auth.slot) && auth.slot !== ownSlot(id),
   );
+/** Whether its tile opens one dialog for both the publishing account and the sign-in imports use (MyMiniFactory). */
+const sharesDialog = (id: ProviderId) => ACCOUNT_DIALOGS[id]?.imports === false && defaultAuth(id)?.scope === "user";
 const forget = (auth: AuthSlot) => Object.fromEntries(auth.fields.map((field) => [field.name, null]));
 
 type Props = {
@@ -84,7 +82,7 @@ export default function ProvidersPanel({ isAdmin, onUnauthorized }: Props) {
   const providers = useProviders();
   const [menu, setMenu] = React.useState<{ id: ProviderId; top: number; left: number } | null>(null);
   const [connecting, setConnecting] = React.useState<{ id: ProviderId; auth: AuthSlot } | null>(null);
-  const [accountOf, setAccountOf] = React.useState<ProviderId | null>(null);
+  const [accountOf, setAccountOf] = React.useState<{ id: ProviderId; side: AccountSide } | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
@@ -189,14 +187,25 @@ export default function ProvidersPanel({ isAdmin, onUnauthorized }: Props) {
     setConnecting({ id, auth });
   };
 
+  /** Its account dialog, on the side that still needs connecting. */
+  const openAccount = (id: ProviderId) => {
+    const slot = ownSlot(id);
+    const slots = stateOf(id)?.slots;
+    setConnecting(null);
+    setAccountOf({ id, side: slot && sharesDialog(id) ? firstSide(slots?.[slot], slots?.[tileSlot(id)]) : "publish" });
+  };
+
   // Double-click or Enter: connects a disconnected site, or says why this one can't be.
   const activate = (id: ProviderId) => {
     if (isComingSoon(id)) return;
+    if (sharesDialog(id)) {
+      openAccount(id);
+      return;
+    }
     const locked = lockedReason(id);
     if (locked && ACCOUNT_DIALOGS[id]) {
       // What they can connect themselves.
-      setConnecting(null);
-      setAccountOf(id);
+      openAccount(id);
     } else if (locked) {
       setConnecting(null);
       setNotice(locked);
@@ -205,7 +214,8 @@ export default function ProvidersPanel({ isAdmin, onUnauthorized }: Props) {
     }
   };
 
-  const disconnect = async (id: ProviderId) => {
+  /** Forgets the tile's sign-in once the user agrees; throws when it couldn't be. */
+  const askToDisconnect = async (id: ProviderId) => {
     const auth = defaultAuth(id);
     if (!auth) return;
     const name = nameOf(id);
@@ -219,9 +229,13 @@ export default function ProvidersPanel({ isAdmin, onUnauthorized }: Props) {
     });
     if (!ok) return;
     setError(null);
+    await save(id, auth, null);
+    if (connecting?.id === id) setConnecting(null);
+  };
+
+  const disconnect = async (id: ProviderId) => {
     try {
-      await save(id, auth, null);
-      if (connecting?.id === id) setConnecting(null);
+      await askToDisconnect(id);
     } catch (err) {
       if (err instanceof UnauthorizedError) onUnauthorized?.();
       else setError(err instanceof Error ? err.message : t("providers.failed"));
@@ -244,7 +258,9 @@ export default function ProvidersPanel({ isAdmin, onUnauthorized }: Props) {
   // Another of its sites to connect, besides the one it's connected through.
   const menuMoreSites = menuId && menuConnected && !menuExpired ? unconnectedSites(menuId) : [];
 
-  const AccountDialog = accountOf ? ACCOUNT_DIALOGS[accountOf]?.Dialog : undefined;
+  const accountId = accountOf?.id;
+  const AccountDialog = accountId ? ACCOUNT_DIALOGS[accountId]?.Dialog : undefined;
+  const importAuth = accountId && sharesDialog(accountId) ? defaultAuth(accountId) : undefined;
 
   return (
     <>
@@ -324,7 +340,7 @@ export default function ProvidersPanel({ isAdmin, onUnauthorized }: Props) {
           <MenuItem
             onClick={() => {
               setMenu(null);
-              setAccountOf(menuId);
+              openAccount(menuId);
             }}
           >
             <ListItemIcon>
@@ -333,7 +349,7 @@ export default function ProvidersPanel({ isAdmin, onUnauthorized }: Props) {
             <ListItemText>{t(`providers:${menuId}.account.menu`)}</ListItemText>
           </MenuItem>
         )}
-        {menuId && menuExpired && (
+        {menuId && menuExpired && !sharesDialog(menuId) && (
           <MenuItem
             onClick={() => {
               setMenu(null);
@@ -378,7 +394,8 @@ export default function ProvidersPanel({ isAdmin, onUnauthorized }: Props) {
               <ListItemText>{t(`providers:${menuId}.connect.${auth.slot}.paste`)}</ListItemText>
             </MenuItem>
           ))}
-        {menuId && (
+        {/* The account dialog above connects both of its sign-ins. */}
+        {menuId && (menuSiteConnected || !sharesDialog(menuId)) && (
           <MenuItem
             disabled={Boolean(menuLocked)}
             onClick={() => {
@@ -416,7 +433,31 @@ export default function ProvidersPanel({ isAdmin, onUnauthorized }: Props) {
         </Alert>
       )}
 
-      {AccountDialog && <AccountDialog open onClose={() => setAccountOf(null)} onUnauthorized={onUnauthorized} />}
+      {AccountDialog && accountOf && (
+        <AccountDialog
+          key={accountOf.id}
+          open
+          onClose={() => setAccountOf(null)}
+          onUnauthorized={onUnauthorized}
+          imports={
+            importAuth && {
+              first: accountOf.side === "imports",
+              content: (
+                <ImportSide
+                  id={accountOf.id}
+                  auth={importAuth}
+                  name={nameOf(accountOf.id)}
+                  status={statusOf(accountOf.id)}
+                  onClose={() => setAccountOf(null)}
+                  onConnect={(auth, values) => save(accountOf.id, auth, values)}
+                  onDisconnect={() => askToDisconnect(accountOf.id)}
+                  onUnauthorized={onUnauthorized}
+                />
+              ),
+            }
+          }
+        />
+      )}
 
       {connecting && (
         <ConnectBox
@@ -459,149 +500,5 @@ function AboutMenuItem({ id, onClick }: { id: ProviderId; onClick: () => void })
       </ListItemIcon>
       <ListItemText>{t("providerAbout.about")}</ListItemText>
     </MenuItem>
-  );
-}
-
-type ConnectBoxProps = {
-  id: ProviderId;
-  /** The credential to connect first: the tile's, or another of the user's (Cults3D's browser sign-in). */
-  auth: AuthSlot;
-  /** For a provider with several sites, each one's sign-in, which a toggle at the top switches between; else none. */
-  sites: readonly AuthSlot[];
-  siteName: (slot: string) => string;
-  name: string;
-  onCancel: () => void;
-  /** The credential and each field's value, by the name the API takes it under. */
-  onConnect: (auth: AuthSlot, values: Record<string, string>) => Promise<void>;
-  onUnauthorized?: () => void;
-};
-
-const camelCase = (name: string) => name.replace(/_(\w)/g, (_, c: string) => c.toUpperCase());
-
-/** A site's own host, as its toggle names it beside the site: voxelshare.cn. */
-function siteHost(id: ProviderId, slot: string): string {
-  const manifest = manifestOf(id);
-  const site = slot === "default" ? manifest.site : manifest.regions?.find((region) => region.id === slot)?.site;
-  return site ? new URL(site).hostname.replace(/^www\./, "") : "";
-}
-
-function ConnectBox({ id, auth: first, sites, siteName, name, onCancel, onConnect, onUnauthorized }: ConnectBoxProps) {
-  const { t } = useTranslation(["app", "common"]);
-  const [auth, setAuth] = React.useState(first);
-  const [drafts, setDrafts] = React.useState<string[]>(() => first.fields.map(() => ""));
-  const [saving, setSaving] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-  const site = sites.some((s) => s.slot === auth.slot);
-  // Another credential of the user's, with words of its own; another site's sign-in is the tile's, worded as it is.
-  const extra = auth.slot !== "default" && !site;
-  const keyPrefix = auth.slot !== "default" ? `providers:${id}.connect.${auth.slot}` : `providers:${id}.connect`;
-
-  /** Another site starts empty: a sign-in is one site's, and what was typed for one is never sent to the other. */
-  const switchSite = (slot: string) => {
-    const next = sites.find((s) => s.slot === slot);
-    if (!next || next.slot === auth.slot) return;
-    setDrafts(next.fields.map(() => ""));
-    setError(null);
-    setAuth(next);
-  };
-  const steps = t(`${keyPrefix}.steps`, { returnObjects: true }) as string[];
-  // Where there are several, each says what it is.
-  const labelled = auth.fields.length > 1;
-  const ready = drafts.every((draft) => Boolean(draft.trim()));
-  const rootRef = React.useRef<HTMLDivElement | null>(null);
-
-  // It opens below the icons, often past the bottom of the panel.
-  React.useEffect(() => {
-    rootRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, []);
-
-  const submit = async () => {
-    if (!ready) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await onConnect(auth, Object.fromEntries(auth.fields.map((field, i) => [field.name, drafts[i].trim()])));
-    } catch (err) {
-      if (err instanceof UnauthorizedError) onUnauthorized?.();
-      else setError(err instanceof Error ? err.message : t("providers.failed"));
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Box ref={rootRef} sx={{ mt: 2.5, p: 2, border: 1, borderColor: "divider", borderRadius: "12px" }}>
-      <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.5 }}>
-        <ProviderLogo id={id} size={20} />
-        <Typography
-          variant="body2"
-          fontWeight={600}
-          sx={{ flex: 1, color: (muiTheme) => muiTheme.thingport.headingText }}
-        >
-          {extra ? t(`${keyPrefix}.title`) : t("providers.connectTitle", { name })}
-        </Typography>
-        <IconButton size="small" onClick={onCancel} aria-label={t("common:close") ?? undefined}>
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </Stack>
-      {sites.length > 1 && (
-        <Box sx={{ mb: 1.5 }}>
-          <Segmented
-            value={auth.slot}
-            options={sites.map((s) => ({ value: s.slot, label: `${siteName(s.slot)} · ${siteHost(id, s.slot)}` }))}
-            onChange={switchSite}
-            label={t("providers.site")}
-            disabled={saving}
-          />
-        </Box>
-      )}
-      <Box
-        component="ol"
-        sx={{ m: 0, mb: 1.5, pl: 2.5, color: "text.secondary", fontSize: "0.75rem", "& li": { mb: 0.5 } }}
-      >
-        {steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </Box>
-      {auth.scope === "instance" && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1.5 }}>
-          {t(`providers:${id}.connect.shared`)}
-        </Typography>
-      )}
-      {auth.fields.map((field, i) => (
-        <TextField
-          key={field.name}
-          fullWidth
-          multiline={field.multiline}
-          minRows={field.multiline ? 3 : undefined}
-          size="small"
-          type={field.secret ? "password" : undefined}
-          label={labelled ? t(`${keyPrefix}.${camelCase(field.name)}Label`) : undefined}
-          value={drafts[i]}
-          onChange={(e) => setDrafts((current) => current.map((draft, j) => (j === i ? e.target.value : draft)))}
-          onKeyDown={(e) => {
-            if (!field.multiline && e.key === "Enter") void submit();
-          }}
-          placeholder={i === 0 ? t(`${keyPrefix}.placeholder`) : undefined}
-          disabled={saving}
-          autoComplete="off"
-          // oxlint-disable-next-line jsx-a11y/no-autofocus
-          autoFocus={i === 0}
-          sx={i > 0 ? { mt: 1.5 } : undefined}
-        />
-      ))}
-      {error && (
-        <Alert severity="error" sx={{ mt: 1.5 }} onClose={() => setError(null)}>
-          {error}
-        </Alert>
-      )}
-      <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-        <Button size="small" variant="contained" onClick={() => void submit()} disabled={saving || !ready}>
-          {saving ? t("providers.connecting") : extra ? t(`${keyPrefix}.save`) : t("providers.connect")}
-        </Button>
-        <Button size="small" onClick={onCancel} disabled={saving}>
-          {t("common:cancel")}
-        </Button>
-      </Stack>
-    </Box>
   );
 }
