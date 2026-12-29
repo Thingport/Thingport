@@ -29,8 +29,8 @@ let uploads: Upload[] = [];
 let storage = STORAGE;
 /** How many more files its storage takes before it fails one. */
 let stored = Infinity;
-/** The next call that makes a design: taken but its answer lost, or refused. */
-let making: "ok" | "lost" | "refused" = "ok";
+/** The next call that makes a design: taken but its answer lost, refused, or over the rate limit. */
+let making: "ok" | "lost" | "refused" | "limited" = "ok";
 let forms = 0;
 let turnDown = false;
 let onMake: (() => Promise<void>) | null = null;
@@ -55,6 +55,12 @@ function mockSite() {
     if (query.includes("createCreation")) {
       mutations.push(query);
       await onMake?.();
+      if (making === "limited") {
+        making = "ok";
+        // Longer than the API's own wait for it, as its limit for a day is.
+        const reset = new Date(Date.now() + 60 * 60_000).toISOString();
+        return new Response("Too many requests", { status: 429, headers: { "x-ratelimit-reset": reset } });
+      }
       if (making === "refused") {
         return json({ data: { createCreation: { creation: null, errors: ["Name is already taken"] } } });
       }
@@ -252,6 +258,17 @@ describe("publishing a model to Cults3D", () => {
     if (job.status === "queued") job = await finish(started.body.id);
     expect(job).toMatchObject({ status: "done", url: `${PAGE}coin-1` });
     expect(mutations).toHaveLength(1);
+  });
+
+  it("makes it on the next try when the rate limit refused the first", async () => {
+    making = "limited";
+    const printId = await model();
+    const started = await start(printId, await answers(printId));
+    let job = await finish(started.body.id);
+    if (job.status === "queued") job = await finish(started.body.id);
+    expect(job).toMatchObject({ status: "done", url: `${PAGE}coin-0` });
+    expect(mutations).toHaveLength(2);
+    expect(uploads).toHaveLength(2);
   });
 
   it("says what Cults3D found wrong", async () => {

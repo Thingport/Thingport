@@ -20,7 +20,14 @@ import {
   type PublishOutcome,
   type PublishRun,
 } from "../../services/publish/types";
-import { Cults3dApiError, Cults3dAuthError, type Cults3dCredentials, cults3dGraphql, cults3dNumericId } from "./api";
+import {
+  Cults3dApiError,
+  Cults3dAuthError,
+  type Cults3dCredentials,
+  cults3dGraphql,
+  cults3dNumericId,
+  Cults3dRateLimitError,
+} from "./api";
 import { cults3dLicenseFrom } from "./license";
 import { getUserCults3dCredentials, markCults3dApiRejected } from "./session";
 import { parseCults3dModelUrl } from "./urls.generated";
@@ -46,6 +53,13 @@ type State = {
   page?: string;
 };
 
+/** Over the API's rate limit: tried again later, and known to have done nothing. */
+class RateLimited extends PublishFailure {
+  constructor() {
+    super("site-unreachable", null, true);
+  }
+}
+
 async function call(
   userId: string,
   credentials: Cults3dCredentials,
@@ -62,6 +76,7 @@ async function call(
     if (err instanceof Cults3dApiError && err.said && err.status < 500) {
       throw new PublishFailure("site-refused", err.said.slice(0, 500));
     }
+    if (err instanceof Cults3dRateLimitError) throw new RateLimited();
     throw new PublishFailure("site-unreachable", null, true);
   }
 }
@@ -207,7 +222,7 @@ async function make(run: PublishRun, credentials: Cults3dCredentials, state: Sta
     answer = asRecord(data.createCreation);
   } catch (err) {
     // Refused outright, nothing was made; where its answer was lost, the next try looks for it.
-    if (err instanceof PublishFailure && !err.retry) {
+    if (err instanceof RateLimited || (err instanceof PublishFailure && !err.retry)) {
       delete state.making;
       await run.save({ state });
     }
