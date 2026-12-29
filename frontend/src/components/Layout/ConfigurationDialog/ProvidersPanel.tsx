@@ -107,9 +107,10 @@ export default function ProvidersPanel({ isAdmin, onUnauthorized }: Props) {
     const status = statusOf(id);
     return status ? status !== "disconnected" : null;
   };
+  // Only one imports use as well: with MyMiniFactory's, just publishing works, which the tile's corner says.
   const ownConnected = (id: ProviderId) => {
     const slot = ownSlot(id);
-    return Boolean(slot && stateOf(id)?.slots[slot]?.status === "connected");
+    return Boolean(slot && ACCOUNT_DIALOGS[id]?.imports && stateOf(id)?.slots[slot]?.status === "connected");
   };
   /** Its tile's sign-in, or the user's own account where it has one. */
   const isConnected = (id: ProviderId): boolean | null => {

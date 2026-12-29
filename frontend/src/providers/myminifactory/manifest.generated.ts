@@ -13,6 +13,8 @@ export default {
   credentialHosts: {
     "myminifactory-api": { exact: ["www.myminifactory.com"] },
     "myminifactory-session": { exact: ["www.myminifactory.com"] },
+    // Its sign-in service, which each user's own app is given tokens by.
+    "myminifactory-auth": { exact: ["auth.myminifactory.com"] },
   },
   brand: {
     logo: {
@@ -36,6 +38,8 @@ export default {
       fields: [{ name: "api_key", secret: true }],
       legacyEndpoint: { path: "myminifactory", method: "POST" },
     },
+    // Each user's own: a sign-in through their own MyMiniFactory app, which publishing needs.
+    { slot: "publish", scope: "user", fields: [{ name: "token", secret: true }] },
   ],
   modelNoun: "objects",
   helpers: { grab: "optional", flaresolverr: "recommended" },
@@ -66,6 +70,19 @@ export default {
     ownLists: "username",
     categoryIds: "number",
     trending: { kind: "popular", moreUrl: "https://www.myminifactory.com/search/?sortBy=popularity", rank: 6 },
+    // Through its upload API, with each user's own sign-in. It files an object under no category, and credits a remix's
+    // original nowhere but in the description. The files are those of its list Thingport keeps, 3MF not among them, up
+    // to 100 MB each. Thingport's own caps on the title and pictures.
+    publish: {
+      titleMax: 100,
+      content: "files",
+      fileTypes: ["stl", "obj", "ply", "scad", "blend", "gcode", "dxf", "fbx", "dae", "3ds", "pdf"],
+      noCategories: true,
+      minPictures: 1,
+      maxPictures: 20,
+      sources: ["original", "remix"],
+      visibilities: ["private", "public"],
+    },
   },
   examples: {
     model: "https://www.myminifactory.com/object/3d-print-example-model-123456",

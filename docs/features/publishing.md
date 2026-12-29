@@ -1,4 +1,4 @@
-# Publish to MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline, eufyMake, YouMagine and Redpah
+# Publish to MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline, eufyMake, YouMagine, Redpah and MyMiniFactory
 
 Share a model from your library without leaving Thingport. Pick **Publish to…** in the model's **⋮** menu, on its page
 or its card, choose the site, and a short wizard sends its details, pictures and files.
@@ -22,8 +22,11 @@ or its card, choose the site, and a short wizard sends its details, pictures and
   - **Thingiverse:** connect [your own Thingiverse account](../providers/thingiverse.md#your-own-thingiverse-account),
     through an app of your own there. An admin's App Token, which imports can use, isn't enough: publishing goes as you.
     The wizard's **Connect** opens the same dialog.
+  - **MyMiniFactory:** connect [an app of your own](../providers/myminifactory.md#setup-your-own-app-for-publishing)
+    there, in the same way. Neither the instance's API key nor the sign-in imports use can publish.
 - **Pictures:** MakerWorld takes 3 to 16, Printables 1 to 100, Thingiverse 1 to 20, Creality Cloud and NexPrint 1 to 9, QIDI Maker 1 to 10,
-  VoxelShare 1 to 7, Snapmaker Space and eufyMake 1 to 16, MakerOnline, YouMagine and Redpah 1 to 20.
+  VoxelShare 1 to 7, Snapmaker Space and eufyMake 1 to 16, MakerOnline, YouMagine, Redpah and
+  MyMiniFactory 1 to 20.
   Real photos of prints suit them best.
 - **Files the site takes:**
   - **MakerWorld** takes print profiles: a Bambu Studio 3MF for each, which it slices to check.
@@ -31,6 +34,8 @@ or its card, choose the site, and a short wizard sends its details, pictures and
   - **Thingiverse** takes them as they are too, but keeps no folders.
   - **YouMagine** takes STL, 3MF, OBJ, Blender, ZIP, SVG, PDF and MP4 files as they are, without folders.
   - **Redpah** takes STL, TXT and PDF files only: a model of 3MFs alone can't go there.
+  - **MyMiniFactory** takes STL and some other model files, G-code, OpenSCAD scripts and PDFs, up to 100 MB each, but
+    no 3MF. Its visitors can download the STLs only.
   - **Creality Cloud** takes print profiles too: a Creality Print 3MF for one of Creality's printers for each, which it
     slices on upload. A Bambu Studio, OrcaSlicer or PrusaSlicer project goes as Creality Print's own for the printer you
     pick: Creality Cloud reads only those well.
@@ -58,7 +63,8 @@ It has four steps, and opens on the last one when nothing is missing.
    - **Remix** of someone else's, naming the original's link (Printables and NexPrint ask what you changed in a field
      of their own; on MakerWorld, say it in the description, or its moderators remove the remix). Thingiverse shows a
      remix of a Thing as remixed from it, and credits any other original at the end of the description, unless its
-     link is in the description already, as YouMagine and Redpah do for every original;
+     link is in the description already, as YouMagine, Redpah and MyMiniFactory do for every
+     original;
    - **Reupload** on Printables, Creality Cloud and NexPrint: someone else's model posted as it is, crediting its page.
 
    Printables also asks for a **summary** (up to 120 characters, started from your description) and whether the model
@@ -69,7 +75,8 @@ It has four steps, and opens on the last one when nothing is missing.
    pictures may come to up to 1,000,000 characters written out, words and addresses, and the wizard checks it as you
    type. VoxelShare keeps only the **tags** it has already: the others are left out. Snapmaker Space takes up to 20 tags, leaving out one shorter than two characters;
    MakerOnline takes tags of up to 20 characters. eufyMake takes up to 20, and splits one at a space or a punctuation
-   mark, as its form does. Redpah has no tags, so none are asked for.
+   mark, as its form does. Redpah has no tags, and MyMiniFactory's upload no category, so
+   neither is asked for there.
 
 2. **Pictures:** click the ones to send, in order. The first is the cover; the star makes another one the cover.
 3. **Print profiles** (MakerWorld, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline,
@@ -85,7 +92,7 @@ It has four steps, and opens on the last one when nothing is missing.
      the Snapmaker U1 on Snapmaker Space, Anycubic's that Anycubic Slicer Next has presets for on MakerOnline, the
      AnkerMake M5 and M5C on eufyMake.
 
-   **Files** (Printables, Thingiverse, YouMagine, Redpah): tick the files to send, shown in their folders. Only the
+   **Files** (Printables, Thingiverse, YouMagine, Redpah, MyMiniFactory): tick the files to send, shown in their folders. Only the
    kinds the site takes are listed. One model file or print is needed.
 
 4. **Send:** choose how it goes:
@@ -94,13 +101,13 @@ It has four steps, and opens on the last one when nothing is missing.
      left on the site for you to finish there, with the first print profile where it takes print profiles. On
      Thingiverse it's an unpublished Thing. On YouMagine, anyone with a draft's link can open it.
    - **Private** (MakerWorld, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline,
-     eufyMake): published for you only. MakerWorld checks it in a few minutes and MakerOnline publishes it at once;
+     eufyMake, MyMiniFactory): published for you only. MakerWorld checks it in a few minutes and MakerOnline publishes it at once;
      NexPrint, QIDI Maker, VoxelShare and Snapmaker Space review it first as they do a public model; make it public
      there. eufyMake makes every model public, so Thingport locks it straight after: for that moment it can be seen. If
      eufyMake won't lock it, the run says it's public and links to it, and tries again (not once eufyMake turned your
      sign-in down); lock or delete it there.
    - **Public:** for everyone. MakerWorld, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space,
-     MakerOnline and YouMagine review it first (eufyMake and Redpah don't), which takes longer and wants real photos of each print; Printables
+     MakerOnline, YouMagine and MyMiniFactory review it first (eufyMake and Redpah don't), which takes longer and wants real photos of each print; Printables
      may hold it for approval. Thingiverse has no review: Thingport publishes it there and waits for Thingiverse to show
      it as published. Redpah takes public models only, free of charge here.
 

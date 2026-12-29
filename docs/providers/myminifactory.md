@@ -3,12 +3,12 @@
 A curated marketplace of free and paid 3D printable files, best known for tabletop miniatures. Thingport reads it with
 an API key an admin sets once; each user's own sign-in adds the models they bought.
 
-| At a glance    |                                                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| Sign-in        | One API key for everyone, set by an admin; your own MyMiniFactory session for paid models         |
-| Thingport Grab | Optional -- connects your session for you                                                         |
-| FlareSolverr   | **Recommended** -- without it, imports fail whenever Cloudflare challenges the server             |
-| Imports        | Free and bought models, public collections, [synced collections](../guides/synced-collections.md) |
+| At a glance    |                                                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Sign-in        | One API key for everyone, set by an admin; your own MyMiniFactory session for paid models, your own app for publishing |
+| Thingport Grab | Optional -- connects your session for you                                                                              |
+| FlareSolverr   | **Recommended** -- without it, imports fail whenever Cloudflare challenges the server                                  |
+| Imports        | Free and bought models, public collections, [synced collections](../guides/synced-collections.md)                      |
 
 ## What comes in
 
@@ -56,6 +56,37 @@ sends the new one.
 
 It's your own login session -- don't share it. It expires once you sign out of MyMiniFactory, or after a while;
 Thingport then says so, and opening MyMiniFactory with Grab connects it again.
+
+## Setup: your own app, for publishing
+
+[Publishing](../features/publishing.md) goes as you, through MyMiniFactory's upload API, which takes neither the API key
+nor the session above: only a sign-in through an app. Each user registers one of their own, once:
+
+1. Sign in to MyMiniFactory, go to
+   [myminifactory.com/settings/developer](https://www.myminifactory.com/settings/developer) and create an application.
+   Any name will do. Set its **Redirect URL** to exactly `https://www.myminifactory.com/`.
+2. Right-click **MyMiniFactory** in **Configuration → Providers** and choose **Your MyMiniFactory account**. Paste the
+   app's **Client ID** and **Client Secret** and click **Next**.
+3. Click **Allow on MyMiniFactory** and allow your app. MyMiniFactory then lands on its home page:
+   - With [Thingport Grab](../../extension/README.md) paired with your Thingport instance and allowed on MyMiniFactory,
+     that's it: Grab hands the sign-in to Thingport and closes the tab.
+   - Without it, copy the whole address of that page (it has `code=…` in it) and paste it under **No Grab?** in the
+     dialog, straight away: the code soon runs out.
+
+Thingport keeps the sign-in and your app's secret, and renews the sign-in itself. **Disconnect** in the same dialog
+forgets both.
+
+What publishing does:
+
+- It makes the object private, uploads its files and pictures, and only then, for **Public**, makes it public.
+- MyMiniFactory's team checks a public object before it's out, which can take a couple of working days and goes better
+  with a photo of a real print. Thingport waits, and links the model to its page once it's out. If they decline it, they
+  tell you, not Thingport: **Stop** the run then.
+- The licence goes as MyMiniFactory's own picks: whether others may change it, sell it and must share alike. Check how
+  its page words it.
+- Its upload has no category: pick one on MyMiniFactory.
+
+## Cloudflare
 
 MyMiniFactory sits behind Cloudflare. Set up [FlareSolverr](../PROVIDER_SETUP.md#flaresolverr) so imports get through
 when it challenges the server.

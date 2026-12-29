@@ -9731,6 +9731,42 @@
       }
     },
     "myminifactory": {
+      "account": {
+        "menu": "Ваш аккаунт MyMiniFactory",
+        "title": "Подключите свой аккаунт MyMiniFactory",
+        "guide": "Инструкция по настройке",
+        "steps": {
+          "app": "Ваше приложение",
+          "allow": "Разрешение"
+        },
+        "createApp": "Создайте приложение с этими настройками на",
+        "name": "Название",
+        "nameValue": "Любое, например Thingport",
+        "callback": "Redirect URL",
+        "copy": "Скопировать Redirect URL",
+        "copied": "Redirect URL скопирован",
+        "clientId": "Client ID",
+        "clientIdPlaceholder": "Указан на странице вашего приложения",
+        "clientSecret": "Client Secret",
+        "next": "Далее",
+        "allow": "Разрешить на MyMiniFactory",
+        "allowHint": "MyMiniFactory попросит разрешить ваше приложение.",
+        "waiting": "Ждём Thingport Grab…",
+        "timedOut": "На этот вход не ответили вовремя. Начните его заново.",
+        "noGrab": "Нет Grab? Вставьте адрес, на который попадёте",
+        "pastePlaceholder": "https://www.myminifactory.com/?code=…&state=…",
+        "save": "Сохранить",
+        "back": "Назад",
+        "connectedAs": "Подключено как {{account}}",
+        "connectedNote": "Используется для публикации на MyMiniFactory.",
+        "expired": "MyMiniFactory отклонил ваш вход",
+        "expiredNote": "Снова разрешите своё приложение на MyMiniFactory, чтобы продолжать публиковать.",
+        "reconnect": "Подключить заново",
+        "disconnect": "Отключить",
+        "disconnectTitle": "Отключить ваш аккаунт MyMiniFactory?",
+        "disconnectMessage": "Thingport забудет ваш вход в MyMiniFactory. Доступ приложения можно также убрать на myminifactory.com.",
+        "done": "Готово"
+      },
       "connect": {
         "steps": [
           "Проще всего: войдите на myminifactory.com и откройте его с Thingport Grab — он подключит аккаунт сам.",

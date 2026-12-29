@@ -9585,6 +9585,42 @@
       }
     },
     "myminifactory": {
+      "account": {
+        "menu": "Jūsų MyMiniFactory paskyra",
+        "title": "Prijunkite savo MyMiniFactory paskyrą",
+        "guide": "Nustatymo vadovas",
+        "steps": {
+          "app": "Jūsų programa",
+          "allow": "Leidimas"
+        },
+        "createApp": "Sukurkite programą su šiais nustatymais adresu",
+        "name": "Pavadinimas",
+        "nameValue": "Bet koks, pvz. Thingport",
+        "callback": "Redirect URL",
+        "copy": "Kopijuoti Redirect URL",
+        "copied": "Redirect URL nukopijuotas",
+        "clientId": "Client ID",
+        "clientIdPlaceholder": "Rodomas jūsų programos puslapyje",
+        "clientSecret": "Client Secret (kliento paslaptis)",
+        "next": "Toliau",
+        "allow": "Leisti MyMiniFactory",
+        "allowHint": "MyMiniFactory paprašys leisti jūsų programai.",
+        "waiting": "Laukiama Thingport Grab…",
+        "timedOut": "Į šį prisijungimą laiku neatsakyta. Pradėkite jį iš naujo.",
+        "noGrab": "Neturite Grab? Įklijuokite adresą, į kurį pateksite",
+        "pastePlaceholder": "https://www.myminifactory.com/?code=…&state=…",
+        "save": "Išsaugoti",
+        "back": "Atgal",
+        "connectedAs": "Prijungta kaip {{account}}",
+        "connectedNote": "Ji naudojama skelbiant svetainėje MyMiniFactory.",
+        "expired": "MyMiniFactory atmetė jūsų prisijungimą",
+        "expiredNote": "Kad galėtumėte toliau skelbti, dar kartą leiskite savo programėlę svetainėje MyMiniFactory.",
+        "reconnect": "Prijungti iš naujo",
+        "disconnect": "Atjungti",
+        "disconnectTitle": "Atjungti jūsų MyMiniFactory paskyrą?",
+        "disconnectMessage": "Thingport pamirš jūsų MyMiniFactory prisijungimą. Programos prieigą galite pašalinti ir myminifactory.com.",
+        "done": "Baigta"
+      },
       "connect": {
         "steps": [
           "Paprasčiausia: su Thingport Grab tiesiog atverkite myminifactory.com prisijungę, ir jis prijungs jūsų paskyrą pats.",

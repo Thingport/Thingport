@@ -1,6 +1,7 @@
 // Each user's own Thingiverse sign-in, which Thingport starts and Thingiverse ends on its own pages (signIn.ts), and
 // importing a Thing the instance isn't shown: one marked NSFW, which Grab reads in the user's tab (thingInPage.ts).
 
+import { closeCallbackTab } from "../../background/callbackTab";
 import type { Print } from "../../shared/api";
 import { type BackgroundMessages, type Handlers, type ImportSinglePayload, senderTabId } from "../../shared/messages";
 import { ApiError, apiCall } from "../../background/api";
@@ -64,15 +65,6 @@ export async function importThingiverseThing(tabId: number, payload: ImportSingl
   }
 }
 
-/** Whether the tab is still on the page Thingiverse sent it to, its address's fragment aside: not one the user has gone
- *  on to while the sign-in was saved. */
-async function stillOnCallback(tabId: number): Promise<boolean> {
-  const tab = await chrome.tabs.get(tabId).catch(() => null);
-  if (!tab?.url) return false;
-  const url = new URL(tab.url);
-  return `${url.origin}${url.pathname}` === THINGIVERSE_CALLBACK_URL;
-}
-
 export const thingiverseHandlers: Partial<Handlers<BackgroundMessages>> = {
   IMPORT_THINGIVERSE_THING: (payload, sender) => importThingiverseThing(senderTabId(sender), payload),
   async SAVE_THINGIVERSE_SIGN_IN({ token, state }, sender) {
@@ -81,10 +73,8 @@ export const thingiverseHandlers: Partial<Handlers<BackgroundMessages>> = {
       `/providers/${MANIFESTS.thingiverse.id}/connection/publish`,
       { access_token: token, state },
     );
-    // Opened by Thingport for this alone: closing it leaves the user on Thingport's page, which shows it connected.
-    // Where the instance turned it down, the tab stays, its address there to paste, as does one gone on elsewhere.
-    const tabId = sender.tab?.id;
-    if (tabId !== undefined && (await stillOnCallback(tabId))) await chrome.tabs.remove(tabId).catch(() => undefined);
+    // Where the instance turned it down, the tab stays, its address there to paste.
+    await closeCallbackTab(sender.tab?.id, THINGIVERSE_CALLBACK_URL);
     return { account: saved.account ?? null };
   },
 };

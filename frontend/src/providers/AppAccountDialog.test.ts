@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { screenForStatus, waitEnded } from "./AccountDialog";
+import { screenForStatus, waitEnded } from "./AppAccountDialog";
 
 describe("screenForStatus", () => {
   it("shows the account once its status says it's connected, or setting the app up once it says it isn't", () => {

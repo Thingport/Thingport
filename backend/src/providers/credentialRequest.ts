@@ -71,7 +71,7 @@ export function browserCredentialRequest(
     browserFetch(url, {
       ...init,
       method: request.method as "GET" | "POST" | "PATCH" | undefined,
-      body: request.body as string | FormData | undefined,
+      body: request.body as string | FormData | Blob | undefined,
       headers:
         request.headers instanceof Headers
           ? Object.fromEntries(request.headers.entries())

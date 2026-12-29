@@ -314,7 +314,7 @@ export function missingByStep(
     if (!sentSummary) details.push("summary");
     else if (sentSummary.length > rules.summaryMax) details.push("summaryLong");
   }
-  if (!input.category_id) details.push("category");
+  if (!rules.noCategories && !input.category_id) details.push("category");
   if (!rules.sources.includes(input.source)) details.push("source");
   if (!input.license || !licensesFor(form, input).includes(input.license)) details.push("license");
   if (input.source !== "original" && !isWebLink(input.original_url)) details.push("originalUrl");

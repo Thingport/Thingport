@@ -495,7 +495,7 @@ A site models can be published to says so in its manifest, `capabilities.publish
 goes (`content`: its 3MFs as print profiles, MakerWorld's, or its files as they are, in their folders, Printables'), which kinds of file, where
 it doesn't take them all (`fileTypes`),
 how long a title, a summary and a print profile's title may be, how many tags it takes and how long each may be
-(`tagsMax`, `tagMax`, where the site limits them), or that it has none (`noTags`), whether it keeps only the tags it has already (`listedTagsOnly`),
+(`tagsMax`, `tagMax`, where the site limits them), or that it has none (`noTags`), whether it asks for no category (`noCategories`), whether it keeps only the tags it has already (`listedTagsOnly`),
 needs a description (`descriptionRequired`) and how long one may be (`descriptionMax`, counted as the site gets it,
 `descriptionAs`: HTML's text, Markdown, or plain text with each web or email link's address written out), how many pictures it takes,
 whose a model may be
