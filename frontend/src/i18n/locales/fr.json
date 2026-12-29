@@ -2117,7 +2117,7 @@
         "heading": "IA",
         "connection": {
           "heading": "Modèles",
-          "subtitle": "Les IA qu’utilisent les fonctions de Thingport : services compatibles avec OpenAI, ou Claude.",
+          "subtitle": "Les IA qu’utilisent les fonctions de Thingport : services compatibles avec OpenAI, Claude ou modèles de décision.",
           "gridHint": "Cliquez sur une IA pour en faire la valeur par défaut. Double-cliquez pour la modifier ou la tester, ou faites un clic droit pour plus d’options.",
           "add": "Ajouter un modèle d’IA",
           "addTitle": "Ajouter un modèle d’IA",
@@ -2130,6 +2130,7 @@
           "deleteDefaultMessage": "Il s’agit de l’IA par défaut. La suivante deviendra la valeur par défaut, et les fonctions configurées avec cette IA l’utiliseront.",
           "defaultTooltip": "IA par défaut · {{host}}",
           "tileTooltip": "{{host}} · Cliquez pour la définir par défaut",
+          "decisionTooltip": "{{host}} · Uniquement pour la catégorisation",
           "defaultAria": "{{model}}, {{host}}, IA par défaut",
           "defaultStatus": "Par défaut · {{host}}",
           "emptyTitle": "Aucune IA pour le moment",
@@ -2164,12 +2165,16 @@
           "saving": "Vérification de la connexion…",
           "failed": "Échec du chargement ou de l’enregistrement de l’IA.",
           "kind": "Type",
+          "decisionHelp": "Un modèle de décision, comme Jev de TypeSafe, n’écrit pas de texte : il choisit dans une liste et indique à quel point il est sûr. Il est rapide et peu coûteux, mais seule la catégorisation par IA peut l’utiliser, et il n’explique pas son choix. Le type d’une IA ne peut plus être changé ensuite vers celui-ci ni depuis celui-ci.",
           "kinds": {
             "openai": "Compatible OpenAI",
-            "anthropic": "Claude"
+            "anthropic": "Claude",
+            "decision": "Modèle de décision"
           },
           "baseUrlHintClaude": "Laissez-la telle quelle, sauf si vous passez par un proxy pour joindre Claude.",
+          "baseUrlHintDecision": "TypeSafe: https://api.typesafe.ai/v1 · OpenRouter: https://openrouter.ai/api/v1",
           "keyRequiredClaude": "Obligatoire : une clé d’API Anthropic, depuis console.anthropic.com, dans API keys.",
+          "keyRequiredDecision": "Obligatoire : une clé d’API TypeSafe ou OpenRouter, selon l’adresse.",
           "modelsNeedKey": "Saisissez la clé d’API pour voir les modèles qu’elle peut utiliser.",
           "effortClaude": "Effort",
           "effortClaudeHint": "Combien Claude réfléchit avant de répondre. Moins, c’est plus rapide et moins cher, et ces tâches demandent rarement plus que Faible.",
@@ -2208,6 +2213,7 @@
         "suggest": "Suggérer pour validation",
         "auto": "Appliquer automatiquement",
         "threshold": "Seuil de confiance pour l’application automatique",
+        "suggestOnly": "Pour l’instant, les modèles de décision ne font que suggérer : leur confiance n’est pas comparable à celle des autres IA.",
         "onImport": "Catégoriser les nouvelles importations",
         "sendImage": "Envoyer le premier aperçu",
         "save": "Enregistrer les paramètres",

@@ -55,6 +55,14 @@ export function noSecretError(error: unknown): Error {
   return new Error("AI provider request failed");
 }
 
+/** How long to wait before asking again after a failed answer: what the provider asks for, up to 30 s. */
+export function retryDelayFor(response: Response, attempt: number): number {
+  const header = response.headers.get("retry-after");
+  const retryAfter = header === null ? Number.NaN : Number(header);
+  if (Number.isFinite(retryAfter) && retryAfter > 0) return Math.min(30000, retryAfter * 1000);
+  return attempt === 0 ? 1000 : 3000;
+}
+
 /** What a failed fetch means to an admin; fetch itself only says "fetch failed" or "aborted". */
 export function readableNetworkError(error: unknown, waited: { timeoutMs: number; stalled?: boolean }): unknown {
   if (error instanceof Error && error.name === "AbortError")
@@ -67,10 +75,12 @@ export function readableNetworkError(error: unknown, waited: { timeoutMs: number
   return error;
 }
 
-/** The model's first preview image, small enough for a provider, when sending it is turned on. */
+/** The model's first preview image, small enough for a provider, when sending it is turned on. `square` pads it to one,
+ *  for a provider that takes no narrow picture. */
 export async function previewPart(
   printId: string,
   enabled: boolean,
+  square = false,
 ): Promise<{ type: "image_url"; image_url: { url: string } } | null> {
   if (!enabled) return null;
   const image = await prisma.previewImage.findFirst({
@@ -80,7 +90,7 @@ export async function previewPart(
   });
   if (!image) return null;
   try {
-    const data = await aiPreviewJpeg(await fs.readFile(previewImagePath(image.id, image.print.assetsPath)));
+    const data = await aiPreviewJpeg(await fs.readFile(previewImagePath(image.id, image.print.assetsPath)), square);
     return { type: "image_url", image_url: { url: `data:image/jpeg;base64,${data.toString("base64")}` } };
   } catch {
     return null;
@@ -170,8 +180,10 @@ export function chatLimits(settings: ProviderSettings, answerTokens: number): Re
 /** What a failed answer's JSON says: the provider's own message, and the setting it's about when it names one. */
 function readProblem(body: string): { message?: string; param: string } {
   try {
-    const json = JSON.parse(body) as { error?: unknown; message?: unknown } | null;
-    const error = json?.error;
+    const json = JSON.parse(body) as { error?: unknown; message?: unknown; detail?: unknown } | null;
+    // TypeSafe's are in `detail`: a text, or a list with what's wrong with each field.
+    const detail = Array.isArray(json?.detail) ? (json.detail[0] as { msg?: unknown } | undefined)?.msg : json?.detail;
+    const error = json?.error ?? detail;
     const inner = error && typeof error === "object" ? (error as { message?: unknown; param?: unknown }) : null;
     const message = inner ? inner.message : (error ?? json?.message);
     return {
@@ -255,6 +267,8 @@ export type AskOptions<T> = {
  * own API (aiAnthropicClient.ts); every other provider takes the OpenAI-style one below.
  */
 export async function askProvider<T>(options: AskOptions<T>): Promise<T> {
+  // Features that need text don't offer one; this is for a setting changed behind their back.
+  if (options.settings.kind === "decision") throw new Error("A decision model can only categorize");
   if (options.settings.kind === "anthropic") return askClaude(options, (milliseconds) => retryDelay(milliseconds));
   const {
     settings,
@@ -316,14 +330,7 @@ export async function askProvider<T>(options: AskOptions<T>): Promise<T> {
         }
         const retryable = response.status === 429 || response.status >= 500;
         if (!retryable || last) throw httpError(response.status, problem, settings.apiKey);
-        const retryAfterHeader = response.headers.get("retry-after");
-        const retryAfter = retryAfterHeader === null ? Number.NaN : Number(retryAfterHeader);
-        const delay =
-          Number.isFinite(retryAfter) && retryAfter > 0
-            ? Math.min(30000, retryAfter * 1000)
-            : attempt === 0
-              ? 1000
-              : 3000;
+        const delay = retryDelayFor(response, attempt);
         requestLog.warn("provider request failed, retrying", {
           status: response.status,
           attempt: attempt + 1,

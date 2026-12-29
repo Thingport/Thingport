@@ -673,11 +673,17 @@ export const DEFAULT_AI_CATEGORIZATION_PREFS: AiCategorizationPrefs = {
 
 /** Ollama, LM Studio, vLLM and OpenAI serve the API under /v1, so a bare origin gets it added. Any other path is
  * kept, for providers like OpenRouter (/api/v1) or Gemini (/v1beta/openai). Claude's SDK adds /v1 itself, so its
- * URL is kept without one. */
+ * URL is kept without one. A decision model's may be pasted whole from its docs, and OpenRouter's path says which of
+ * the two services it is, so that one is put right. */
 export function normalizeAiBaseUrl(value: string | null | undefined, kind: AiProviderKind = "openai"): string | null {
   const trimmed = (value ?? "").trim().replace(/\/+$/, "");
   if (!trimmed) return null;
   if (kind === "anthropic") return trimmed.replace(/\/v1$/, "");
+  if (kind === "decision") {
+    const base = trimmed.replace(/\/(?:systemone|decisions)$/, "");
+    if (URL.canParse(base) && new URL(base).hostname === "openrouter.ai") return `${new URL(base).origin}/api/v1`;
+    return URL.canParse(base) && new URL(base).pathname === "/" ? `${base}/v1` : base;
+  }
   try {
     const url = new URL(trimmed);
     if (url.pathname === "/" && !url.search && !url.hash) return `${trimmed}/v1`;

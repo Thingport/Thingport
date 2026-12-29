@@ -18,7 +18,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { UnauthorizedError } from "../../api/client";
-import { aiConnectionsApi, type AiConnection } from "../../api/aiConnections";
+import { aiConnectionsApi, writesText, type AiConnection } from "../../api/aiConnections";
 import { useConfirm } from "../../components/ConfirmProvider";
 import SectionHeader from "../../components/SectionHeader";
 import {
@@ -63,7 +63,7 @@ export default function AiConnectionsSection({ connections, onChanged, onUnautho
   };
 
   const makeDefault = async (connection: AiConnection) => {
-    if (connection.is_default) return;
+    if (connection.is_default || !writesText(connection)) return;
     setNotice(null);
     try {
       await aiConnectionsApi.makeDefault(connection.id);
@@ -165,7 +165,9 @@ export default function AiConnectionsSection({ connections, onChanged, onUnautho
                   tooltip={
                     connection.is_default
                       ? t("adminSettings.ai.connection.defaultTooltip", { host })
-                      : t("adminSettings.ai.connection.tileTooltip", { host })
+                      : writesText(connection)
+                        ? t("adminSettings.ai.connection.tileTooltip", { host })
+                        : t("adminSettings.ai.connection.decisionTooltip", { host })
                   }
                   ariaLabel={
                     connection.is_default
@@ -209,7 +211,9 @@ export default function AiConnectionsSection({ connections, onChanged, onUnautho
             status={
               menuConnection.is_default
                 ? t("adminSettings.ai.connection.defaultStatus", { host: hostOf(menuConnection.base_url) })
-                : hostOf(menuConnection.base_url)
+                : writesText(menuConnection)
+                  ? hostOf(menuConnection.base_url)
+                  : t("adminSettings.ai.connection.decisionTooltip", { host: hostOf(menuConnection.base_url) })
             }
           />
         )}
@@ -228,7 +232,7 @@ export default function AiConnectionsSection({ connections, onChanged, onUnautho
           </MenuItem>,
           <MenuItem
             key="default"
-            disabled={menuConnection.is_default}
+            disabled={menuConnection.is_default || !writesText(menuConnection)}
             onClick={() => {
               setMenu(null);
               void makeDefault(menuConnection);

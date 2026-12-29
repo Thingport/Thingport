@@ -130,7 +130,10 @@ import {
   DEFAULT_AI_PROVIDER,
   deleteAiConnection,
   getAiConnection,
+  getTextAiConnection,
   listAiConnections,
+  requireKindKept,
+  resolveAiConnection,
   setDefaultAiConnection,
   updateAiConnection,
 } from "../services/aiConnectionService";
@@ -1277,7 +1280,7 @@ router.patch(
     if (body.enabled === false && aiDescriptionRunActive()) {
       throw new HttpError(409, "Improved descriptions is running. Stop the run before turning it off.", "run_active");
     }
-    if (body.ai_connection_id) await getAiConnection(body.ai_connection_id);
+    if (body.ai_connection_id) await getTextAiConnection(body.ai_connection_id);
     const { actions, options } = body;
     const prefs = await setAiDescriptionPrefs({
       ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
@@ -1352,7 +1355,7 @@ router.patch(
   requireAdmin,
   asyncHandler(async (req, res) => {
     const body = parseBody(studioAssistantPrefsSchema, req.body);
-    for (const id of body.ai_connection_ids ?? []) await getAiConnection(id);
+    for (const id of body.ai_connection_ids ?? []) await getTextAiConnection(id);
     const prefs = await setStudioAssistantPrefs({
       ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
       ...(body.ai_connection_ids !== undefined ? { aiConnectionIds: body.ai_connection_ids } : {}),
@@ -1390,8 +1393,8 @@ router.get(
 
 // api_key: omitted keeps the saved one, null or "" means none.
 const aiConnectionFields = {
-  // OpenAI-compatible, or Claude through Anthropic's own API.
-  kind: z.enum(["openai", "anthropic"]),
+  // OpenAI-compatible, Claude through Anthropic's own API, or a decision model, which can only categorize.
+  kind: z.enum(["openai", "anthropic", "decision"]),
   base_url: z.string().trim().min(1),
   model: z.string().trim().min(1),
   api_key: z.string().nullable().optional(),
@@ -1417,6 +1420,7 @@ async function providerFrom(
 ) {
   const saved = id ? await getAiConnection(id) : null;
   const kind = body.kind ?? saved?.kind ?? DEFAULT_AI_PROVIDER.kind;
+  if (saved) requireKindKept(saved, kind);
   return {
     kind,
     // The saved URL too, so moving an AI to the other kind alone gives it that kind's form: Claude's has no /v1.
@@ -1465,6 +1469,12 @@ router.post(
       concurrency: body.concurrency ?? DEFAULT_AI_PROVIDER.concurrency,
       vision: body.vision,
     });
+    // It's never the default, so with no other AI to use, categorization would have to be pointed at it by hand.
+    if (connection.kind === "decision") {
+      const { aiConnectionId } = await getAiCategorizationPrefs();
+      if (!(await resolveAiConnection(aiConnectionId)))
+        await setAiCategorizationPrefs({ aiConnectionId: connection.id });
+    }
     res.status(201).json(aiConnectionOut(connection));
   }),
 );
@@ -1511,19 +1521,15 @@ router.delete(
       await setStudioAssistantPrefs({
         aiConnectionIds: assistant.aiConnectionIds.filter((id) => id !== req.params.id),
       });
-    // With no model left every feature switches off, so adding one later doesn't quietly start them again.
-    if (!(await listAiConnections()).length) {
-      await setAiCategorizationPrefs({ enabled: false, aiConnectionId: null });
-      await setAiDescriptionPrefs({ enabled: false, aiConnectionId: null });
-    } else {
-      // A feature set to it goes back to the default.
-      if ((await getAiCategorizationPrefs()).aiConnectionId === req.params.id) {
-        await setAiCategorizationPrefs({ aiConnectionId: null });
-      }
-      if ((await getAiDescriptionPrefs()).aiConnectionId === req.params.id) {
-        await setAiDescriptionPrefs({ aiConnectionId: null });
-      }
-    }
+    // A feature set to it goes back to the default. With no model it can use it switches off, so adding one later
+    // doesn't quietly start it again.
+    const categorization = await getAiCategorizationPrefs();
+    const chosen = categorization.aiConnectionId === req.params.id ? null : categorization.aiConnectionId;
+    if (!(await resolveAiConnection(chosen))) await setAiCategorizationPrefs({ enabled: false, aiConnectionId: null });
+    else if (chosen !== categorization.aiConnectionId) await setAiCategorizationPrefs({ aiConnectionId: chosen });
+    const descriptions = await getAiDescriptionPrefs();
+    if (!(await resolveAiConnection(null))) await setAiDescriptionPrefs({ enabled: false, aiConnectionId: null });
+    else if (descriptions.aiConnectionId === req.params.id) await setAiDescriptionPrefs({ aiConnectionId: null });
     res.status(204).end();
   }),
 );

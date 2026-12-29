@@ -7,7 +7,7 @@ brings its own AI, so it needs none of this, in Studio or anywhere else.
 
 The model can run on your own hardware, with [Ollama](https://ollama.com), LM Studio or vLLM, so nothing leaves your
 network. A cloud API such as OpenAI, OpenRouter or Google Gemini works too, and so does Anthropic's Claude, through its
-own API.
+own API. For categorization alone there are also [decision models](#decision-models), which are faster and cheaper.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/20_admin_ai.png">
@@ -23,7 +23,7 @@ from **your own categories**. It never makes up a new one.
 - **Suggest for review** (the default): the AI's pick waits on the model page, marked as an AI suggestion, for you to
   accept or reject. Every pending suggestion is also listed in one place, to accept or reject in bulk.
 - **Apply automatically**: picks the AI is confident enough about are applied straight away, and the rest are left as
-  suggestions. You set how confident it has to be.
+  suggestions. You set how confident it has to be. Not available with a [decision model](#decision-models).
 
 It runs at three moments:
 
@@ -72,7 +72,8 @@ models with nothing new since their last check.
 ## Set up an AI model
 
 Admins add models under **Administration → AI → Models → Add AI model**. Pick its **Type** first: **OpenAI-compatible**
-for Ollama, LM Studio, OpenAI and the rest, or **Claude** for Anthropic's models.
+for Ollama, LM Studio, OpenAI and the rest, **Claude** for Anthropic's models, or
+**[Decision model](#decision-models)** for one that only picks categories.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/37_ai_model.png">
@@ -110,6 +111,32 @@ and `claude-opus-5-5`.
   like a weapon, Anthropic answers with another model in the same request, billed as that model. Thingport asks for
   this only at `api.anthropic.com`, not through a proxy. A request no model answers fails with **Claude declined to
   answer**.
+
+### Decision models
+
+A decision model, such as TypeSafe's Jev, doesn't write text. It's given a list of options and answers with how likely
+each one is, which makes it fast and cheap: a good fit for categorizing a whole library. Pick **Decision model** as the
+type, and use one of these services. Both need an **API key**.
+
+| Service                             | API base URL                   | Model, for example  |
+| ----------------------------------- | ------------------------------ | ------------------- |
+| [TypeSafe](https://typesafe.ai)     | `https://api.typesafe.ai/v1`   | `jev-latest`        |
+| [OpenRouter](https://openrouter.ai) | `https://openrouter.ai/api/v1` | `typesafe/jev-1.16` |
+
+It works differently from the other types in a few ways:
+
+- **Only AI categorization can use it.** It can't write descriptions or work in Studio, so it's never the default
+  model. If it's the only one you've added, categorization is set to it. Otherwise choose it under **Use AI** in AI
+  Categorization's settings.
+- **It only suggests.** **Apply automatically** isn't available with one yet: its confidence is worked out in another
+  way than other models', so the same threshold would mean something else.
+- **It gives no reason** for its pick, only the category and its confidence.
+- **It takes up to 255 categories**, subcategories included.
+- **Send the first preview image** works only with a model that takes images. TypeSafe calls its image support an early
+  feature.
+- A model's type can't be changed to or from **Decision model** once it's saved. Add it as a new one instead.
+
+### API addresses
 
 | Provider      | API base URL                                               | API key |
 | ------------- | ---------------------------------------------------------- | ------- |

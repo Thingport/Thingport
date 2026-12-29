@@ -1937,7 +1937,7 @@
         "heading": "AI",
         "connection": {
           "heading": "模型",
-          "subtitle": "Thingport 各项功能使用的 AI：兼容 OpenAI 的服务，或 Claude。",
+          "subtitle": "Thingport 各项功能使用的 AI：兼容 OpenAI 的服务、Claude，或决策模型。",
           "gridHint": "单击 AI 可将其设为默认。双击可编辑或测试，右键单击可查看更多操作。",
           "add": "添加 AI 模型",
           "addTitle": "添加 AI 模型",
@@ -1950,6 +1950,7 @@
           "deleteDefaultMessage": "这是默认 AI。下一个 AI 将成为默认，设置为使用此 AI 的功能也会改用它。",
           "defaultTooltip": "默认 AI · {{host}}",
           "tileTooltip": "{{host}} · 单击设为默认",
+          "decisionTooltip": "{{host}} · 仅用于分类",
           "defaultAria": "{{model}}，{{host}}，默认 AI",
           "defaultStatus": "默认 · {{host}}",
           "emptyTitle": "还没有 AI",
@@ -1983,12 +1984,16 @@
           "saving": "正在检查连接…",
           "failed": "加载或保存 AI 失败。",
           "kind": "类型",
+          "decisionHelp": "决策模型（例如 TypeSafe 的 Jev）不生成文本，而是从列表中选择，并给出其确定程度。它速度快、价格低，但只能用于 AI 分类，也不会说明选择的理由。之后无法将 AI 的类型改为决策模型，也无法从决策模型改为其他类型。",
           "kinds": {
             "openai": "兼容 OpenAI",
-            "anthropic": "Claude"
+            "anthropic": "Claude",
+            "decision": "决策模型"
           },
           "baseUrlHintClaude": "除非你通过代理访问 Claude，否则保持不变。",
+          "baseUrlHintDecision": "TypeSafe: https://api.typesafe.ai/v1 · OpenRouter: https://openrouter.ai/api/v1",
           "keyRequiredClaude": "必填：Anthropic API 密钥，可在 console.anthropic.com 的 API keys 中获取。",
+          "keyRequiredDecision": "必填：TypeSafe 或 OpenRouter 的 API 密钥，取决于所填地址。",
           "modelsNeedKey": "输入 API 密钥后才能列出它可以使用的模型。",
           "effortClaude": "思考强度",
           "effortClaudeHint": "Claude 回答前思考的程度。越低越快、越便宜，这些任务很少需要高于“低”的强度。",
@@ -2026,6 +2031,7 @@
         "suggest": "给出建议供审核",
         "auto": "自动应用",
         "threshold": "自动应用的置信度阈值",
+        "suggestOnly": "决策模型目前只给出建议：其置信度无法与其他 AI 的相比较。",
         "onImport": "为新导入的模型分类",
         "sendImage": "发送第一张预览图片",
         "save": "保存设置",
