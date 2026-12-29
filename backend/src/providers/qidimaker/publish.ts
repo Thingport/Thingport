@@ -664,10 +664,7 @@ async function publish(run: PublishRun): Promise<PublishOutcome | "pending"> {
       const before = new Set(asked.before);
       const url = state.profiles![profile.plateId].file.url;
       const found = (await profilesOn(call, modelId))?.find((p) => p.url === url && !before.has(p.id));
-      if (found) {
-        state.added[profile.plateId] = { id: found.id };
-        await run.save({ state, status: "reviewing" });
-      }
+      if (found) state.added[profile.plateId] = { id: found.id };
     }
     if (!state.added[profile.plateId]) {
       const there = await profilesOn(call, modelId);
@@ -681,8 +678,8 @@ async function publish(run: PublishRun): Promise<PublishOutcome | "pending"> {
       const id = siteId(isRecord(added) ? added.id : added);
       if (!id) throw new PublishFailure("site-refused", "QIDI Maker added no print profile");
       state.added[profile.plateId] = { id };
-      await run.save({ state, status: "reviewing" });
     }
+    await run.save({ state, status: "reviewing" });
     const entry = state.added[profile.plateId];
     if (!(await awaitReview(run, () => profileReview(call, entry.id)))) return "pending";
     entry.approved = true;

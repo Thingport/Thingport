@@ -414,13 +414,16 @@ describe("publishing a model to MakerWorld", () => {
     expect(calls("POST", /^\/design-service\/my\/draft$/)).toHaveLength(2);
   });
 
-  it("gives way to another run that's due while it waits on a review, on a later look too", async () => {
+  it.each([
+    ["the model's", 0],
+    ["a further profile's", 1],
+  ])("gives way to another run that's due while it waits on %s review, on a later look too", async (_, held) => {
     const [slow, quick] = [await model(), await model()];
-    let held = 0;
-    // The first draft sent stays in review; every other is approved at once.
+    const drafts = new Set<number>();
+    // Only that draft of the first run stays in review; every other is approved at once.
     verdict = (draft) => {
-      held ||= draft;
-      return draft === held ? { status: "reviewing" } : { status: "approved", designId: draft * 10 };
+      drafts.add(draft);
+      return draft === [...drafts][held] ? { status: "reviewing" } : { status: "approved", designId: draft * 10 };
     };
     Object.assign(publishTiming, { recheckMs: 60_000 });
     Object.assign(reviewTiming, { waitMs: 60_000, pollMs: 60_000 });

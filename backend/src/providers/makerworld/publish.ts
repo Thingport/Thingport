@@ -533,8 +533,8 @@ async function publish(run: PublishRun): Promise<PublishOutcome | "pending"> {
     if (!entry.submitted) {
       await cloud(token, "POST", `/design-service/my/draft/${entry.draftId}/submit`, {});
       entry.submitted = true;
-      await run.save({ state, status: "reviewing" });
     }
+    await run.save({ state, status: "reviewing" });
     if (!(await awaitReview(run, token, entry.draftId))) return "pending";
     entry.approved = true;
     await run.save({ state, status: "running" });
