@@ -127,8 +127,9 @@ export type ProviderManifest = {
   slicers?: readonly string[];
   /** The codes of the errors the API answers with, which clients act on: never change them. `session` when the
    *  sign-in is missing or turned down, `downloadLimit` when the account's daily downloads are used up, `needsGrab`
-   *  when only Grab can fetch the files, or read the model, on the site's own page. */
-  errorCodes: { session?: string; downloadLimit?: string; needsGrab?: string };
+   *  when only Grab can fetch the files, or read the model, on the site's own page, `printOnly` when the model's
+   *  licence leaves it no file to download, for anyone. */
+  errorCodes: { session?: string; downloadLimit?: string; needsGrab?: string; printOnly?: string };
   /** The endpoints it had before the generic /import/<id>/list and /profiles ones, kept as aliases of them for
    *  clients that still call them: never change them. Providers added since have none. */
   legacy?: {

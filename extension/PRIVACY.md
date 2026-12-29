@@ -106,8 +106,13 @@ instance or account, so the new one has to be told.
   extension runs on, shown in its popup's **History** tab. They're kept in this browser only, never synced or sent
   anywhere; **Clear** in that tab deletes them.
 - **Collection import progress:** while a MakerWorld collection import is running, the list of
-  model pages still to visit, so it can carry on across page loads. It's deleted when the import
-  ends.
+  model pages still to visit, and the names of those that couldn't be imported and why, so it can carry on across page
+  loads. It's deleted when the import ends.
+- **Collection import summaries not yet sent:** when an import like that ends, what your Thingport instance is told about
+  it: the collection's address, how many models it had, which came in, the names of those that couldn't and why, and
+  the numbers of those it never got to, with the address and email of the Thingport account it's for. It's sent right
+  away and deleted once your instance has taken or refused it. If your instance can't be reached, it's kept and tried
+  again as you open pages on the sites above, for the last five imports at most.
 
 ## What the extension sends, and where
 
@@ -137,6 +142,8 @@ from the image servers of the sites you viewed them on, without saying which pag
   model. This happens when the page opens, so the extension
   knows whether to show its button. On a MakerWorld collection page, the same check runs for each
   model in the collection when you open the extension's panel there.
+- When a MakerWorld collection import ends: its summary, as described above, so your instance can show one notification
+  for it and a sync of that collection can bring in the models it never got to.
 - The address of whatever you import, and your choice of collection, when you import it or add it to your instance's
   import queue; with the queue, and with an OwlCAD export, also the model's name as its page shows it.
   Where the page got a MakerWorld model's download link from MakerWorld, its import carries that link and the model's

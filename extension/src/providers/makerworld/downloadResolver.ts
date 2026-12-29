@@ -1,8 +1,8 @@
 // Resolves the MakerWorld file URL in the page instead of the backend, whose resolution calls are
 // what trip MakerWorld's account-wide CAPTCHA. Same-origin fetches carry the real session and look
 // like the page's own traffic. Returns null on any failure so the backend can resolve it instead,
-// except a CAPTCHA or the daily download limit, which are thrown: the backend would only hit the
-// same wall. A CAPTCHA carries the puzzle that clears it (see puzzle.ts).
+// except a CAPTCHA, the daily download limit or a print-only model, which are thrown: the backend
+// would only hit the same wall. A CAPTCHA carries the puzzle that clears it (see puzzle.ts).
 
 import type { ResolvedDownload } from "../../shared/messages";
 import { t } from "../../shared/i18n";
@@ -12,6 +12,7 @@ import { parseMakerworldModelUrl } from "./urls.generated";
 import { holdingNavigation, sleep } from "../../content/runtime";
 import { DOWNLOAD_3MF, DOWNLOAD_ALL, DOWNLOAD_OTHER, DOWNLOAD_STL, OPEN_IN_APP } from "./labels";
 import {
+  isMakerworldPrintOnly,
   loadMakerworldDesignForPage,
   makerworldDesignForImport,
   pickMakerworldInstanceId,
@@ -85,9 +86,27 @@ export class MakerworldDownloadLimitError extends Error {
   }
 }
 
+/** The model's licence lets it be printed only through Bambu Handy, so there's no file, whoever asks. */
+export class MakerworldPrintOnlyError extends Error {
+  constructor() {
+    super(t("makerworldPrintOnly"));
+    this.name = "MakerworldPrintOnlyError";
+  }
+}
+
 /** Errors that end an import outright: retrying or falling back to the backend can't get past them. */
 export function isMakerworldBlockingError(err: unknown): boolean {
-  return err instanceof MakerworldCaptchaError || err instanceof MakerworldDownloadLimitError;
+  return (
+    err instanceof MakerworldCaptchaError ||
+    err instanceof MakerworldDownloadLimitError ||
+    err instanceof MakerworldPrintOnlyError
+  );
+}
+
+/** Ends a guided run's step on a print-only model before MakerWorld is asked for a file it won't hand over. */
+export async function refusePrintOnly(pageUrl: string): Promise<void> {
+  const page = await loadMakerworldDesignForPage(pageUrl);
+  if (page && isMakerworldPrintOnly(page.design)) throw new MakerworldPrintOnlyError();
 }
 
 function looksLikeDownloadLimit(data: unknown): boolean {
@@ -341,12 +360,15 @@ function instanceDevModelName(design: MakerworldDesign, instanceId: string): str
   return typeof name === "string" ? name : "";
 }
 
-/** Sent exactly as MakerWorld's own "Download 3MF" sends it. */
+/** Sent exactly as MakerWorld's own "Download 3MF" sends it. A print-only model's is asked for all the same, as its
+ *  creator may be let have it; where it isn't handed over, the licence is why. */
 async function fetchInstanceDownloadUrl(design: MakerworldDesign, instanceId: string): Promise<string | null> {
   const devModelName = encodeURIComponent(instanceDevModelName(design, instanceId));
   const apiUrl = `${MAKERWORLD_API}/design-service/instance/${instanceId}/f3mf?type=download&fileType=&devModelName=${devModelName}`;
   const target = { instanceId, design: await designForImport(design) };
-  return extractDownloadUrl(await fetchMakerworldApiJson(apiUrl, null, target));
+  const downloadUrl = extractDownloadUrl(await fetchMakerworldApiJson(apiUrl, null, target));
+  if (!downloadUrl && isMakerworldPrintOnly(design)) throw new MakerworldPrintOnlyError();
+  return downloadUrl;
 }
 
 /** Same two steps as the backend: instance-scoped endpoint, then model-scoped. `picked` is the profile the page showed,
@@ -365,6 +387,7 @@ async function resolveFromPageApi(pageUrl: string, picked: string | null = null)
   const apiUrl = `${MAKERWORLD_API}/models/${String(design.id)}/download`;
   const target = { instanceId: pickMakerworldInstanceId(design, null), design: await designForImport(design) };
   const downloadUrl = extractDownloadUrl(await fetchMakerworldApiJson(apiUrl, nonce, target));
+  if (!downloadUrl && isMakerworldPrintOnly(design)) throw new MakerworldPrintOnlyError();
   return downloadUrl ? { ...target, downloadUrl } : null;
 }
 

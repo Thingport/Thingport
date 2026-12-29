@@ -131,6 +131,47 @@ describe("resolveMakerworldViaCloudApi", () => {
     expect(makerworldCaptchaCooloffActive()).toBe(false);
   });
 
+  describe("with a print-only licence", () => {
+    const PRINT_ONLY = {
+      ...VALID_DESIGN,
+      license: "Standard Digital File License - Platform Print Only (SDFL-PPO)",
+    };
+    function mockDownload(status: number, body: unknown) {
+      const fetched: string[] = [];
+      global.fetch = vi.fn<(input: RequestInfo | URL) => Promise<Response>>(async (input) => {
+        const url = String(input);
+        fetched.push(url);
+        return url.includes("/design-service/design/") ? jsonResponse(200, PRINT_ONLY) : jsonResponse(status, body);
+      }) as unknown as typeof fetch;
+      return fetched;
+    }
+
+    it.each([
+      ["no file", 200, {}],
+      ["a refusal, which isn't the sign-in's", 403, { error: "forbidden" }],
+    ])("says so on %s, after asking once", async (_what, status, body) => {
+      const fetched = mockDownload(status, body);
+      await expect(resolveMakerworldViaCloudApi("125", null, "test-token")).rejects.toMatchObject({
+        status: 400,
+        code: "MAKERWORLD_PRINT_ONLY",
+      });
+      expect(fetched).toHaveLength(2);
+    });
+
+    it("still takes the file where MakerWorld hands it over", async () => {
+      mockDownload(200, VALID_DOWNLOAD);
+      const result = await resolveMakerworldViaCloudApi("126", null, "test-token");
+      expect(result?.downloadUrl).toBe(VALID_DOWNLOAD.url);
+    });
+
+    it("still tells the daily limit apart", async () => {
+      mockDownload(400, { code: -1, error: "You've reached your daily download limit." });
+      await expect(resolveMakerworldViaCloudApi("127", null, "test-token")).rejects.toBeInstanceOf(
+        MakerworldDownloadLimitError,
+      );
+    });
+  });
+
   it("throws MakerworldCaptchaError and starts the cooloff on a real CAPTCHA challenge, then short-circuits further calls without hitting the network again", async () => {
     const fetchMock = vi.fn<(input: RequestInfo | URL) => Promise<Response>>(async (input) => {
       const url = String(input);

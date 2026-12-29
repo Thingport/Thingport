@@ -12,6 +12,7 @@ import {
 import {
   DOWNLOAD_LIMIT_CODES,
   LINK_PROVIDER,
+  PRINT_ONLY_CODES,
   type ProviderBackend,
   PROVIDERS,
   SESSION_CODES,
@@ -68,11 +69,12 @@ export type ProfilesImportJobBody = ImportRequestBody & { scope: Exclude<Profile
 // Why a design failed, so a batch reads as one clear cause instead of "N failed". Once a CAPTCHA
 // ("rateLimited"), the daily download limit, an auth failure or a Cloudflare block ("blocked")
 // hits, every remaining item fails the same way. "disabled": an admin turned the provider off.
+// "printOnly": that model's licence leaves it no file, and the others are as they were.
 // One at a time: bursts of calls trip providers' rate limits, MakerWorld's CAPTCHA first.
 const COLLECTION_IMPORT_CONCURRENCY = 1;
 
 export type ImportFailureReason =
-  "unavailable" | "rateLimited" | "downloadLimit" | "auth" | "blocked" | "disabled" | "other";
+  "unavailable" | "printOnly" | "rateLimited" | "downloadLimit" | "auth" | "blocked" | "disabled" | "other";
 export type StopReason = "rateLimited" | "downloadLimit" | "auth" | "blocked";
 
 const BLOCKED_RETRY_TEXT =
@@ -103,6 +105,7 @@ export function classifyImportFailure(err: unknown): ImportFailureReason {
     if (err.code && SESSION_CODES.has(err.code)) return "auth";
     if (err.code === CLOUDFLARE_BLOCKED_CODE) return "blocked";
     if (err.code === PROVIDER_DISABLED_CODE) return "disabled";
+    if (err.code && PRINT_ONLY_CODES.has(err.code)) return "printOnly";
     if (err.status === 403 || err.status === 404) return "unavailable";
     if (err.status === 429) {
       return err.code && DOWNLOAD_LIMIT_CODES.has(err.code) ? "downloadLimit" : "rateLimited";
@@ -199,6 +202,8 @@ export async function importProfileUrlsSequentially(
         if (result.alreadyImported) totals.alreadyInLibrary++;
         else totals.imported++;
       } catch (err) {
+        // The licence is the model's, so its other profiles have no file either: said once, in its own words.
+        if (!totals.printId && classifyImportFailure(err) === "printOnly") throw err;
         totals.failed++;
         totals.stopReason = asStopReason(classifyImportFailure(err));
         if (totals.stopReason) totals.stopError = err;

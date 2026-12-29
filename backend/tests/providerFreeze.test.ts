@@ -220,6 +220,7 @@ describe("provider-module freeze", () => {
         "CLOUDFLARE_BLOCKED",
         "MAKERWORLD_AUTH",
         "MAKERWORLD_DOWNLOAD_LIMIT",
+        "MAKERWORLD_PRINT_ONLY",
         "THANGS_DOWNLOAD_LIMIT",
         "crealitycloud_session",
         "cults3d_session",

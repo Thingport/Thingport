@@ -9,6 +9,7 @@ import { IMPORT_PAUSED, request, type ResolvedDownload } from "../../shared/mess
 import { ctx } from "../context";
 import {
   isMakerworldBlockingError,
+  MakerworldPrintOnlyError,
   resolveMakerworldDownloadUrl,
   resolveMakerworldProfileDownload,
 } from "../../providers/makerworld/downloadResolver";
@@ -512,7 +513,8 @@ async function runOwlcadImport(collectionId: string | null): Promise<void> {
  *  lets go. The backend's errors arrive as plain text, hence the message check. */
 function renderBlockedError(err: unknown, scope: ProfileScope, collectionId: string | null): void {
   const blocked =
-    isMakerworldBlockingError(err) || (err instanceof Error && /captcha|download limit/i.test(err.message));
+    (isMakerworldBlockingError(err) && !(err instanceof MakerworldPrintOnlyError)) ||
+    (err instanceof Error && /captcha|download limit/i.test(err.message));
   if (!blocked || !ctx().canQueue) {
     renderPanel(errorHtml(err));
     return;
@@ -533,7 +535,7 @@ function withPuzzle(
   });
 }
 
-/** Null lets the backend resolve it; a CAPTCHA or the download limit would stop it too. */
+/** Null lets the backend resolve it; a CAPTCHA, the download limit or a print-only licence would stop it too. */
 function nullUnlessBlocking(err: unknown): null {
   if (isMakerworldBlockingError(err)) throw err;
   return null;

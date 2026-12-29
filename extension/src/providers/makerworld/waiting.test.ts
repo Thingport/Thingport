@@ -91,8 +91,10 @@ vi.mock("./downloadResolver", () => {
       super("captcha");
     }
   }
+  class MakerworldPrintOnlyError extends Error {}
   return {
     MakerworldCaptchaError,
+    MakerworldPrintOnlyError,
     resolveMakerworldViaApi: (url: string, instanceId: string | null) => calls.resolve(url, instanceId),
   };
 });
@@ -114,7 +116,7 @@ vi.stubGlobal("chrome", {
   },
 });
 
-const { MakerworldCaptchaError } = await import("./downloadResolver");
+const { MakerworldCaptchaError, MakerworldPrintOnlyError } = await import("./downloadResolver");
 
 /** A fresh tab: the module's once-per-tab memory starts over. */
 async function freshOffer() {
@@ -254,6 +256,18 @@ describe("the imports waiting for MakerWorld's puzzle", () => {
       error: "MakerWorld gave no file for it",
       revision: 2,
     });
+  });
+
+  it("go on past a print-only model, saying so of that one alone", async () => {
+    calls.resolve = async (url, instanceId) => {
+      if (url === MODEL_A) throw new MakerworldPrintOnlyError();
+      return fileOf(url, instanceId);
+    };
+    await freshOffer();
+    await solve();
+
+    const posts = calls.api.filter(({ method }) => method === "POST").map(({ path }) => path);
+    expect(posts).toEqual(["/import/makerworld/waiting/w1/failed", "/import/makerworld/waiting/w2?async=1"]);
   });
 
   it("go on past an import the instance doesn't finish in time", async () => {

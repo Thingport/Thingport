@@ -1,6 +1,6 @@
 import type { ImportJob, Print, QueueImportResult } from "../shared/api";
 import { IMPORT_PAUSED, type ImportSinglePayload, type QueueImportPayload } from "../shared/messages";
-import { ApiError, apiCall, supportingFilesField } from "./api";
+import { apiCall, ImportTaskError, supportingFilesField } from "./api";
 import { recordRecentImport } from "./recentImports";
 import { backgroundText } from "./localize";
 
@@ -24,7 +24,7 @@ async function pollImportTask(taskId: string): Promise<Print> {
   for (;;) {
     const task = await apiCall<ImportTaskState>("GET", `/import/tasks/${taskId}`);
     if (task.status === "done") return task.result;
-    if (task.status === "error") throw new ApiError(task.detail, task.http_status, task.code);
+    if (task.status === "error") throw new ImportTaskError(task.detail, task.http_status, task.code);
     await new Promise((resolve) => setTimeout(resolve, JOB_POLL_INTERVAL_MS));
   }
 }
