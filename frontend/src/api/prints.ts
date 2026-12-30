@@ -10,6 +10,7 @@ import {
   readErrorMessage,
   LastPlateError,
   UnauthorizedError,
+  sendFiles,
 } from "./client";
 import type { SkipReason } from "./imports";
 import type { RemoteOrigin, UserCard } from "./social";
@@ -593,7 +594,7 @@ async function addPictureBatch(
   for (const file of files) fd.append("files", file);
   for (const uploadId of uploadIds ?? []) fd.append("upload_ids", uploadId);
   const suffix = uploadIds ? "/idempotent" : "";
-  const res = await fetch(`${apiBase()}/print/${id}/preview-images${suffix}`, {
+  const res = await sendFiles(`${apiBase()}/print/${id}/preview-images${suffix}`, {
     method: "POST",
     body: fd,
     headers: authHeaders(),
@@ -993,7 +994,7 @@ export const printsApi = {
     if (opts.notify === false) fd.set("notify", "false");
     if (opts.origin) fd.set("origin", opts.origin);
     if (opts.createdWithTool) fd.set("created_with_tool", opts.createdWithTool);
-    const res = await fetch(`${apiBase()}/upload`, {
+    const res = await sendFiles(`${apiBase()}/upload`, {
       method: "POST",
       body: fd,
       headers: authHeaders(),
@@ -1025,7 +1026,7 @@ export const printsApi = {
     }
     let res: Response;
     try {
-      res = await fetch(`${apiBase()}/print/${printId}/plates`, {
+      res = await sendFiles(`${apiBase()}/print/${printId}/plates`, {
         method: "POST",
         body: fd,
         headers: authHeaders(),
@@ -1223,7 +1224,7 @@ export const printsApi = {
   stageArchive: async (file: File): Promise<StagedArchive> => {
     const fd = new FormData();
     fd.append("file", file);
-    const res = await fetch(`${apiBase()}/upload/archive`, { method: "POST", body: fd, headers: authHeaders() });
+    const res = await sendFiles(`${apiBase()}/upload/archive`, { method: "POST", body: fd, headers: authHeaders() });
     await assertOkWithMessage(res, "Couldn't read the archive");
     return res.json();
   },
@@ -1268,7 +1269,7 @@ export const printsApi = {
   uploadGeneratedThumbnail: async (plateId: string, image: Blob): Promise<Print> => {
     const body = new FormData();
     body.set("file", image, "thumbnail.png");
-    const res = await fetch(`${apiBase()}/plate/${plateId}/thumbnail-generated`, {
+    const res = await sendFiles(`${apiBase()}/plate/${plateId}/thumbnail-generated`, {
       method: "POST",
       headers: authHeaders(),
       body,
@@ -1312,7 +1313,11 @@ export const printsApi = {
     if (options.opId) body.set("op_id", options.opId);
     if (options.as) body.set("as", options.as);
     for (const file of files) body.append("files", file, file.name);
-    const res = await fetch(`${apiBase()}/print/${printId}/files`, { method: "POST", headers: authHeaders(), body });
+    const res = await sendFiles(`${apiBase()}/print/${printId}/files`, {
+      method: "POST",
+      headers: authHeaders(),
+      body,
+    });
     if (res.status === 401) throw new UnauthorizedError();
     if (!res.ok) {
       // A refusal saved none of them this time; an unknown outcome says nothing either way. A 409 whose body can't be read could

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { UnauthorizedError } from "../../api/client";
@@ -13,6 +13,7 @@ import { createUploadFlow } from "./uploadFlow";
 import { useImportQueue } from "../importQueue/ImportQueueContext";
 import { createImportSubmit, createPromptChain } from "./importSubmit";
 import { useToast } from "../ToastProvider";
+import { holdReload } from "../../utils/pageReload";
 
 type Props = {
   onUploaded: () => void;
@@ -37,6 +38,9 @@ export function useUploadImport({ onUploaded, categoryId, onUnauthorized, onTryA
   const collectionPrompt = useCollectionImportPrompt();
   const showPrompt = useMemo(() => createPromptChain(), []);
   const queue = useImportQueue();
+  // It goes on while other pages are opened, and a reload would cut it off.
+  const sending = uploading || submitting > 0;
+  useEffect(() => (sending ? holdReload() : undefined), [sending]);
   const isBusy = uploading || importAsPrompt.isOpen || collectionPrompt.isOpen;
 
   // A plain upload has no metadata yet, so open it straight in edit mode.

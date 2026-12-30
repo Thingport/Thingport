@@ -8,7 +8,9 @@
       "apiUnreachable": "API unreachable. Ensure the API container is running and reachable.",
       "backToLibrary": "Back to library",
       "backToTop": "Back to top",
-      "sessionExpired": "Your session has expired. Please sign in again."
+      "sessionExpired": "Your session has expired. Please sign in again.",
+      "loadFailed": "Couldn't load this part of Thingport.",
+      "reload": "Reload"
     },
     "auth": {
       "subtitle": "Sign in to continue",
@@ -471,7 +473,8 @@
         "subtitle": "Choose the language used throughout Thingport.",
         "search": "Search languages",
         "noMatch": "No language matches",
-        "translated": "{{percent}}% translated"
+        "translated": "{{percent}}% translated",
+        "loadFailed": "Couldn't load that language. Check your connection and try again."
       },
       "slicer": {
         "failed": "Failed to save -- try again.",

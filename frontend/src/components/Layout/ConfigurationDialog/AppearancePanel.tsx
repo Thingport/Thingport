@@ -12,6 +12,7 @@ import {
   type PrintProfilesView,
 } from "../../../api/settings";
 import { matchLanguage } from "../../../constants/languages";
+import { useChangeLanguage } from "../../../hooks/useChangeLanguage";
 import {
   ACCENT_COLORS,
   DEFAULT_ACCENT,
@@ -55,6 +56,7 @@ type Props = {
  *  applied as it's changed. Studio's own settings are in Studio. */
 export default function AppearancePanel({ theme, onThemeChange, onUnauthorized }: Props) {
   const { t, i18n } = useTranslation("app");
+  const changeLanguage = useChangeLanguage();
   const authorPreview = useAuthorPreviewEnabled();
   const [authorPreviewError, setAuthorPreviewError] = React.useState<string | null>(null);
   const language = matchLanguage(i18n.resolvedLanguage ?? i18n.language);
@@ -217,11 +219,7 @@ export default function AppearancePanel({ theme, onThemeChange, onUnauthorized }
       <Stack spacing={2.5}>
         <div>
           <SectionLabel>{t("profile.language.heading")}</SectionLabel>
-          <LanguagePicker
-            label={t("profile.language.heading")}
-            value={language}
-            onChange={(code) => void i18n.changeLanguage(code)}
-          />
+          <LanguagePicker label={t("profile.language.heading")} value={language} onChange={changeLanguage} />
         </div>
         <div>
           <SectionLabel>{t("userMenu.theme")}</SectionLabel>

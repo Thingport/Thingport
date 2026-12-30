@@ -1,4 +1,5 @@
 import { authHeaders, readToken } from "../utils/auth";
+import { withoutReload } from "../utils/pageReload";
 import { apiBase, UnauthorizedError } from "./client";
 
 export const BACKUP_KEEP_OPTIONS = [3, 7, 14, 30] as const;
@@ -218,7 +219,11 @@ const dropUpload = (id: string) => send(`/uploads/${encodeURIComponent(id)}`, "D
 
 /** Sends a downloaded backup back in parts, and returns the id it's listed under. A part the network cuts off goes on
  *  from what the server has. */
-export async function uploadBackup(file: File, onSent: (bytes: number) => void, signal: AbortSignal): Promise<string> {
+export function uploadBackup(file: File, onSent: (bytes: number) => void, signal: AbortSignal): Promise<string> {
+  return withoutReload(() => sendBackup(file, onSent, signal));
+}
+
+async function sendBackup(file: File, onSent: (bytes: number) => void, signal: AbortSignal): Promise<string> {
   const begun = send<{ id: string }>("/uploads", "POST", { size: file.size });
   const { id } = await untilAborted(begun, signal).catch((err: unknown) => {
     // Cancelled before its id came: dropped once it does, as the server takes one at a time.

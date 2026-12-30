@@ -63,10 +63,9 @@ import {
   type ResolvedSettings,
 } from "./widgets";
 import PanelSettingsDialog from "./PanelSettingsDialog";
+import { HOMEPAGE_PATH } from "../../utils/homepagePath";
 
 const panelKey = (panel: DashboardPanel) => panel.id;
-/** The dashboard on its own, without the app around it, for a browser's homepage. */
-export const HOMEPAGE_PATH = "/home";
 const NO_PANELS: DashboardPanel[] = [];
 const KEYS_HINT_ID = "dashboard-panel-keys";
 // For screen readers only.

@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { LOCALES } from "../i18n/allLocales";
+import { completeness } from "../i18n/completeness";
 import { LANGUAGE_FLAGS } from "./languageFlags";
-import {
-  completeness,
-  languageFlagUrl,
-  LOCALES,
-  matchLanguage,
-  NAMESPACES,
-  SUPPORTED_LANGUAGES,
-  translatedPercent,
-} from "./languages";
+import { languageFlagUrl, matchLanguage, NAMESPACES, SUPPORTED_LANGUAGES, translatedPercent } from "./languages";
 
 describe("language flags", () => {
   it("has a flag file for every language it names, and a flag for every language offered", () => {
