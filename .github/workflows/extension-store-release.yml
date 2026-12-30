@@ -30,10 +30,10 @@ jobs:
         run: |
           echo "::error::Start this workflow on main: gh workflow run extension-store-release.yml --ref main"
           exit 1
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # semantic-release needs the full history and tags
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -58,7 +58,7 @@ jobs:
             --title "Thingport Grab ${{ steps.release.outputs.version }}" \
             --notes-file dist/release-notes.md \
             --latest=false
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.release.outputs.version != ''
         with:
           name: thingport-grab-store-zips
@@ -87,9 +87,9 @@ jobs:
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
         working-directory: .
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.creds.outputs.ok != 'false'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.creds.outputs.ok != 'false'
         with:
           node-version-file: .nvmrc
@@ -97,7 +97,7 @@ jobs:
           cache-dependency-path: extension/package-lock.json
       - if: steps.creds.outputs.ok != 'false'
         run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.creds.outputs.ok != 'false'
         with:
           name: thingport-grab-store-zips
@@ -121,14 +121,14 @@ jobs:
       EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
       EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: extension/package-lock.json
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: thingport-grab-store-zips
           path: extension/dist/zips
@@ -150,14 +150,14 @@ jobs:
       run:
         working-directory: extension
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: extension/package-lock.json
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: thingport-grab-store-zips
           path: extension/dist/zips
@@ -198,16 +198,16 @@ jobs:
       run:
         working-directory: extension
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release.outputs.tag }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: extension/package-lock.json
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: thingport-grab-store-zips
           path: extension/dist/zips

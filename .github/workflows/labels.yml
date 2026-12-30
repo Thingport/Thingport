@@ -13,15 +13,15 @@ on:
   workflow_dispatch:
 
 permissions:
+  contents: read
   issues: write
 
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: crazy-max/ghaction-github-labeler@v5
+      - uses: crazy-max/ghaction-github-labeler@v7
         with:
-          yaml-file: .github/labels.yml
+          files: .github/labels.yml
           # PRs only preview the changes.
           dry-run: ${{ github.event_name == 'pull_request' }}
