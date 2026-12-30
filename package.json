@@ -32,6 +32,8 @@
     "printers:sync": "node scripts/sync-printers.mjs",
     "printers:check": "node scripts/sync-printers.mjs --check",
     "kinds:sync": "node scripts/sync-kinds.mjs",
+    "cycles:check": "node scripts/check-import-cycles.mjs",
+    "cycles:write": "node scripts/check-import-cycles.mjs --write && prettier --write scripts/import-cycles.json",
     "kinds:check": "node scripts/sync-kinds.mjs --check"
   }
 }

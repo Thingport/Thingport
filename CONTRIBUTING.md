@@ -59,7 +59,8 @@ default configuration points at your development database.
 Formatting is checked on every pull request (`npm run format:check`), and so are the files written from `providers/`
 (`npm run providers:check`), from the widget and tool SDK's types in `frontend/src/sdk/types.ts` (`npm run sdk:check`,
 which also type-checks the examples in `docs/developers/examples/`), and Studio's backend copies of
-`frontend/src/studio/` (`npm run studio:check`). The other workflows are path-filtered, so only the
+`frontend/src/studio/` (`npm run studio:check`). So are loops of files importing each other, which may
+not grow or be added to (`npm run cycles:check`). The other workflows are path-filtered, so only the
 parts you touched run:
 
 | You changed            | CI runs                                                                                         |

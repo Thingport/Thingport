@@ -44,6 +44,8 @@ jobs:
         run: npm run printers:check
       - name: Kind table page is up to date
         run: npm run kinds:check
+      - name: No new loop of files importing each other
+        run: npm run cycles:check
       - name: gofmt
         run: test -z "$(gofmt -l bridge)" || { gofmt -l bridge; exit 1; }
       - name: Workflow scripts' tests

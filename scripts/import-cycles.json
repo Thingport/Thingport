@@ -1,0 +1,50 @@
+[
+  [
+    "backend/src/dto.ts",
+    "backend/src/federation/chats.ts",
+    "backend/src/federation/delivery.ts",
+    "backend/src/federation/edge.ts",
+    "backend/src/federation/inbox.ts",
+    "backend/src/federation/links.ts",
+    "backend/src/federation/media.ts",
+    "backend/src/federation/peers.ts",
+    "backend/src/federation/publish.ts",
+    "backend/src/federation/remoteCopy.ts",
+    "backend/src/federation/remoteExplore.ts",
+    "backend/src/federation/remoteFiles.ts",
+    "backend/src/federation/remoteIndex.ts",
+    "backend/src/federation/runtime.ts",
+    "backend/src/federation/sharedCollections.ts",
+    "backend/src/federation/signedFetch.ts",
+    "backend/src/services/activityService.ts",
+    "backend/src/services/chatService.ts",
+    "backend/src/services/collectionService.ts",
+    "backend/src/services/collectionSyncService.ts",
+    "backend/src/services/dashboardService.ts",
+    "backend/src/services/importJobRunner.ts",
+    "backend/src/services/importService.ts",
+    "backend/src/services/printEditService.ts",
+    "backend/src/services/printLoader.ts",
+    "backend/src/services/printQuery.ts",
+    "backend/src/services/searchService.ts",
+    "backend/src/services/siteLinkService.ts",
+    "backend/src/services/socialService.ts",
+    "backend/src/services/tagMosaicService.ts",
+    "backend/src/services/uploadService.ts",
+    "backend/src/services/zipService.ts"
+  ],
+  [
+    "backend/src/modelFiles/removeModel.ts",
+    "backend/src/services/printCreation.ts",
+    "backend/src/services/printFileService.ts"
+  ],
+  ["backend/src/modelFiles/standAlone.ts", "backend/src/utils/fileUtils.ts"],
+  ["backend/src/providers/cgtrader/api.ts", "backend/src/providers/cgtrader/license.ts"],
+  ["backend/src/providers/pinshape/api.ts", "backend/src/providers/pinshape/license.ts"],
+  ["backend/src/providers/toymakr3d/api.ts", "backend/src/providers/toymakr3d/license.ts"],
+  [
+    "frontend/src/pages/DashboardPage/CustomWidgetCard.tsx",
+    "frontend/src/pages/DashboardPage/templates.ts",
+    "frontend/src/pages/DashboardPage/widgets.tsx"
+  ]
+]
