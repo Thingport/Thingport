@@ -3,7 +3,7 @@
 //
 //   npm run i18n                        what each language lacks, and what the site no longer says
 //   npm run i18n lt                     the same for one, with each text it lacks as JSON to fill in, by file
-//   npm run i18n lt -- --add new.json   first adds the translations in new.json, English text to translation
+//   npm run i18n lt -- --add new.json   first adds the translations in new.json: that JSON, filled in
 //   npm run i18n lt -- --tidy           removes what the site no longer says, and puts the rest in the site's order
 //   npm run i18n -- --check             fails if a page is mostly in English and isn't listed as that
 //
@@ -99,7 +99,11 @@ for (const { code: language, tag } of LANGUAGES) {
   if (language === "en" || (one && language !== one)) continue;
   const files = translationFiles(language);
   if (adding) {
-    for (const [text, translation] of Object.entries(JSON.parse(readFileSync(adding, "utf8")))) {
+    // As printed for filling in, by file, or without the files.
+    const added = Object.entries(JSON.parse(readFileSync(adding, "utf8"))).flatMap(([key, value]) =>
+      typeof value === "object" ? Object.entries(value) : [[key, value]],
+    );
+    for (const [text, translation] of added) {
       const problem = byShape.has(shapeOf(text)) ? problemWith(text, translation) : "isn't on the site";
       if (problem) console.error(`Left out: "${text}" ${problem}`);
       else {
