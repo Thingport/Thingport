@@ -603,7 +603,7 @@ never at a live instance's. It's run at each phase end of a storage change.
 `backend/tests/intake/cases.ts` holds what every way in makes of the same files today: uploads, MCP, the consume
 folder, files added to a model, a site's page, links, zip links, repairs and copies, each fed the same shapes of files
 (model files, documents, a script, CAD sources, sliced files, pictures, zips, a glTF scene, a licence, system files).
-`cases.test.ts` runs each cell through its real way in and checks all of what it made: every model, each file's role
+`cases.test.ts` and `casesMore.test.ts` run each cell through its real way in and check all of what it made: every model, each file's role
 and folder, the photos, and what was refused or left out. The web app's ways (`web-folders`, `web-files`,
 `upload-zip`) send what `useUploadImport` sends: the server's plan, then its requests.
 

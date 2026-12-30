@@ -2,7 +2,7 @@ import type { FileTree } from "./files";
 
 // The cases table: what every way into the library makes of the same files today. A cell is a family of ways in
 // (the sections below) and a shape of files (SHAPES), and `today` is everything its way in made of them, which
-// cases.test.ts checks by running it. docs/STORAGE_DEVELOPMENT.md says how a pull request changes cells.
+// cases.test.ts and casesMore.test.ts check by running it. docs/STORAGE_DEVELOPMENT.md says how a pull request changes cells.
 //
 // `today` is what the code does, not what it should do: some cells pin faults, and `changes` names the step of the
 // supporting-files work expected to change each one. A pull request that changes how files become models writes its
