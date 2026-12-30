@@ -1,5 +1,45 @@
 # Thingport backend changelog
 
+# [thingport-backend-v1.11.0](https://github.com/Thingport/Thingport/compare/thingport-backend-v1.10.1...thingport-backend-v1.11.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ai:** save and use OpenAI's newer models, and let Studio's assistant reason with them ([#600](https://github.com/Thingport/Thingport/issues/600)) ([adb596b](https://github.com/Thingport/Thingport/commit/adb596b5dc9642bd9cfa69753cc08bae5ba93cfd)), closes [#599](https://github.com/Thingport/Thingport/issues/599)
+* **deps:** move to zod 4, React Router 7, MUI 7 and i18next 27 ([#632](https://github.com/Thingport/Thingport/issues/632)) ([4219ddd](https://github.com/Thingport/Thingport/commit/4219ddd63918be39be7ee6d6877c7fc2142d44ff))
+* **deps:** update packages with known security problems, Bridge's Go and the GitHub Actions ([#631](https://github.com/Thingport/Thingport/issues/631)) ([6b781a2](https://github.com/Thingport/Thingport/commit/6b781a2fc9bd6250bc64542908ea96873d72da91))
+* **explore:** find partners' models shared with you in a collection ([#583](https://github.com/Thingport/Thingport/issues/583)) ([df77b4e](https://github.com/Thingport/Thingport/commit/df77b4ef7ac8a42e674b872d6640d2fea45c9019))
+* **extension:** carry on a MakerWorld collection import past a model that can't come in ([#623](https://github.com/Thingport/Thingport/issues/623)) ([ea3d6ca](https://github.com/Thingport/Thingport/commit/ea3d6cabfb5a58ba4efd6ac1efc2a77d13d98af7)), closes [#619](https://github.com/Thingport/Thingport/issues/619)
+* **makeronline:** retry on transient internal service errors ([#620](https://github.com/Thingport/Thingport/issues/620)) ([bd8ede3](https://github.com/Thingport/Thingport/commit/bd8ede3e2967ab812d2bff28301012cf4a42cbbd))
+* **printables:** publish a model that needs no approval ([#612](https://github.com/Thingport/Thingport/issues/612)) ([20ade7d](https://github.com/Thingport/Thingport/commit/20ade7d03363abbe27a6f154a59e28e598437ecd))
+* **publish:** give way to a due run while waiting on a review ([#624](https://github.com/Thingport/Thingport/issues/624)) ([b9cbd88](https://github.com/Thingport/Thingport/commit/b9cbd88145ff77548d349ffcc7edaffa5145bf00))
+* **publish:** keep waiting while a Creality Cloud review stands at 7 ([#610](https://github.com/Thingport/Thingport/issues/610)) ([25b9c7d](https://github.com/Thingport/Thingport/commit/25b9c7da019d2651e3e6970f5e251ad566397731))
+* **publish:** send Printables its tags in lower case ([#611](https://github.com/Thingport/Thingport/issues/611)) ([22a84b3](https://github.com/Thingport/Thingport/commit/22a84b31bd20fd2953dd86c04ec3331e37e26b41))
+
+
+### Features
+
+* **ai:** categorize with decision models ([#621](https://github.com/Thingport/Thingport/issues/621)) ([4a7924d](https://github.com/Thingport/Thingport/commit/4a7924de54e9042d458af5eadcb864edfddea276)), closes [#615](https://github.com/Thingport/Thingport/issues/615)
+* **ai:** choose how descriptions are improved, and the language they're translated to ([#594](https://github.com/Thingport/Thingport/issues/594)) ([b3c8555](https://github.com/Thingport/Thingport/commit/b3c855528a941898a087579e0d1915380e8c94e4)), closes [#390](https://github.com/Thingport/Thingport/issues/390)
+* **authors:** show an author who is on several sites as one ([#604](https://github.com/Thingport/Thingport/issues/604)) ([7d620ce](https://github.com/Thingport/Thingport/commit/7d620cefcddf94da76f2a44781458f6f5663bb21))
+* **backups:** back up the library from Administration, by hand or on a schedule ([#587](https://github.com/Thingport/Thingport/issues/587)) ([784c1a0](https://github.com/Thingport/Thingport/commit/784c1a0096b708255d7741810ce3f36ad1d892b8))
+* **backups:** copy backups to an S3 bucket, encrypted if asked, and restore from it ([#589](https://github.com/Thingport/Thingport/issues/589)) ([da294ea](https://github.com/Thingport/Thingport/commit/da294eabdab99c037e2a399371e85353372dd0ab)), closes [#372](https://github.com/Thingport/Thingport/issues/372)
+* **backups:** copy backups to Google Drive, and keep none on the server if asked ([#590](https://github.com/Thingport/Thingport/issues/590)) ([328b00f](https://github.com/Thingport/Thingport/commit/328b00f196377004a5e0e5928a9dfb3d691604fc)), closes [#372](https://github.com/Thingport/Thingport/issues/372)
+* **backups:** restore a backup from Administration, or from a downloaded file ([#588](https://github.com/Thingport/Thingport/issues/588)) ([50c952e](https://github.com/Thingport/Thingport/commit/50c952e45a2df196a4961585d38827a83bce5124)), closes [#372](https://github.com/Thingport/Thingport/issues/372)
+* greet everyone at New Year with fireworks, their year in numbers and a badge ([#596](https://github.com/Thingport/Thingport/issues/596)) ([68a6888](https://github.com/Thingport/Thingport/commit/68a6888d9fe8d2d559e2985ef087367a41ac80e3))
+* **models:** find duplicate models and merge them ([#601](https://github.com/Thingport/Thingport/issues/601)) ([cff43fa](https://github.com/Thingport/Thingport/commit/cff43fa30ab328d3e658e27b9a7b928cfda0fcbb)), closes [#35](https://github.com/Thingport/Thingport/issues/35) [#602](https://github.com/Thingport/Thingport/issues/602)
+* **models:** make another of a model's pages its main source ([#605](https://github.com/Thingport/Thingport/issues/605)) ([951347d](https://github.com/Thingport/Thingport/commit/951347dd851672eb19bc8f4669302392b63ba2db))
+* **publish:** publish to Cults3D ([#618](https://github.com/Thingport/Thingport/issues/618)) ([be2ee29](https://github.com/Thingport/Thingport/commit/be2ee29a9e1563733f6b7b7403d886da69c9904b))
+* **publish:** publish to MyMiniFactory ([#617](https://github.com/Thingport/Thingport/issues/617)) ([78fd7dc](https://github.com/Thingport/Thingport/commit/78fd7dc302cfae5cd4c0c8fa2927d563830d912f))
+* **publish:** publish to YouMagine and Redpah ([#616](https://github.com/Thingport/Thingport/issues/616)) ([4f92fd5](https://github.com/Thingport/Thingport/commit/4f92fd5e7f5b3cc95cae6c05d27038859230ae13))
+* **share-links:** open one model to anyone with a link ([#595](https://github.com/Thingport/Thingport/issues/595)) ([35c27d6](https://github.com/Thingport/Thingport/commit/35c27d6dd3e2aaa31f81b743d33e1eb327594566)), closes [#303](https://github.com/Thingport/Thingport/issues/303)
+
+
+### Performance Improvements
+
+* **backend:** check a sign-in once per request and read only the listed models ([#629](https://github.com/Thingport/Thingport/issues/629)) ([73510fd](https://github.com/Thingport/Thingport/commit/73510fdac040f742eef98d0850d5cd1786a614fa))
+* faster CI, one badge request and picture checks that don't block the server ([#630](https://github.com/Thingport/Thingport/issues/630)) ([7e5bdeb](https://github.com/Thingport/Thingport/commit/7e5bdeb99a5c7a89a15ba2da1f8dd2f67bf086be))
+
 # [thingport-backend-v1.10.1](https://github.com/Thingport/Thingport/compare/thingport-backend-v1.10.0...thingport-backend-v1.10.1) (2026-12-21)
 
 

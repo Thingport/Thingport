@@ -1,5 +1,21 @@
 # Thingport Grab changelog
 
+# [thingport-grab-v1.16.0](https://github.com/Thingport/Thingport/compare/thingport-grab-v1.15.0...thingport-grab-v1.16.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update packages with known security problems, Bridge's Go and the GitHub Actions ([#631](https://github.com/Thingport/Thingport/issues/631)) ([6b781a2](https://github.com/Thingport/Thingport/commit/6b781a2fc9bd6250bc64542908ea96873d72da91))
+* **extension:** carry on a MakerWorld collection import past a model that can't come in ([#623](https://github.com/Thingport/Thingport/issues/623)) ([ea3d6ca](https://github.com/Thingport/Thingport/commit/ea3d6cabfb5a58ba4efd6ac1efc2a77d13d98af7)), closes [#619](https://github.com/Thingport/Thingport/issues/619)
+
+
+### Features
+
+* **models:** make another of a model's pages its main source ([#605](https://github.com/Thingport/Thingport/issues/605)) ([951347d](https://github.com/Thingport/Thingport/commit/951347dd851672eb19bc8f4669302392b63ba2db))
+* **publish:** publish to Cults3D ([#618](https://github.com/Thingport/Thingport/issues/618)) ([be2ee29](https://github.com/Thingport/Thingport/commit/be2ee29a9e1563733f6b7b7403d886da69c9904b))
+* **publish:** publish to MyMiniFactory ([#617](https://github.com/Thingport/Thingport/issues/617)) ([78fd7dc](https://github.com/Thingport/Thingport/commit/78fd7dc302cfae5cd4c0c8fa2927d563830d912f))
+* **publish:** publish to YouMagine and Redpah ([#616](https://github.com/Thingport/Thingport/issues/616)) ([4f92fd5](https://github.com/Thingport/Thingport/commit/4f92fd5e7f5b3cc95cae6c05d27038859230ae13))
+
 # [thingport-grab-v1.15.0](https://github.com/TautvydasDerzinskas/Thingport/compare/thingport-grab-v1.14.1...thingport-grab-v1.15.0) (2026-12-20)
 
 
