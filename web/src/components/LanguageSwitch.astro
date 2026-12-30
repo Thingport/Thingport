@@ -1,0 +1,185 @@
+---
+// The header's language menu: the same page in each language the site is in (lib/languages.mjs), by its own name. A
+// <details>, so it opens without JavaScript.
+import { LANGUAGE, LANGUAGES, originOf } from "../lib/languages.mjs";
+import { url } from "../lib/url";
+import Icon from "./Icon.astro";
+
+type Props = {
+  /** Opens upwards, at the foot of the docs' phone menu. */
+  up?: boolean;
+};
+const { up } = Astro.props;
+
+const FLAGS = import.meta.glob<string>("../../../frontend/public/flags/{US,BY,DE,ES,FR,LT,RU,UA,CN}.svg", {
+  query: "?url",
+  import: "default",
+  eager: true,
+});
+const flagOf = (name: string) => FLAGS[`../../../frontend/public/flags/${name}.svg`];
+const page = Astro.url.pathname.slice(url().length - 1).replace(/^\/404(\.html|\/)?$/, "/");
+---
+
+{
+  LANGUAGES.length > 1 && (
+    <details class:list={["language-switch", { up }]} data-language-switch>
+      <summary aria-label="Language" title="Language">
+        <Icon name="globe" size={18} />
+      </summary>
+      <ul>
+        {LANGUAGES.map(({ code, tag, name, flag }) => (
+          <li>
+            <a
+              href={originOf(code) + page}
+              lang={tag}
+              hreflang={tag}
+              aria-current={code === LANGUAGE.code ? "true" : undefined}
+              data-language={code}
+            >
+              <img src={flagOf(flag)} alt="" width="22" height="15" loading="lazy" />
+              {name}
+              {code === LANGUAGE.code && <Icon class="tick" name="check" size={16} />}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+<script>
+  import { LANGUAGE_KEY, setPreference } from "../lib/preferences.mjs";
+
+  // Also the offer's link (LanguageOffer.astro). The place on the page goes along: headings keep their ids.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("a[data-language]")) {
+    link.addEventListener("click", () => {
+      setPreference(LANGUAGE_KEY, link.dataset.language!);
+      link.hash = location.hash;
+    });
+  }
+
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>("[data-language-switch]")) {
+    document.addEventListener("click", (event) => {
+      if (!menu.contains(event.target as Node)) menu.open = false;
+    });
+    menu.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !menu.open) return;
+      event.stopPropagation();
+      menu.open = false;
+      menu.querySelector("summary")!.focus();
+    });
+    menu.addEventListener("focusout", (event) => {
+      if (event.relatedTarget && !menu.contains(event.relatedTarget as Node)) menu.open = false;
+    });
+  }
+</script>
+
+<style>
+  .language-switch {
+    position: relative;
+    flex: none;
+  }
+  .language-switch > summary {
+    display: grid;
+    place-content: center;
+    padding: 0;
+    width: 2.4rem;
+    height: 2.4rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--heading);
+    cursor: pointer;
+    list-style: none;
+    transition: border-color 0.15s;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:hover,
+  [open] summary {
+    border-color: var(--accent);
+  }
+  .language-switch > ul {
+    position: absolute;
+    inset-block-start: calc(100% + 0.5rem);
+    inset-inline-end: 0;
+    z-index: 60;
+    min-width: 13rem;
+    /* Never past the window, which the header keeps it from scrolling into. */
+    max-height: calc(100dvh - var(--header-height) - var(--offer-height) - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 0.4rem;
+    list-style: none;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    transform-origin: top right;
+    animation: open 0.16s ease-out;
+  }
+  .language-switch.up > ul {
+    inset-block: auto calc(100% + 0.5rem);
+    max-height: calc(100dvh - var(--header-height) - var(--offer-height) - 4.5rem);
+    transform-origin: bottom right;
+  }
+  @keyframes open {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  li {
+    margin: 0;
+  }
+  .language-switch a {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 0.925rem;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+  .language-switch a:hover {
+    background: var(--accent-soft);
+    color: var(--heading);
+  }
+  .language-switch a[aria-current] {
+    color: var(--link);
+    font-weight: 600;
+  }
+  /* The edge keeps a white stripe apart from the menu. */
+  img {
+    flex: none;
+    width: 22px;
+    height: 15px;
+    object-fit: cover;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.35);
+  }
+  a :global(.tick) {
+    flex: none;
+    margin-inline-start: auto;
+  }
+  /* On phones, at the window's edge rather than its button's: placed in the header (Header.astro). */
+  @media (max-width: 49.99rem) {
+    .language-switch:not(.up) {
+      position: static;
+    }
+    .language-switch:not(.up) > ul {
+      inset-block-start: calc(var(--header-height) - 0.25rem);
+      inset-inline-end: 1rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .language-switch > ul {
+      animation: none;
+    }
+  }
+</style>

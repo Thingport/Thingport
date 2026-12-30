@@ -3,7 +3,7 @@
 The product site, docs and blog, published to GitHub Pages by
 [`.github/workflows/web-pages.yml`](../.github/workflows/web-pages.yml). Built with [Astro](https://astro.build) as
 plain static HTML: `/docs/` is [Starlight](https://starlight.astro.build), and the home page, the feature tour and the
-blog are the site's own pages. The little JavaScript there is: the theme toggle, copy buttons, the docs search and
+blog are the site's own pages. The little JavaScript there is: the theme and language menus, copy buttons, the docs search and
 menus, the GitHub star count, the seasonal logo, which the visitor's browser picks by date (the pages are built ahead
 of time), and the comments, which a script from giscus.app draws ([below](#comments)).
 
@@ -13,6 +13,7 @@ npm install
 npm run dev   # http://localhost:4321/
 npm run build # static output in dist/
 npm run check # type-check
+npm run i18n  # what the translations lack (below)
 ```
 
 Requires Node 24+ (see the root `.nvmrc`). The build fails if a page in `DOCS` (below) didn't come out, so a docs
@@ -78,6 +79,48 @@ file that moves or is renamed can't quietly drop off the site.
 - Search is Pagefind, which Starlight runs after the build, so it works in `npm run preview` but not `npm run dev`. It
   covers the docs pages, the blog posts, the feature tour and the widgets & tools (`BaseLayout`'s `search` prop).
 
+## Languages
+
+English is at `www.thingport.net`, and every other language on a subdomain (`lt.thingport.net`). Each is a build of its
+own: `SITE_LANG=lt npm run build` builds Lithuanian into `dist-lt/`, and `npm run build:translations` all of them. Don't
+run two builds at once, as they share Astro's cache.
+
+Pages and docs are written in English only. [`src/middleware.ts`](src/middleware.ts) translates each page as it's
+built, from the JSON files in `src/i18n/<code>/`, whose keys are the English texts. An element inside a sentence is a
+numbered tag: `Read <1>the guide</1> first`. So changing an English sentence, in a page or in the repo's docs, needs
+nothing else, but it stays English on the other sites until it's translated again:
+
+```bash
+npm run build                     # the English site, which the next two read
+npm run i18n                      # how much of each language is translated
+npm run i18n lt                   # the texts Lithuanian lacks, as JSON to fill in, by file
+npm run i18n lt -- --add new.json # adds the translations in new.json, English text to translation
+npm run i18n lt -- --tidy         # removes what the site no longer uses, and sorts the rest as the site has it
+```
+
+- **Every page is translated**, but for those in `ENGLISH_ONLY` in [`src/lib/languages.mjs`](src/lib/languages.mjs).
+  Put a new page or blog post there until its translations are in: the other languages' sites then have it in English
+  with a note that says so, and name the English page as the original to search engines. A pull request fails until a
+  new page is translated or there. A changed sentence doesn't fail it: the run's summary counts what each language lacks.
+- **To translate a blog post before its date**, build the English site with `SHOW_FUTURE_POSTS=true` first.
+- **A number that changes** ("22 sites") needs no new translation, unless a language needs another plural form for it.
+- **To add a language**, make its folder in `src/i18n/` and fill in what `npm run i18n <code>` prints. The language
+  menu, `hreflang` links and deploy pick it up. Its name and the words of the offer bar are in `languages.mjs`, its
+  flag's file in the list in `LanguageSwitch.astro`, and Starlight's and the search's own words in `src/content/i18n/`
+  (`zh-CN.json` for Chinese, `<code>.json` for the rest). If giscus doesn't have it, say so in `Comments.astro`.
+- **Texts that are the same in every language**, as product names are, go in
+  [`src/i18n/names.json`](src/i18n/names.json). Mark an element `data-untranslated` to leave it in English. Words a
+  script shows go in a `data-t-*` attribute, where they're translated too.
+- **A visitor is offered their browser's language** in a bar over the page (`LanguageOffer.astro`), never redirected.
+  Their choice, and the theme's, are cookies on `thingport.net`, so every language's site has them
+  ([`src/lib/preferences.mjs`](src/lib/preferences.mjs)).
+- **Deploying**: GitHub Pages takes one domain per repository, so each other language is a Cloudflare Worker that only
+  serves files ([`scripts/translations.mjs`](scripts/translations.mjs)), deployed by the same workflow just before
+  English, from `main` only. The first deploy makes the subdomain, with its DNS record and certificate. It needs the
+  repository secrets `CLOUDFLARE_API_TOKEN` (from the "Edit Cloudflare Workers" template, for the thingport.net zone;
+  its KV and R2 permissions can go) and `CLOUDFLARE_ACCOUNT_ID`. The English site offers the languages whose site is up
+  (`SITE_LANGUAGES`), so a new one is in its menu from the next deploy on, and without the secrets there's no menu.
+
 ## Comments
 
 Blog posts and provider pages end with comments, and the other docs pages, except the home, with a "Leave feedback"
@@ -131,6 +174,6 @@ page in both themes and with JavaScript off, search for a blog post, and check t
 
 ## URL and custom domain
 
-The site is served from `https://thingport.net/` (a custom domain set in the repo's Pages settings). In CI the URL
-and base path come from GitHub Pages itself; local and PR builds default to that domain with base `/`. Override with
-`SITE_URL=https://example.com BASE_PATH=/sub-path npm run build`.
+The English site is served from `https://www.thingport.net/` (a custom domain set in the repo's Pages settings). In CI
+the URL and base path come from GitHub Pages itself; local and PR builds default to that domain with base `/`. Override
+with `SITE_URL=https://example.com BASE_PATH=/sub-path npm run build`.

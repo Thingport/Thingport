@@ -6,6 +6,7 @@ import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
 import { unified } from "@astrojs/markdown-remark";
 import { siteHead } from "./src/lib/head.mjs";
+import { isEnglish, isTranslated, LANGUAGE, originOf, routeOf } from "./src/lib/languages.mjs";
 import { rehypeRepoLinks } from "./src/lib/rehypeRepoLinks.mjs";
 import { rehypeTableHeaders } from "./src/lib/rehypeTableHeaders.mjs";
 import { remarkDropTitle } from "./src/lib/remarkDropTitle.mjs";
@@ -15,7 +16,7 @@ import { DOCS, DOCS_SIDEBAR, SITE_DESCRIPTION, SITE_NAME } from "./src/lib/site.
 
 // SITE_URL and BASE_PATH override the custom domain, e.g.
 // SITE_URL=https://thingport.github.io BASE_PATH=/Thingport for a project-path build.
-const site = process.env.SITE_URL || "https://thingport.net";
+const site = (isEnglish && process.env.SITE_URL) || originOf(LANGUAGE.code);
 const base = process.env.BASE_PATH || "/";
 const home = new URL(base.replace(/\/?$/, "/"), site).href;
 // The folders the docs' Markdown is in (src/lib/repoDocsLoader.ts), outside src/content/docs/, for Starlight to
@@ -27,6 +28,8 @@ export default defineConfig({
   site,
   base,
   trailingSlash: "always",
+  // One build is one language (SITE_LANG, src/lib/languages.mjs).
+  outDir: isEnglish ? "dist" : `dist-${LANGUAGE.code}`,
   // Docs pages that moved: links to the old address still arrive.
   redirects: { "/docs/features/normalized-3mf/": "/docs/features/adapted-3mf/" },
   integrations: [
@@ -35,6 +38,7 @@ export default defineConfig({
       title: SITE_NAME,
       description: SITE_DESCRIPTION,
       titleDelimiter: "·",
+      locales: { root: { label: LANGUAGE.name, lang: LANGUAGE.tag } },
       disable404Route: true,
       sidebar: DOCS_SIDEBAR,
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
@@ -55,7 +59,10 @@ export default defineConfig({
       // The same as BaseLayout.astro's; per-page tags are added in src/components/starlight/Head.astro.
       head: siteHead(home),
     }),
-    sitemap({ filter: (page) => !page.endsWith("/404/") }),
+    // On another language's site, only what's translated: the rest is the English site's.
+    sitemap({
+      filter: (page) => !page.endsWith("/404/") && (isEnglish || isTranslated(routeOf(new URL(page).pathname, base))),
+    }),
     {
       name: "build-checks",
       hooks: {

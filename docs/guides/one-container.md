@@ -23,7 +23,7 @@ everything the two had is on `thingport` now:
   same line `backend` has, which now sets both the web server's limit and the backend's cap.
 - **The port**, from `frontend`. It ends in `:8080` now, in place of `:80`; `WEB_PORT` on its left, and so your
   address, stays the same.
-- **One image**, `thingport`, in place of `thingport-backend` and `thingport-frontend`.
+- **One image**, `ghcr.io/thingport/thingport`, in place of two.
 
 `.env`, the volumes, `db` and `flaresolverr` stay as they are: `.env` fills in the same settings, for one container now.
 The one line of `.env` that can change is a pinned version, in [step 3](#3-switch).
@@ -59,7 +59,7 @@ services:
       - app-net
 
   backend:
-    image: ${BACKEND_IMAGE:-ghcr.io/tautvydasderzinskas/thingport-backend:latest}
+    image: ... # the backend's own image
     restart: unless-stopped
     environment:
       - PUID=${PUID:-1000}
@@ -91,7 +91,7 @@ services:
       - app-net
 
   frontend:
-    image: ${FRONTEND_IMAGE:-ghcr.io/tautvydasderzinskas/thingport-frontend:latest}
+    image: ... # the frontend's own image
     restart: unless-stopped
     environment:
       - UPLOAD_MAX_MB=${UPLOAD_MAX_MB:-512} # the same line backend has
@@ -248,8 +248,8 @@ copy as `docker-compose.override.split.yml`, then move its `backend` lines to `t
 Compose reads it with the new file in the next commands, and refuses one that still names `backend`.
 
 Pinned a version in `.env` with `BACKEND_IMAGE` and `FRONTEND_IMAGE`? The new file reads neither, and would run
-`:latest`. Replace the two with one `THINGPORT_IMAGE` at the same tag, such as
-`THINGPORT_IMAGE=ghcr.io/thingport/thingport:1.10.1`. Then:
+`:latest`. Replace the two with one `THINGPORT_IMAGE` at version 1.10.1 or newer, such as
+`THINGPORT_IMAGE=ghcr.io/thingport/thingport:1.11.0`. Then:
 
 ```bash
 docker compose pull
@@ -273,7 +273,7 @@ and volumes, your own lines included (the whole file is in [What changes](#what-
 
 ```diff
 -  backend:
--    image: ghcr.io/tautvydasderzinskas/thingport-backend:latest
+-    image: ...
 +  thingport:
 +    image: ghcr.io/thingport/thingport:latest
      restart: unless-stopped
@@ -290,7 +290,6 @@ and volumes, your own lines included (the whole file is in [What changes](#what-
        ...
 -
 -  frontend:
--    image: ghcr.io/tautvydasderzinskas/thingport-frontend:latest
 -    ...
 ```
 
@@ -302,9 +301,8 @@ and volumes, your own lines included (the whole file is in [What changes](#what-
 - A `container_name: backend` line can go. Nothing looks the container up by that name any more.
 - Have a `docker-compose.override.yml` too? Keep a copy as `docker-compose.override.split.yml` and make the same change
   in it, before the commands below: Compose refuses an override that still names `backend`.
-- Pinned images (`BACKEND_IMAGE`, `FRONTEND_IMAGE`, in the file or in `.env`) become one: `THINGPORT_IMAGE`, with the
-  same version tag, such as `ghcr.io/thingport/thingport:1.10.1`. Versions up to 1.10.0 are at
-  `ghcr.io/tautvydasderzinskas/thingport`.
+- Pinned images (`BACKEND_IMAGE`, `FRONTEND_IMAGE`, in the file or in `.env`) become one: `THINGPORT_IMAGE`, at
+  version 1.10.1 or newer, such as `ghcr.io/thingport/thingport:1.11.0`.
 
 Then start it with your edited file:
 

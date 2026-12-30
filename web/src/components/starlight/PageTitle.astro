@@ -5,6 +5,7 @@ import Default from "@astrojs/starlight/components/PageTitle.astro";
 import { providerOfRoute } from "../../lib/routeData";
 import { DOCS } from "../../lib/site.mjs";
 import { url } from "../../lib/url";
+import NotTranslated from "../NotTranslated.astro";
 import ProviderHighlight from "../ProviderHighlight.astro";
 import { PROVIDER_LOGOS } from "../docs/providerLogos";
 
@@ -31,7 +32,14 @@ const provider = providerOfRoute(id);
     {provider && <img src={PROVIDER_LOGOS[provider]} alt="" width="40" height="40" />}
     <Default />
   </div>
-  {provider && <ProviderHighlight slug={provider} />}
+  {
+    provider && (
+      <div data-content>
+        <ProviderHighlight slug={provider} />
+      </div>
+    )
+  }
+  <NotTranslated />
 </div>
 
 <style>

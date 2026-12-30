@@ -1,7 +1,7 @@
 ---
 import { getImage } from "astro:assets";
 import Default from "@astrojs/starlight/components/Head.astro";
-import { structuredData } from "../../lib/head.mjs";
+import { canonicalOf, languageLinks, structuredData } from "../../lib/head.mjs";
 import { SITE_DESCRIPTION, SITE_NAME } from "../../lib/site.mjs";
 import { url } from "../../lib/url";
 import ogSource from "../../assets/og-default.png";
@@ -15,7 +15,7 @@ const isHome = route.id === "docs";
 const fullTitle =
   pageHead.find((tag) => tag.tag === "title")?.content ??
   (title.includes(SITE_NAME) ? title : `${title} · ${SITE_NAME}`);
-const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const pageUrl = canonicalOf(Astro.url.pathname, Astro.site);
 const home = new URL(url(), Astro.site).href;
 const ogImage = await getImage({ src: ogSource, width: 1200, height: 630, format: "png" });
 const ogImageUrl = new URL(ogImage.src, Astro.site).href;
@@ -44,12 +44,15 @@ route.head = [
     // Starlight's favicon link (rel="shortcut icon", after the others) gives way to the set in astro.config.mjs.
     .filter((tag) => tag.attrs?.rel !== "shortcut icon")
     .map((tag) => {
+      if (tag.attrs?.rel === "canonical") return { ...tag, attrs: { ...tag.attrs, href: pageUrl } };
+      if (tag.attrs?.property === "og:url") return { ...tag, attrs: { ...tag.attrs, content: pageUrl } };
       if (tag.tag === "title") return { ...tag, content: fullTitle };
       if (tag.attrs?.property === "og:title") return { ...tag, attrs: { ...tag.attrs, content: fullTitle } };
       // The docs home lists pages rather than being an article.
       if (tag.attrs?.property === "og:type" && isHome) return { ...tag, attrs: { ...tag.attrs, content: "website" } };
       return tag;
     }),
+  ...languageLinks(Astro.url.pathname, Astro.site),
   { tag: "meta", attrs: { property: "og:image", content: ogImageUrl } },
   { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
   { tag: "meta", attrs: { property: "og:image:height", content: "630" } },

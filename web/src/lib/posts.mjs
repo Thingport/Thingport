@@ -15,7 +15,10 @@ export function isPublished(data, now, preview = false) {
 // One cutoff for the whole build, so the index, the pages, the home page and the feed always agree.
 export const BUILD_TIME = new Date();
 
-/** The filter for `getCollection("blog", ...)`. `npm run dev` previews future-dated posts; a build hides them. */
+/**
+ * The filter for `getCollection("blog", ...)`. `npm run dev` previews future-dated posts; a build hides them, unless
+ * SHOW_FUTURE_POSTS=true, for translating them before their date.
+ */
 export function isVisiblePost({ data }) {
-  return isPublished(data, BUILD_TIME, import.meta.env?.DEV === true);
+  return isPublished(data, BUILD_TIME, import.meta.env?.DEV === true || process.env.SHOW_FUTURE_POSTS === "true");
 }

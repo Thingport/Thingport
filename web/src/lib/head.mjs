@@ -1,6 +1,7 @@
 // What every page's <head> shares, on the site's own pages (layouts/BaseLayout.astro) and in the docs (Starlight's
 // `head` in astro.config.mjs, and components/starlight/Head.astro) alike.
 
+import { isEnglish, isTranslated, LANGUAGE, LANGUAGES, originOf, routeOf } from "./languages.mjs";
 import { LINKS, SITE_DESCRIPTION, SITE_NAME } from "./site.mjs";
 import { THEME_COLORS } from "./theme.mjs";
 
@@ -19,7 +20,7 @@ export function siteHead(home) {
       attrs: { name: "google-site-verification", content: "y4GVVvIBxmNQEKnAO3zzxa-eARxy0kimDkY0uIiSyHc" },
     },
     { tag: "meta", attrs: { name: "theme-color", content: THEME_COLORS.light } },
-    { tag: "meta", attrs: { property: "og:locale", content: "en_US" } },
+    { tag: "meta", attrs: { property: "og:locale", content: LANGUAGE.locale } },
     { tag: "link", attrs: { rel: "icon", href: path("favicon.ico"), sizes: "48x48" } },
     { tag: "link", attrs: { rel: "icon", type: "image/svg+xml", href: path("favicon.svg") } },
     { tag: "link", attrs: { rel: "icon", type: "image/png", sizes: "96x96", href: path("favicon-96x96.png") } },
@@ -47,26 +48,58 @@ export function siteHead(home) {
   ];
 }
 
+const base = process.env.BASE_PATH || "/";
+
+/**
+ * The address a page goes by in search engines: its own, or on another language's site the English one's if it isn't
+ * translated.
+ * @param {string} pathname
+ * @param {URL | undefined} site
+ */
+export const canonicalOf = (pathname, site) => {
+  const route = routeOf(pathname, base);
+  return isEnglish || isTranslated(route) ? new URL(pathname, site).href : `${originOf("en")}/${route}`;
+};
+
+/**
+ * The same page in each language (hreflang), for search engines to show people theirs. None for a page that's only in
+ * English. Every language's page lists them all, itself included, or they don't count.
+ * @param {string} pathname
+ * @param {URL | undefined} site
+ * @returns {{ tag: "link"; attrs: Record<string, string> }[]}
+ */
+export function languageLinks(pathname, site) {
+  const route = routeOf(pathname, base);
+  if (LANGUAGES.length < 2 || !isTranslated(route)) return [];
+  const hrefOf = (/** @type {string} */ code) =>
+    code === LANGUAGE.code ? new URL(pathname, site).href : `${originOf(code)}/${route}`;
+  return [...LANGUAGES.map(({ code, tag }) => [tag, hrefOf(code)]), ["x-default", hrefOf("en")]].map(
+    ([hreflang, href]) => ({ tag: "link", attrs: { rel: "alternate", hreflang, href } }),
+  );
+}
+
 /**
  * A page's structured data (schema.org), as JSON-LD: the site and the organization behind it, then the page's own.
  * @param {string} home the home page's absolute URL, base path included
  * @param {Record<string, unknown>[]} nodes
  */
 export function structuredData(home, nodes = []) {
+  // One organization, whatever the site's language.
+  const organizationHome = isEnglish ? home : `${originOf("en")}/`;
   const site = {
     "@type": "WebSite",
     "@id": `${home}#website`,
     url: home,
     name: SITE_NAME,
     description: SITE_DESCRIPTION,
-    inLanguage: "en",
-    publisher: { "@id": `${home}#organization` },
+    inLanguage: LANGUAGE.tag,
+    publisher: { "@id": `${organizationHome}#organization` },
   };
   const organization = {
     "@type": "Organization",
-    "@id": `${home}#organization`,
+    "@id": `${organizationHome}#organization`,
     name: SITE_NAME,
-    url: home,
+    url: organizationHome,
     logo: new URL("icon-512x512.png", home).href,
     sameAs: [LINKS.github],
   };
