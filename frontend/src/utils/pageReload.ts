@@ -17,6 +17,16 @@ export function holdReload(): () => void {
   };
 }
 
+/** Does `work` with the app kept from reloading itself until it's over: it may go on after its page is left. */
+export async function withoutReload<T>(work: () => Promise<T>): Promise<T> {
+  const release = holdReload();
+  try {
+    return await work();
+  } finally {
+    release();
+  }
+}
+
 /** Loads the app again at the current address, unless it just did, something holds it, the server doesn't answer (the
  *  browser's own error page would take the app's place) or `wanted` says no by then. False when it didn't. */
 export async function reloadForNewVersion(wanted: () => boolean = () => true): Promise<boolean> {

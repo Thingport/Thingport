@@ -1,11 +1,17 @@
 import i18next from "i18next";
 import { THINGPORT_WEBSITE_URL } from "../constants/website";
+import { withoutReload } from "../utils/pageReload";
 
 const REVERSE_PROXY_GUIDE = `${THINGPORT_WEBSITE_URL}docs/guides/reverse-proxy/`;
 
 // Always same-origin /api/*: nginx proxies it in production, Vite in dev.
 export function apiBase(): string {
   return "/api";
+}
+
+/** `fetch` for a request that sends a person's files: the app doesn't reload itself while they're on their way. */
+export function sendFiles(url: string, init: RequestInit): Promise<Response> {
+  return withoutReload(() => fetch(url, init));
 }
 
 export class UnauthorizedError extends Error {

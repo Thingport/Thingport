@@ -53,7 +53,8 @@ export default function LanguagePicker({ value, onChange, label, compact, disabl
   const close = () => setAnchor(null);
   const choose = (code: string) => {
     close();
-    if (code !== value) onChange(code);
+    // The one shown too: picked while another is still on its way, it's what they want after all.
+    onChange(code);
   };
   const firstOption = () => listRef.current?.querySelector<HTMLElement>('[role="option"]');
 

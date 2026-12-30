@@ -1,7 +1,7 @@
 import i18next from "i18next";
 import { requestAchievementCheck } from "../components/achievements/achievementEvents";
 import { authHeaders } from "../utils/auth";
-import { apiBase, UnauthorizedError } from "./client";
+import { apiBase, sendFiles, UnauthorizedError } from "./client";
 import type { StudioCommandArgs, StudioCommandName } from "../studio/commands";
 import { LIMITS, MAX_PLATES, type StudioDocument } from "../studio/document";
 
@@ -205,7 +205,7 @@ export const studioApi = {
   ) => request<{ run: StudioAssistantRun }>(`${design(id)}/assistant`, "POST", body),
   /** Keeps a picture with the design: the server turns it upright and makes it no bigger than it needs. */
   addPicture: async (id: string, file: Blob): Promise<StudioPicture> => {
-    const res = await fetch(`${apiBase()}${design(id)}/pictures`, {
+    const res = await sendFiles(`${apiBase()}${design(id)}/pictures`, {
       method: "POST",
       headers: authHeaders({ "Content-Type": file.type || "application/octet-stream" }),
       body: file,

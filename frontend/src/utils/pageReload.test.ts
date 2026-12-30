@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sendFiles } from "../api/client";
 import { holdReload, reloadForNewVersion } from "./pageReload";
 
 const reload = vi.fn<() => void>();
@@ -49,6 +50,27 @@ describe("reloadForNewVersion", () => {
     expect(await reloadForNewVersion()).toBe(false);
     other();
     expect(await reloadForNewVersion()).toBe(true);
+  });
+
+  it("waits for files being sent, whether they arrive or not", async () => {
+    const answers = [new Response("", { status: 200 }), new TypeError("offline")];
+    for (const outcome of answers) {
+      kept = {};
+      let finish = () => {};
+      vi.stubGlobal(
+        "fetch",
+        () =>
+          new Promise<Response>((resolve, reject) => {
+            finish = () => (outcome instanceof Response ? resolve(outcome) : reject(outcome));
+          }),
+      );
+      const sent = sendFiles("/api/upload", { method: "POST" }).catch(() => null);
+      vi.stubGlobal("fetch", () => answer());
+      expect(await reloadForNewVersion()).toBe(false);
+      finish();
+      await sent;
+      expect(await reloadForNewVersion()).toBe(true);
+    }
   });
 
   it("doesn't reload once the page that asked has been left", async () => {

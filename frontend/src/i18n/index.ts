@@ -59,15 +59,33 @@ function loadLanguage(language: string): Promise<void> {
   return loading;
 }
 
-/** Settled once the language this browser opens in is here. One that can't be fetched leaves the app in English. */
-export const languageReady: Promise<void> = loadLanguage(i18n.language)
+/** How long the app stays blank for its language. */
+const OPENS_WITHIN_MS = 5000;
+
+// What's on screen, which isn't i18n.language while that one's words are missing.
+const syncShownLanguage = () => syncDocumentLanguage(i18n.resolvedLanguage ?? FALLBACK_LANGUAGE);
+
+const opening = loadLanguage(i18n.language)
   // i18next settled on English while the words were missing (resolvedLanguage), and only looks again when told to.
   .then(async () => {
     await i18n.changeLanguage(i18n.language);
   })
   .catch((err: unknown) => {
     console.error("The language didn't load", err);
+    syncShownLanguage();
   });
+
+/** Settled once the language this browser opens in is here. One that can't be fetched leaves the app in English, and a
+ *  slow one opens it in English and changes it on arrival. */
+export const languageReady: Promise<void> = Promise.race([
+  opening,
+  new Promise<void>((resolve) => {
+    setTimeout(() => {
+      syncShownLanguage();
+      resolve();
+    }, OPENS_WITHIN_MS);
+  }),
+]);
 
 let latestChange = 0;
 
