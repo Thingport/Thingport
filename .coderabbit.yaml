@@ -54,6 +54,8 @@ reviews:
     - "!frontend/src/i18n/locales/ru.json"
     - "!frontend/src/i18n/locales/uk.json"
     - "!frontend/src/i18n/locales/zh.json"
+    # Translations of the website, by their English; web's tests check that each fits it.
+    - "!web/src/i18n/*/*.json"
     # Fixtures
     - "!regression/fixtures/**"
 

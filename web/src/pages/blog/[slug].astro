@@ -4,6 +4,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Comments from "../../components/Comments.astro";
 import VideoPoster from "../../components/VideoPoster.astro";
 import WinterScene from "../../components/WinterScene.astro";
+import { canonicalOf } from "../../lib/head.mjs";
 import { LINKS } from "../../lib/site.mjs";
 import { formatDate, url } from "../../lib/url";
 import { isVisiblePost } from "../../lib/posts.mjs";
@@ -16,7 +17,7 @@ export async function getStaticPaths() {
 const { post } = Astro.props;
 const { Content } = await render(post);
 const { title, description, pubDate, updatedDate, author, tags, video, decor } = post.data;
-const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const pageUrl = canonicalOf(Astro.url.pathname, Astro.site);
 
 const jsonLd = [
   {

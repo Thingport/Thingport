@@ -8,6 +8,9 @@ import Icon from "./Icon.astro";
   type="button"
   data-theme-toggle
   aria-label="Theme: system. Switch to light"
+  data-t-system="Theme: system. Switch to light"
+  data-t-light="Theme: light. Switch to dark"
+  data-t-dark="Theme: dark. Switch to system"
   title="Theme: system. Switch to light"
 >
   <span data-mode="system"><Icon name="monitor" size={18} /></span>
@@ -16,6 +19,7 @@ import Icon from "./Icon.astro";
 </button>
 
 <script>
+  import { preference, setPreference } from "../lib/preferences.mjs";
   import { THEME_COLORS, THEME_KEY } from "../lib/theme.mjs";
 
   const MODES = ["system", "light", "dark"] as const;
@@ -23,16 +27,21 @@ import Icon from "./Icon.astro";
 
   const systemDark = matchMedia("(prefers-color-scheme: dark)");
 
+  // A choice from before the site had subdomains was kept in localStorage, which they don't share: moved to the cookie.
+  try {
+    const before = localStorage.getItem(THEME_KEY);
+    if (before && !preference(THEME_KEY)) setPreference(THEME_KEY, before);
+    if (before && preference(THEME_KEY)) localStorage.removeItem(THEME_KEY);
+  } catch {
+    /* storage blocked: there was none to move */
+  }
+
   const storedMode = (): Mode => {
-    try {
-      const stored = localStorage.getItem(THEME_KEY);
-      return stored === "light" || stored === "dark" ? stored : "system";
-    } catch {
-      return "system";
-    }
+    const stored = preference(THEME_KEY);
+    return stored === "light" || stored === "dark" ? stored : "system";
   };
 
-  // Held here, not read back from storage, so the button still cycles when storage is blocked.
+  // Held here, not read back from storage, so the button still cycles when cookies are blocked.
   let mode = storedMode();
 
   const nextMode = () => MODES[(MODES.indexOf(mode) + 1) % MODES.length];
@@ -41,8 +50,8 @@ import Icon from "./Icon.astro";
     const theme = mode === "system" ? (systemDark.matches ? "dark" : "light") : mode;
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLORS[theme]);
-    const label = `Theme: ${mode}. Switch to ${nextMode()}`;
     for (const button of document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]")) {
+      const label = button.getAttribute(`data-t-${mode}`)!;
       button.setAttribute("aria-label", label);
       button.title = label;
       for (const icon of button.querySelectorAll<HTMLElement>("[data-mode]")) icon.hidden = icon.dataset.mode !== mode;
@@ -51,12 +60,8 @@ import Icon from "./Icon.astro";
 
   const cycle = () => {
     mode = nextMode();
-    try {
-      if (mode === "system") localStorage.removeItem(THEME_KEY);
-      else localStorage.setItem(THEME_KEY, mode);
-    } catch {
-      /* storage blocked: the choice just won't persist */
-    }
+    // "system" too: without a cookie, a choice left in another language's localStorage would come back.
+    setPreference(THEME_KEY, mode);
     render();
   };
 

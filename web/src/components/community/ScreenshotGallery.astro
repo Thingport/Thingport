@@ -91,7 +91,7 @@ const altOf = (shot: Screenshot, i: number) => shot.caption ?? `${name}, screens
       image.alt = thumb.alt;
       for (const size of ["width", "height"]) image.setAttribute(size, thumb.getAttribute(size) ?? "");
       caption.textContent = shots[current].parentElement?.querySelector("figcaption")?.textContent ?? "";
-      count.textContent = shots.length > 1 ? `${current + 1} of ${shots.length}` : "";
+      count.textContent = shots.length > 1 ? `${current + 1} / ${shots.length}` : "";
     };
 
     for (const [index, shot] of shots.entries()) {

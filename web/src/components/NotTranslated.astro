@@ -1,0 +1,35 @@
+---
+// Over a page that's in English on another language's site, which only its menus are translated on.
+import { isTranslated, LANGUAGE, originOf, routeOf } from "../lib/languages.mjs";
+
+const route = routeOf(Astro.url.pathname, import.meta.env.BASE_URL);
+const words = isTranslated(route) ? undefined : LANGUAGE.only;
+---
+
+{
+  words && (
+    <p class="not-translated" data-translated data-pagefind-ignore>
+      {words[0]}{" "}
+      <a href={`${originOf("en")}/${route}`} data-language="en">
+        {words[1]}
+      </a>
+    </p>
+  )
+}
+
+<style>
+  .not-translated {
+    max-width: calc(var(--container) - 2 * var(--gutter));
+    margin: 1.25rem auto 0;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  .not-translated a {
+    color: var(--link);
+  }
+</style>

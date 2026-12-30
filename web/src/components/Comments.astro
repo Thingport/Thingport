@@ -1,4 +1,5 @@
 ---
+import { LANGUAGE } from "../lib/languages.mjs";
 import { GISCUS } from "../lib/site.mjs";
 
 type Props = {
@@ -49,6 +50,7 @@ const { name, id: categoryId } = GISCUS.categories[category];
           data-category={name}
           data-category-id={categoryId}
           data-term={term}
+          data-language={LANGUAGE.code === "lt" ? "en" : LANGUAGE.tag /* giscus has no Lithuanian */}
           data-on-demand={loadLabel ? "" : undefined}
         />
       </div>
@@ -62,7 +64,7 @@ const { name, id: categoryId } = GISCUS.categories[category];
   const theme = () => (document.documentElement.dataset.theme === "dark" ? "transparent_dark" : "light");
 
   const load = (box: HTMLElement) => {
-    const { repo, repoId, category, categoryId, term } = box.dataset;
+    const { repo, repoId, category, categoryId, term, language } = box.dataset;
     const script = document.createElement("script");
     Object.assign(script.dataset, {
       repo,
@@ -76,7 +78,7 @@ const { name, id: categoryId } = GISCUS.categories[category];
       emitMetadata: "0",
       inputPosition: "top",
       theme: theme(),
-      lang: "en",
+      lang: language,
       loading: "lazy",
     });
     script.src = `${ORIGIN}/client.js`;

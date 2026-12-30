@@ -17,6 +17,22 @@
   font-weight: 700;
   font-display: swap;
 }
+/* The app's font is Space Grotesk with only Western European letters. These are its others (š, ė, ų), fetched only by a
+ * page that has them. */
+@font-face {
+  font-family: "Thingport";
+  src: url("@fontsource/space-grotesk/files/space-grotesk-latin-ext-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+100-151, U+154-17F;
+}
+@font-face {
+  font-family: "Thingport";
+  src: url("@fontsource/space-grotesk/files/space-grotesk-latin-ext-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+100-151, U+154-17F;
+}
 
 :root {
   color-scheme: light;
@@ -48,12 +64,33 @@
   /* The site's header and the docs' share it: the panel, a little see-through over a blur. */
   --header-bg: color-mix(in srgb, var(--panel) 88%, transparent);
   --header-height: 4rem;
+  /* The offer of another language over it, when there is one (LanguageOffer.astro). */
+  --offer-height: 0rem;
 
   --font-body: "Open Sans", system-ui, "Segoe UI", Roboto, Oxygen, Ubuntu, "Fira Sans", "Helvetica Neue", sans-serif;
   --font-display: "Thingport", var(--font-body);
+  --display-weight: 500;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --container: 72rem;
   --gutter: 1.25rem;
+}
+
+/* The heading font has no Cyrillic or Chinese: all in the body's, or "Thingport" would stand out in a heading. */
+:root:is(:lang(be), :lang(ru), :lang(uk), :lang(zh)) {
+  --font-display: var(--font-body);
+  --display-weight: 600;
+}
+
+/* Chinese breaks between any two characters: not in a heading, where it splits words, or in a narrow column's. */
+:lang(zh) :is(h1, h2, h3, th) {
+  word-break: keep-all;
+}
+:lang(zh) :is(h1, h2, h3) {
+  overflow-wrap: anywhere;
+}
+
+:root[data-offer] {
+  --offer-height: 2.75rem;
 }
 
 /* Phones: the header's first row (the docs' only one, beside the menu button). */

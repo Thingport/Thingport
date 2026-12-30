@@ -8,7 +8,8 @@ import { THEME_COLORS, THEME_KEY } from "../lib/theme.mjs";
 <script is:inline define:vars={{ key: THEME_KEY, colors: THEME_COLORS }}>
   let theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   try {
-    const stored = localStorage.getItem(key);
+    // localStorage: where the choice was kept before the site had subdomains to share it with.
+    const stored = document.cookie.match(new RegExp(`(?:^|; )${key}=(\\w+)`))?.[1] ?? localStorage.getItem(key);
     if (stored === "light" || stored === "dark") theme = stored;
   } catch {
     /* storage blocked: follow the system */

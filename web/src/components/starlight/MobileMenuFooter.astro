@@ -2,6 +2,7 @@
 // On phones the header has room for the logo and search only; the rest of it lives at the foot of the menu.
 import DemoLink from "../DemoLink.astro";
 import GitHubStars from "../GitHubStars.astro";
+import LanguageSwitch from "../LanguageSwitch.astro";
 import SiteNav from "../SiteNav.astro";
 import ThemeToggle from "../ThemeToggle.astro";
 ---
@@ -13,7 +14,10 @@ import ThemeToggle from "../ThemeToggle.astro";
       <DemoLink />
       <GitHubStars />
     </div>
-    <ThemeToggle />
+    <div class="links">
+      <LanguageSwitch up />
+      <ThemeToggle />
+    </div>
   </div>
 </div>
 

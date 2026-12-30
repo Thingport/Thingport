@@ -5,6 +5,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Icon from "../components/Icon.astro";
 import { communityItems } from "../lib/community";
 import { LINKS, PROVIDER_NAMES, SITE_NAME } from "../lib/site.mjs";
+import { isTranslated } from "../lib/languages.mjs";
 import { formatDate, url } from "../lib/url";
 import { isVisiblePost } from "../lib/posts.mjs";
 import grabCollection from "../../../extension/docs/screenshots/collection-makerworld.jpg";
@@ -505,7 +506,7 @@ const arrowRight = "M9 5l7 7-7 7";
           </p>
         </div>
         <div class="tools" data-tools>
-          <div class="tool-tiles" data-tool-list>
+          <div class="tool-tiles" data-tool-list data-t-label="Tools">
             {
               tools.map((tool) => (
                 <a class="tool-tile" href={tool.href} data-tool-tab={`tool-${tool.slug}`} aria-label={tool.name}>
@@ -699,7 +700,7 @@ const arrowRight = "M9 5l7 7-7 7";
             </div>
             <ul class="posts">
               {posts.map((post) => (
-                <li class="card post">
+                <li class="card post" data-untranslated={isTranslated(`blog/${post.id}/`) ? undefined : ""}>
                   <time datetime={post.data.pubDate.toISOString()} class="muted">
                     {formatDate(post.data.pubDate)}
                   </time>
@@ -866,7 +867,7 @@ const arrowRight = "M9 5l7 7-7 7";
       if (focus) tabs[index].focus();
     };
     list.setAttribute("role", "tablist");
-    list.setAttribute("aria-label", "Tools");
+    list.setAttribute("aria-label", list.dataset.tLabel!);
     tabs.forEach((tab, i) => {
       tab.id = `${panels[i].id}-tab`;
       tab.setAttribute("role", "tab");

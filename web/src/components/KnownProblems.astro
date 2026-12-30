@@ -43,14 +43,16 @@ const { id, toc } = KNOWN_PROBLEMS_HEADING;
             <li>
               <a href={issue.url}>
                 <span class="number">#{issue.number}</span>
-                <span class="title">{issue.title}</span>
+                <span class="title" data-untranslated>
+                  {issue.title}
+                </span>
               </a>
             </li>
           ))
         }
       </ul>
       <template data-issue>
-        <li><a><span class="number"></span><span class="title"></span></a></li>
+        <li><a><span class="number"></span><span class="title" lang="en"></span></a></li>
       </template>
       <p class="state" hidden={issues?.length !== 0} data-state="empty">
         <Icon name="check" size={18} />

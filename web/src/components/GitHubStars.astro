@@ -4,11 +4,17 @@ import { LINKS, REPO } from "../lib/site.mjs";
 import Icon from "./Icon.astro";
 
 const count = await starCount(REPO);
-const label = (stars: number | null) =>
-  stars === null ? "Thingport on GitHub" : `Thingport on GitHub, ${stars} stars`;
+const label = (stars: number | null) => (stars === null ? "GitHub" : `Thingport on GitHub, ${stars} stars`);
 ---
 
-<a class="github-stars" href={LINKS.github} rel="noopener" aria-label={label(count)} data-repo={REPO}>
+<a
+  class="github-stars"
+  href={LINKS.github}
+  rel="noopener"
+  aria-label={label(count)}
+  data-t-stars={label(0)}
+  data-repo={REPO}
+>
   <Icon name="github" size={18} />
   <span class="name">GitHub</span>
   <span class="count" hidden={count === null}>
@@ -27,7 +33,7 @@ const label = (stars: number | null) =>
     for (const link of document.querySelectorAll<HTMLAnchorElement>(".github-stars")) {
       link.querySelector("[data-stars]")!.textContent = formatStars(stars);
       link.querySelector<HTMLElement>(".count")!.hidden = false;
-      link.setAttribute("aria-label", `Thingport on GitHub, ${stars} stars`);
+      link.setAttribute("aria-label", link.dataset.tStars!.replace("0", String(stars)));
     }
   };
 
@@ -91,5 +97,16 @@ const label = (stars: number | null) =>
   }
   .count :global(svg) {
     color: var(--alt);
+  }
+  /* Longer words in the header: see SiteNav.astro. */
+  @media (min-width: 50rem) and (max-width: 79.99rem) {
+    :global(:root:not([lang="en"])) .name {
+      display: none;
+    }
+  }
+  @media (min-width: 50rem) and (max-width: 67.99rem) {
+    :global(:root:not([lang="en"])) .count {
+      display: none;
+    }
   }
 </style>

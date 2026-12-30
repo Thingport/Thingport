@@ -3,8 +3,11 @@ import { getImage } from "astro:assets";
 import "../styles/global.css";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
+import LanguageOffer from "../components/LanguageOffer.astro";
+import NotTranslated from "../components/NotTranslated.astro";
 import ThemeScript from "../components/ThemeScript.astro";
-import { siteHead, structuredData } from "../lib/head.mjs";
+import { canonicalOf, languageLinks, siteHead, structuredData } from "../lib/head.mjs";
+import { LANGUAGE } from "../lib/languages.mjs";
 import { SITE_DESCRIPTION, SITE_NAME } from "../lib/site.mjs";
 import { url } from "../lib/url";
 import defaultOgSource from "../assets/og-default.png";
@@ -32,7 +35,7 @@ const {
   search,
 } = Astro.props;
 const fullTitle = title.includes(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const canonical = canonicalOf(Astro.url.pathname, Astro.site);
 const ogImage = await getImage({ src: defaultOgSource, width: 1200, height: 630, format: "png" });
 const ogImageUrl = new URL(ogImage.src, Astro.site);
 const home = new URL(url(), Astro.site).href;
@@ -40,13 +43,14 @@ const home = new URL(url(), Astro.site).href;
 ---
 
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang={LANGUAGE.tag} data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {!noindex && languageLinks(Astro.url.pathname, Astro.site).map(({ attrs }) => <link {...attrs} />)}
     {noindex && <meta name="robots" content="noindex" />}
     <meta name="generator" content={Astro.generator} />
     <link rel="sitemap" href={url("sitemap-index.xml")} />
@@ -77,8 +81,10 @@ const home = new URL(url(), Astro.site).href;
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
+    <LanguageOffer />
     <Header />
     <main id="main" data-pagefind-body={search ? "" : undefined}>
+      <NotTranslated />
       <slot />
     </main>
     <Footer />

@@ -3,6 +3,7 @@
 import { url } from "../lib/url";
 import DemoLink from "./DemoLink.astro";
 import GitHubStars from "./GitHubStars.astro";
+import LanguageSwitch from "./LanguageSwitch.astro";
 import Logo from "./Logo.astro";
 import SiteNav from "./SiteNav.astro";
 import SiteSearch from "./SiteSearch.astro";
@@ -17,6 +18,7 @@ import ThemeToggle from "./ThemeToggle.astro";
     <div class="actions">
       <DemoLink />
       <GitHubStars />
+      <LanguageSwitch />
       <ThemeToggle />
     </div>
   </div>
@@ -43,11 +45,12 @@ import ThemeToggle from "./ThemeToggle.astro";
     align-items: center;
     flex: none;
   }
-  /* Placed and sized as the docs header's search, so the field doesn't move between the site and the docs. */
+  /* Placed and sized as the docs header's search, so the field doesn't move between the site and the docs. It gives up
+   * its room, down to its icon, before the nav gives up any. */
   .search {
     display: flex;
-    flex: 0 1 18.75rem;
-    min-width: 0;
+    flex: 0 1000 18.75rem;
+    min-width: 2.4rem;
     margin-left: auto;
   }
   /* Never squeezed: the search gives way instead (shrunk, the buttons' icons collapse to nothing). */
@@ -73,11 +76,24 @@ import ThemeToggle from "./ThemeToggle.astro";
     }
   }
   /* Just above phones: the demo link makes way too, or the search would shrink to nothing and the buttons run off. */
-  @media (min-width: 50rem) and (max-width: 55.99rem) {
+  @media (min-width: 50rem) and (max-width: 57.99rem) {
     .bar {
       gap: 0.75rem;
     }
     .actions :global(.demo-link) {
+      display: none;
+    }
+  }
+  /* The narrowest that still has it all in one row: the count goes, and everything moves up a little. */
+  @media (min-width: 50rem) and (max-width: 53.99rem) {
+    .bar {
+      gap: 0.5rem;
+      padding-inline: 1rem;
+    }
+    .actions {
+      gap: 0.35rem;
+    }
+    .actions :global(.github-stars .count) {
       display: none;
     }
   }
@@ -106,7 +122,22 @@ import ThemeToggle from "./ThemeToggle.astro";
       flex: none;
     }
     .actions :global(.github-stars .name),
-    .actions :global(.demo-link) {
+    .actions :global(.demo-link),
+    .actions:has(:global(.language-switch)) :global(.github-stars .count) {
+      display: none;
+    }
+  }
+  /* Small phones: closer together, then without GitHub, which the footer has too, so they stay one row. */
+  @media (max-width: 23.99rem) {
+    .bar {
+      column-gap: 0.5rem;
+    }
+    .actions {
+      gap: 0.3rem;
+    }
+  }
+  @media (max-width: 21.99rem) {
+    .actions:has(:global(.language-switch)) :global(.github-stars) {
       display: none;
     }
   }
