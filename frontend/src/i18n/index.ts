@@ -60,9 +60,14 @@ function loadLanguage(language: string): Promise<void> {
 }
 
 /** Settled once the language this browser opens in is here. One that can't be fetched leaves the app in English. */
-export const languageReady: Promise<void> = loadLanguage(i18n.language).catch((err: unknown) => {
-  console.error("The language didn't load", err);
-});
+export const languageReady: Promise<void> = loadLanguage(i18n.language)
+  // i18next settled on English while the words were missing (resolvedLanguage), and only looks again when told to.
+  .then(async () => {
+    await i18n.changeLanguage(i18n.language);
+  })
+  .catch((err: unknown) => {
+    console.error("The language didn't load", err);
+  });
 
 let latestChange = 0;
 

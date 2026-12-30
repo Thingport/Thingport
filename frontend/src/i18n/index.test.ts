@@ -14,8 +14,8 @@ async function start() {
         (asked[code] ??= []).push({ resolve, reject });
       });
   }
-  const { default: i18n, changeLanguage } = await import("./index");
-  return { i18n, changeLanguage, asked, answer: (code: string) => asked[code].at(-1)! };
+  const { default: i18n, changeLanguage, languageReady } = await import("./index");
+  return { i18n, changeLanguage, languageReady, asked, answer: (code: string) => asked[code].at(-1)! };
 }
 
 const words = (retry: string): Locale => ({ common: { retry } });
@@ -25,6 +25,27 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("languageReady", () => {
+  it("opens in the browser's language, which is then the one the language picker shows", async () => {
+    vi.stubGlobal("navigator", { languages: ["lt"] });
+    const { i18n, languageReady, answer } = await start();
+    answer("lt").resolve(words("Dar kartą"));
+    await languageReady;
+    expect(i18n.t("common:retry")).toBe("Dar kartą");
+    expect(i18n.resolvedLanguage).toBe("lt");
+  });
+
+  it("opens in English when that language can't be fetched", async () => {
+    vi.stubGlobal("navigator", { languages: ["lt"] });
+    const { i18n, languageReady, answer } = await start();
+    answer("lt").reject(new Error("gone"));
+    await languageReady;
+    expect(i18n.t("common:retry")).toBe("Retry");
+    expect(i18n.resolvedLanguage).toBe("en");
+  });
 });
 
 describe("changeLanguage", () => {
