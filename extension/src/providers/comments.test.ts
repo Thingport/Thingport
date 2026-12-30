@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // What each site's comments come to, from answers shaped as the sites give them.
 const requests: { url: string; body: { variables?: Record<string, unknown> } | null }[] = [];
-let answer: (offset: number, url: string) => { status?: number; body: unknown };
+let answer: (offset: number, url: string) => { status?: number; body: unknown; wait?: number };
 
 vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
   init.signal?.throwIfAborted();
   const body = init.body ? JSON.parse(init.body as string) : null;
   requests.push({ url, body });
-  const { status = 200, body: said } = answer(body?.variables?.offset ?? 0, url);
+  const { status = 200, body: said, wait } = answer(body?.variables?.offset ?? 0, url);
+  if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
   return new Response(JSON.stringify(said), { status });
 });
 vi.stubGlobal("chrome", { runtime: { sendMessage: async () => ({ ok: true, data: null }) } });
@@ -100,6 +101,17 @@ describe("MakerWorld's comments", () => {
     expect(requests).toHaveLength(6);
     expect(comments).toHaveLength(12);
     expect(comments[0]).toMatchObject({ text: "Hi", repliesLeft: 2, replies: [{ text: "Thanks" }] });
+  });
+
+  it("keeps the replies that come after another request was refused", async () => {
+    answer = (_offset, url) => {
+      if (url.includes("/comment/11/reply")) return { status: 503, body: {} };
+      if (url.includes("/rating/12/reply")) return { body: { hits: [{ creator: dee, content: "Glad" }] }, wait: 20 };
+      return { body: list };
+    };
+    const { comments } = await loadMakerworld();
+    expect(comments[0].repliesLeft).toBe(2);
+    expect(comments[1]).toMatchObject({ repliesLeft: 0, replies: [{ text: "Glad" }] });
   });
 
   it("keeps the comments where the replies take too long, and asks no further", async () => {

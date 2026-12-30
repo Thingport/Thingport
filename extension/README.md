@@ -502,8 +502,9 @@ is off and says so.
 On MakerWorld and Printables the import panel also has **Include comments**, off until you turn it on. It keeps up to
 100 of the page's comments and ratings beside the model as `comments.md`: who wrote each, when, and what, with the
 designer marked. Replies come too, on MakerWorld up to 50 for each comment; where some are missing, the file says how
-many. Pictures are linked, not kept. It's a copy from the day of the import, and only this panel's **Import** brings
-it: a link added to the queue, a collection and a model you already have come without.
+many. Pictures are linked, not kept. A rating of stars alone is left out, and a page with nothing else gets no file.
+It's a copy from the day of the import, and only this panel's **Import** brings it: a link added to the queue, a
+collection and a model you already have come without.
 
 ### Synced collections
 

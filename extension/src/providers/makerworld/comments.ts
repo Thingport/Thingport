@@ -64,19 +64,18 @@ export async function loadMakerworldComments(url: string): Promise<PageComments>
   const items = hits.flatMap(({ comment, ratingItem }) => comment ?? ratingItem ?? []);
 
   const short = items.filter((item) => (item.replyCount ?? 0) > (item.commentReply?.length ?? 0));
-  try {
-    for (let i = 0; i < short.length; i += REPLIES_AT_ONCE) {
-      await Promise.all(
-        short.slice(i, i + REPLIES_AT_ONCE).map(async (item) => {
-          const kind = item.score == null ? "comment" : "rating";
-          const path = `${kind}/${item.id}/reply?limit=${REPLIES_LIMIT}&after=0&msgCommentReplyId=0`;
-          const answer = await ask<{ replies?: Item[]; hits?: Item[] }>(path, signal);
-          item.commentReply = answer.replies ?? answer.hits ?? item.commentReply;
-        }),
-      );
-    }
-  } catch {
-    // Refused one, it would refuse the rest, or the time is up: the comments go in with the replies there are, and say how many aren't.
+  for (let i = 0; i < short.length; i += REPLIES_AT_ONCE) {
+    const asked = await Promise.allSettled(
+      short.slice(i, i + REPLIES_AT_ONCE).map(async (item) => {
+        const kind = item.score == null ? "comment" : "rating";
+        const path = `${kind}/${item.id}/reply?limit=${REPLIES_LIMIT}&after=0&msgCommentReplyId=0`;
+        const answer = await ask<{ replies?: Item[]; hits?: Item[] }>(path, signal);
+        item.commentReply = answer.replies ?? answer.hits ?? item.commentReply;
+      }),
+    );
+    // Refused one, it would refuse the rest, or the time is up: the comments go in with the replies there are, and say
+    // how many aren't.
+    if (asked.some(({ status }) => status === "rejected")) break;
   }
   return { comments: items.map(commentOf), more: total > hits.length };
 }
