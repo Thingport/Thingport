@@ -13,11 +13,11 @@
     "upload": "npm run typecheck && npm test && devvit upload"
   },
   "dependencies": {
-    "@devvit/web": "0.15.3"
+    "@devvit/web": "0.15.9"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "devvit": "0.15.3",
+    "devvit": "0.15.9",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
     "vitest": "4.1.12"

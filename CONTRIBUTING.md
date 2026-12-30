@@ -86,6 +86,9 @@ one-container image is out too, the [live demo](https://demo.thingport.net) upda
 brings the versions and changelogs, so its title gets `[skip ci]` added (`back-merge-pr.yml`) and merging it
 runs nothing on `develop`.
 
+Small updates of packages and GitHub Actions arrive weekly as Dependabot's pull requests (`.github/dependabot.yml`).
+New major versions don't: update those by hand, one pull request at a time.
+
 If you're a brand-new GitHub account, your first PR's workflows wait for a maintainer to approve
 them before running. That's a GitHub setting, not something wrong with your PR.
 

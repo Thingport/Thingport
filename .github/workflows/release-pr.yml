@@ -26,13 +26,13 @@ jobs:
       # What a merge into main releases. The extension is released by hand (extension-store-release.yml).
       PROJECTS: backend frontend bridge
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # semantic-release needs the full history and tags
           persist-credentials: false
 
       # Not knowing what's next mustn't cost the reminder, so neither of these can fail the job.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         continue-on-error: true
         with:
           node-version-file: .nvmrc
@@ -55,7 +55,7 @@ jobs:
             (cd "$project" && node ../.github/scripts/next-release.mjs "$RUNNER_TEMP/$project.json") || true
           done
 
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         with:
           script: |
             const fs = require('fs');

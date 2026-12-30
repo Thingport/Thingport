@@ -16,17 +16,17 @@ jobs:
     if: github.head_ref != 'main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: bridge/go.mod
       - run: npm ci
       # Prettier's own cache knows a file by its content here, as a checkout dates every file anew. It isn't told when a
       # plugin changes, so the packages are part of the key; the run is, as a cache is never written over.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: node_modules/.cache/prettier
           key: prettier-${{ hashFiles('package-lock.json', '.prettierrc*') }}-${{ github.run_id }}

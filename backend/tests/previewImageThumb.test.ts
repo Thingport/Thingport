@@ -105,9 +105,10 @@ describe("preview images", () => {
   // outright on the (printId, position) index rather than just look again.
   it("gives two pictures added at the same moment positions of their own", async () => {
     const print = await uploadStl();
+    const [first, second] = [await png(20), await png(220)];
     const [image, render] = await Promise.all([
-      addPreviewImage(print.id, await png(20)),
-      addPreviewImage(print.id, await png(220), { generated: true }),
+      addPreviewImage(print.id, first),
+      addPreviewImage(print.id, second, { generated: true }),
     ]);
     expect(image).not.toBeNull();
     expect(render).not.toBeNull();
