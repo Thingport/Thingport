@@ -14,6 +14,11 @@ Share links are off by default. An admin turns them on under **Administration â†
 
 Closing the dialog without copying a new link removes it, so looking leaves nothing public behind.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/71_model_share_link.png">
+  <img src="../../frontend/src/assets/screenshots/light/71_model_share_link.png" alt="The Share link dialog on a model's page: the address with Copy, what people can do and when the link expires" width="100%">
+</picture>
+
 | Setting        | What it does                                                                                                 |
 | -------------- | ------------------------------------------------------------------------------------------------------------ |
 | **People can** | **View and download**, the default, or **View**: pictures, description and the 3D preview, without downloads |
@@ -27,6 +32,13 @@ save that. If the shape itself mustn't get out, don't share it.
 
 If the model's [licence](licenses.md) doesn't allow sharing its files, the dialog says so. It's only a warning: whether to
 share is up to you.
+
+This is what they see:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/72_shared_model_page.png">
+  <img src="../../frontend/src/assets/screenshots/light/72_shared_model_page.png" alt="The page a share link opens: the model's picture with 3D Preview, who shared it, Download all, its files and description, with no menu or sign-in" width="100%">
+</picture>
 
 ## See and stop your links
 

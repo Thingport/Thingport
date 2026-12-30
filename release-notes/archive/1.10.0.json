@@ -1,0 +1,130 @@
+{
+  "version": "1.10.0",
+  "title": "Every file a model comes with, and one container to run it all",
+  "summary": "Thingport 1.10.0 finishes the Supporting files feature: imports keep a model's instructions, CAD sources and other files, uploads and zips are sorted for you with one Import as choice, and a missing file comes back from its site in a click. Studio's side panels go wherever you want them, the storage browser finds, sizes and cleans up your files, and Explore gets a search. And Thingport now runs in one container: the two-container setup stays supported until Thingport 2.0.0, at least five releases away, but we encourage everyone to move over. Happy holidays to everyone, and all the best for the New Year!",
+  "contributors": ["bwh", "IaMs12", "JcMinarro", "nraboy", "pleasantone", "scubanarc", "WantPinkHair"],
+  "decor": "winter",
+  "items": [
+    {
+      "type": "feature",
+      "highlight": true,
+      "title": "Thingport moves into one container",
+      "description": "From 1.10.0, Thingport runs in a single container: the web app and the server in one image, with one version, and it can even bring its own database. It's simpler to run and update, and it's what NAS app stores can list. The two-container setup keeps working and gets every update until Thingport 2.0.0, which is at least five releases away, but we encourage everyone to move: it takes a few minutes and keeps your models, accounts and address. The update check in Administration tells you which setup your Thingport instance runs.",
+      "url": "https://github.com/Thingport/Thingport/blob/main/docs/guides/one-container.md",
+      "images": [
+        {
+          "src": "screenshots/1.10.0-one-container.webp",
+          "caption": "The update check on a two-container instance: one container is here, with How to move"
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "highlight": true,
+      "title": "Supporting files: every file a model comes with",
+      "description": "The Supporting files feature is complete. Imports from every site that offers them now keep a model's instructions, parts lists, CAD sources and pictures beside it, up to a limit your admin sets. An Include supporting files switch on each import, in the Thingport Grab extension too, skips them when you don't want them. And if a file ever goes missing from storage, the model says so, and Restore brings it back from its site.",
+      "url": "https://github.com/Thingport/Thingport/blob/main/docs/features/supporting-files.md",
+      "images": [
+        {
+          "src": "screenshots/1.10.0-supporting-files.webp",
+          "caption": "Christmas snowflake ornaments from MakerWorld, with the guides and CAD source its import kept"
+        },
+        {
+          "src": "screenshots/1.10.0-missing-files.webp",
+          "caption": "Two files gone from storage, and Restore from MakerWorld to bring them back"
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "highlight": true,
+      "title": "Uploads that sort themselves",
+      "description": "Drop in files, a folder or a zip, and one Import as choice asks only when it matters: One model, Per folder or Per file, with a count of what each makes before anything is saved. READMEs, PDFs and CAD files are kept beside the model instead of skipped, and a design that's only a script, a CAD file or a sliced file becomes a model too.",
+      "url": "https://github.com/Thingport/Thingport/blob/main/docs/guides/upload-files.md",
+      "images": [
+        {
+          "src": "screenshots/1.10.0-import-as.webp",
+          "caption": "Import as: a folder of Christmas decorations, three models with their guides and pictures"
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "highlight": true,
+      "title": "Studio's panels, where you want them",
+      "description": "Put Studio's Profiles, Properties, Print and Parameters panels on the left, the right or the bottom, or float them over your design: drag a panel's icon wherever your screen has room. Profiles are drawn as boxes holding their plates, and a double-click on anything in the tree opens the panel for it.",
+      "url": "https://github.com/Thingport/Thingport/blob/main/docs/guides/studio.md",
+      "images": [
+        {
+          "src": "screenshots/1.10.0-studio-panels.webp",
+          "caption": "Studio arranged: Profiles on the left, Properties on the right, Print along the bottom"
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "highlight": true,
+      "title": "See what fills your storage, and free it up",
+      "description": "Browse files on the Administration → Storage page is now a real storage browser: a folder tree with each folder's size split by kind, a search across all storage, and chips to list every picture, supporting file or missing file, the biggest first. Every file has a menu to download, restore or delete it. Free up space can now delete supporting files by kind and format, with a dry run that shows what would go first.",
+      "url": "https://github.com/Thingport/Thingport/blob/main/docs/features/storage.md",
+      "images": [
+        {
+          "src": "screenshots/1.10.0-storage-browser.webp",
+          "caption": "Browse files, searching all storage for christmas: every match, the biggest first"
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "title": "Search Explore",
+      "description": "Explore has a search box: find the models and collections people share, on your Thingport instance and on connected instances.",
+      "url": "https://github.com/Thingport/Thingport/blob/main/docs/features/social.md#explore"
+    },
+    {
+      "type": "feature",
+      "title": "Your own 3MFs show their slicer settings",
+      "description": "Upload a 3MF from Bambu Studio, OrcaSlicer, PrusaSlicer or Cura, and its page shows the printer, layers, infill, plates and, when it was sliced, the time and filament, just like a 3MF imported from MakerWorld."
+    },
+    {
+      "type": "feature",
+      "title": "Printed or not printed, as a filter",
+      "description": "The models filters have All, Printed and Not printed, in place of the Most printed sort.",
+      "url": "https://github.com/Thingport/Thingport/blob/main/docs/features/organize-and-search.md#filters"
+    },
+    {
+      "type": "feature",
+      "title": "Sliced files show their own picture",
+      "description": "A G-code plate's card shows the picture its slicer saved in it."
+    },
+    {
+      "type": "feature",
+      "title": "Set the upload size limit once",
+      "description": "One UPLOAD_MAX_MB line in .env sets how big an upload may be, for the web server and Thingport alike.",
+      "url": "https://github.com/Thingport/Thingport/blob/main/docs/guides/upload-files.md#size-limit"
+    },
+    {
+      "type": "improvement",
+      "title": "Missing files across the whole library can be restored or removed at once, from the repair's new Supporting files tab"
+    },
+    {
+      "type": "improvement",
+      "title": "The Publishing wizard trades its warning boxes for short notes, and says when a site wants real photos"
+    },
+    {
+      "type": "improvement",
+      "title": "On the dashboard, dropping a panel onto one of its size swaps them, and a new widget goes on top"
+    },
+    {
+      "type": "improvement",
+      "title": "One click on the count chip clears a selection of models"
+    },
+    {
+      "type": "fix",
+      "title": "Thingiverse downloads work again, and NSFW things import through the Thingport Grab extension or your own Thingiverse sign-in"
+    },
+    {
+      "type": "fix",
+      "title": "The model page's ⋮ menu no longer scrolls into empty space"
+    }
+  ]
+}

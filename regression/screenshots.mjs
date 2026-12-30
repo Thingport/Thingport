@@ -21,6 +21,11 @@
 //   --license-model         SCREENSHOT_LICENSE_MODEL         a model whose licence was read, default --profiles-model
 //   --publish-model         SCREENSHOT_PUBLISH_MODEL         a model of your own design with a description and a 3MF, for
 //                                                            the publishing wizard and its generated pictures (63, 64)
+//   --share-model           SCREENSHOT_SHARE_MODEL           a model of your own to show a share link of, default --publish-model
+//   --joined-authors        SCREENSHOT_JOINED_AUTHORS        ids of one author's pages on several sites, comma-separated (73)
+//   --hide-models           SCREENSHOT_HIDE_MODELS           a pattern of model names to leave out of every list, such as
+//                                                            seasonal ones: "christmas|snowflake"
+//   --channel               SCREENSHOT_CHANNEL               a browser on this machine in place of Playwright's: chrome
 //   --connect-to            SCREENSHOT_CONNECT_TO            an instance's address for the Connect dialog (48), looked up only
 //   --host-rules            SCREENSHOT_HOST_RULES            Chromium --host-resolver-rules, for names this machine can't resolve
 //   --shared-collection     SCREENSHOT_SHARED_COLLECTION     a collection of the account's to show the sharing form on
@@ -31,13 +36,14 @@
 //                                                            handles (name@instance) are what the shots show
 //   --headed                                                 show the browser
 //
-// The account's theme, Categories/Folders choice and print profiles layout are switched for the shots and restored
-// afterwards, and so are social features, which are on for the run so the sidebar has Explore and Chats and
-// Administration -> Social shows them on. Nothing is changed in the library: the merge and download dialogs are only
+// The theme, Categories/Folders choice and print profiles layout are answered in the browser, so runs for different
+// --themes or --only can go side by side. Social features are switched on for the run and restored afterwards, so the
+// sidebar has Explore and Chats and Administration -> Social shows them on: with them off, run one at a time. Nothing is changed in the library: the merge and download dialogs are only
 // opened, and System Health's full test only checks connections. Email addresses on the page are blurred. The import
 // queue's rows are made up and answered in the browser, so nothing is queued on the instance, and so are Explore (the
 // library's own models, shown as shared by made-up people), who the sharing form's collection is shared with, the
-// model's supporting files (57, 58) and the Send to places (59), from shot-stubs.mjs.
+// model's supporting files (57, 58), the Send to places (59), the backups (70), the share link and its page (71, 72) and
+// the joined author (73) and the duplicates (66-69, of --publish-model), from shot-stubs.mjs.
 //
 // The connected-instances shots (43-49) need a partner instance, and are skipped without one: 43-45 and 48 are taken
 // on the instance that connects from home, as its admin, 46, 47 and 49 on the one it connects to. 48 looks up
@@ -52,7 +58,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
-import { stubSendTargets, stubSupportingFiles } from "./shot-stubs.mjs";
+import {
+  browserSettings,
+  closeToasts,
+  hideModels,
+  stubBackups,
+  stubDuplicates,
+  stubJoinedAuthors,
+  stubSendTargets,
+  stubShareLink,
+  stubSupportingFiles,
+} from "./shot-stubs.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const { values: args } = parseArgs({
@@ -71,6 +87,10 @@ const { values: args } = parseArgs({
     "license-model": { type: "string" },
     "publish-model": { type: "string" },
     "shared-collection": { type: "string" },
+    "share-model": { type: "string" },
+    "joined-authors": { type: "string" },
+    "hide-models": { type: "string" },
+    channel: { type: "string" },
     "connect-to": { type: "string" },
     "host-rules": { type: "string" },
     themes: { type: "string" },
@@ -101,6 +121,10 @@ const optionalIds = {
   sharedCollection: args["shared-collection"] || process.env.SCREENSHOT_SHARED_COLLECTION,
   publishModel: args["publish-model"] || process.env.SCREENSHOT_PUBLISH_MODEL,
 };
+optionalIds.shareModel = args["share-model"] || process.env.SCREENSHOT_SHARE_MODEL || optionalIds.publishModel;
+const joinedAuthors = list(args["joined-authors"] || process.env.SCREENSHOT_JOINED_AUTHORS);
+const hidden = args["hide-models"] || process.env.SCREENSHOT_HIDE_MODELS;
+const channel = args.channel || process.env.SCREENSHOT_CHANNEL;
 optionalIds.connectTo = args["connect-to"] || process.env.SCREENSHOT_CONNECT_TO;
 const hostRules = args["host-rules"] || process.env.SCREENSHOT_HOST_RULES;
 optionalIds.licenseModel = args["license-model"] || process.env.SCREENSHOT_LICENSE_MODEL || optionalIds.profilesModel;
@@ -282,8 +306,12 @@ function queueAnswers(displayName) {
 async function exploreAnswers(api) {
   const alex = { id: "alex", display_name: "Alex Morgan", avatar_url: null };
   const sam = { id: "sam", display_name: "Sam Rivera", avatar_url: null };
-  const models = (await api("GET", "/prints?limit=40")).filter((m) => m.preview_images?.length);
-  const collections = (await api("GET", "/collections")).filter((c) => !c.tool_id && !c.system_key && c.item_count > 3);
+  // Read past the browser, so --hide-models is applied here too.
+  const shown = (item) => !hidden || !new RegExp(hidden, "i").test(item.title || item.name);
+  const models = (await api("GET", "/prints?limit=40")).filter((m) => m.preview_images?.length && shown(m));
+  const collections = (await api("GET", "/collections")).filter(
+    (c) => !c.tool_id && !c.system_key && c.item_count > 3 && shown(c),
+  );
   const owned = (list, i) => ({ ...list, owner: i % 3 === 2 ? sam : alex });
   const shared = collections
     .slice(4, 7)
@@ -414,7 +442,7 @@ const SHOTS = [
     needs: "model",
     run: async (page, ctx) => {
       // Print profiles as most people see them: the default picker.
-      await ctx.api("PATCH", "/settings/print-profiles-view", { view: "picker" });
+      ctx.settings["print-profiles-view"] = "picker";
       await open(page, `/models/${modelId}`);
     },
   },
@@ -528,11 +556,43 @@ const SHOTS = [
       await dialog.getByRole("article").first().waitFor();
     },
   },
-  { name: "25_admin_logs", run: (page) => open(page, "/admin-logs") },
+  {
+    name: "25_admin_logs",
+    run: async (page) => {
+      // Without what taking the screenshots logs, today's sign-ins and the social features' switch, or hidden models.
+      const today = new Date().toDateString();
+      await page.route(/\/api\/admin\/logs(\?.*)?$/, async (route) => {
+        const response = await route.fetch();
+        const json = (await response.json()).filter(
+          (entry) =>
+            entry.action !== "social_settings_changed" &&
+            !(entry.action.startsWith("user_logged") && new Date(entry.created_at).toDateString() === today) &&
+            !(hidden && new RegExp(hidden, "i").test(JSON.stringify(entry.details))),
+        );
+        await route.fulfill({ response, json });
+      });
+      await open(page, "/admin-logs");
+      // A month back, for more than the last days' sign-ins.
+      await page.getByLabel("From").fill(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+      await page.getByLabel("From").blur();
+    },
+  },
   { name: "27_admin_connections", run: (page) => open(page, "/admin-connections") },
   { name: "28_admin_rendering", run: (page) => open(page, "/admin-rendering") },
   { name: "29_admin_captcha", run: (page) => open(page, "/admin-captcha") },
-  { name: "30_admin_tools", run: (page) => open(page, "/admin-tools") },
+  {
+    name: "30_admin_tools",
+    run: async (page) => {
+      // Shown up to date, whatever the instance has waiting.
+      await page.route(/\/api\/admin\/tools$/, async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        for (const tool of json.tools) if (tool.installed) tool.installed.updateAvailable = false;
+        await route.fulfill({ response, json });
+      });
+      await open(page, "/admin-tools");
+    },
+  },
   {
     name: "31_tools",
     run: async (page) => {
@@ -787,7 +847,7 @@ const SHOTS = [
     name: "50_model_print_profiles",
     optional: "profilesModel",
     run: async (page, ctx) => {
-      await ctx.api("PATCH", "/settings/print-profiles-view", { view: "tiles" });
+      ctx.settings["print-profiles-view"] = "tiles";
       await open(page, `/models/${ctx.profilesModel}`);
       await page
         .getByText(/^Print profiles? · \d+$/)
@@ -799,7 +859,7 @@ const SHOTS = [
     name: "51_model_license",
     optional: "licenseModel",
     run: async (page, ctx) => {
-      await ctx.api("PATCH", "/settings/print-profiles-view", { view: "picker" });
+      ctx.settings["print-profiles-view"] = "picker";
       await open(page, `/models/${ctx.licenseModel}`);
       const strip = page.getByRole("button", { name: /: licence details$/ });
       await strip.scrollIntoViewIfNeeded();
@@ -830,7 +890,6 @@ const SHOTS = [
   },
   { name: "53_admin_social", run: (page) => open(page, "/admin-social") },
   { name: "54_admin_migrate", run: (page) => open(page, "/admin-migrate") },
-  { name: "66_admin_backups", run: (page) => open(page, "/admin-backups") },
   {
     name: "55_configuration_printer",
     run: async (page) => {
@@ -847,7 +906,7 @@ const SHOTS = [
     optional: "profilesModel",
     run: async (page, ctx) => {
       await stubAdaptSlicers(page, ctx);
-      await ctx.api("PATCH", "/settings/print-profiles-view", { view: "picker" });
+      ctx.settings["print-profiles-view"] = "picker";
       await open(page, `/models/${ctx.profilesModel}`);
       await page.getByRole("group", { name: "Open or download the adapted copy" }).waitFor({ timeout: 20000 });
     },
@@ -907,6 +966,9 @@ const SHOTS = [
       const show = page.getByRole("button", { name: "Show Print" });
       if (await show.isVisible().catch(() => false)) await show.click();
       await page.getByRole("button", { name: "Suggest with AI" }).waitFor();
+      // Framed again in the room the panels leave it.
+      await page.getByRole("button", { name: "Home view" }).click();
+      await page.waitForTimeout(2000);
     },
   },
   {
@@ -928,8 +990,9 @@ const SHOTS = [
       await page.getByRole("menuitem", { name: "Several sites…" }).click();
       const dialog = page.getByRole("dialog", { name: "Publish to several sites" });
       await dialog.getByLabel(/^Title/).waitFor({ timeout: 60000 });
-      // Four of the ten ticked, and the tags they share: only the form changes, and nothing is sent.
-      for (const site of ["Snapmaker Space", "MakerOnline", "NexPrint", "eufyMake", "QIDI Maker", "VoxelShare"]) {
+      // Four of them ticked, and the tags they share: only the form changes, and nothing is sent.
+      const unticked = ["MyMiniFactory", "Snapmaker Space", "MakerOnline", "Creality Cloud", "NexPrint", "Cults3D"];
+      for (const site of [...unticked, "eufyMake", "QIDI Maker", "VoxelShare", "Redpah"]) {
         await dialog.getByRole("button", { name: site, exact: true }).click();
       }
       const tags = dialog.getByLabel(/^Tags/);
@@ -976,6 +1039,104 @@ const SHOTS = [
         .nth(3)
         .waitFor({ timeout: 15000 });
       await settle(page, 1500);
+    },
+  },
+  {
+    name: "66_model_duplicates_badge",
+    optional: "publishModel",
+    run: async (page, { api, publishModel }) => {
+      await stubDuplicates(page, api, publishModel);
+      await open(page, `/models/${publishModel}`);
+      await page.getByRole("button", { name: /^You have this model/ }).waitFor();
+      await closeToasts(page);
+    },
+  },
+  {
+    name: "67_model_duplicates_merge",
+    optional: "publishModel",
+    run: async (page, { api, publishModel }) => {
+      await stubDuplicates(page, api, publishModel);
+      // Tall enough for the whole dialog, down to what the merge does and its button.
+      await page.setViewportSize({ width: VIEWPORT.width, height: 900 });
+      await open(page, `/models/${publishModel}`);
+      const badge = page.getByRole("button", { name: /^You have this model/ });
+      await badge.waitFor();
+      await closeToasts(page);
+      await badge.click();
+      // Nothing is merged: its button is never pressed.
+      await page.getByRole("dialog", { name: "Merge duplicates" }).waitFor();
+    },
+  },
+  {
+    name: "68_models_duplicates_list",
+    optional: "publishModel",
+    run: async (page, { api, publishModel }) => {
+      await stubDuplicates(page, api, publishModel);
+      await open(page, "/models");
+      await page
+        .getByRole("button", { name: /^Manage (models|categories)/ })
+        .first()
+        .click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: /^Duplicates/ }).click();
+      await dialog.getByRole("button", { name: "Review" }).first().waitFor();
+    },
+  },
+  {
+    name: "69_admin_storage_duplicates",
+    optional: "publishModel",
+    run: async (page, { api, publishModel }) => {
+      await stubDuplicates(page, api, publishModel);
+      await open(page, "/admin-storage");
+      await page.getByRole("button", { name: "Browse files" }).first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: /^Duplicates/ }).click();
+      await dialog.getByRole("button", { name: "Review" }).first().waitFor();
+    },
+  },
+  {
+    name: "70_admin_backups",
+    run: async (page, { api }) => {
+      await stubBackups(page, api);
+      await open(page, "/admin-backups");
+      await page.getByText("Made by hand").first().waitFor();
+    },
+  },
+  {
+    name: "71_model_share_link",
+    optional: "shareModel",
+    run: async (page, { api, shareModel }) => {
+      await stubShareLink(page, api, shareModel);
+      await open(page, `/models/${shareModel}`);
+      await page.getByRole("button", { name: "More actions" }).first().click();
+      await page.getByRole("menuitem", { name: "Share link…" }).click();
+      await page.getByRole("dialog", { name: "Share link" }).getByLabel("Link address").waitFor();
+      await page.evaluate(() => document.activeElement?.blur());
+    },
+  },
+  {
+    name: "72_shared_model_page",
+    optional: "shareModel",
+    run: async (page, { api, shareModel }) => {
+      const link = await stubShareLink(page, api, shareModel);
+      await open(page, link);
+      await page
+        .getByRole("button", { name: /^Download/ })
+        .or(page.getByRole("link", { name: /^Download/ }))
+        .first()
+        .waitFor();
+    },
+  },
+  {
+    name: "73_author_sites",
+    run: async (page) => {
+      if (joinedAuthors.length < 2) return { skip: "no --joined-authors" };
+      await stubJoinedAuthors(page, joinedAuthors, hidden);
+      await open(page, `/authors/${encodeURIComponent(joinedAuthors[0])}`);
+      await page
+        .getByRole("button", { name: /, \d+ models?$/ })
+        .nth(1)
+        .waitFor();
     },
   },
   {
@@ -1057,6 +1218,7 @@ async function api(token, method, url, body) {
 
 const browser = await chromium.launch({
   headless: !args.headed,
+  channel,
   args: hostRules ? [`--host-resolver-rules=${hostRules}`] : [],
 });
 const context = await browser.newContext({
@@ -1076,16 +1238,22 @@ await context.addInitScript(() => {
   // A screenshot outlives the season it was taken in, so the logo is shown without its seasonal edition.
   document.addEventListener("DOMContentLoaded", () => {
     const style = document.createElement("style");
-    style.textContent = 'img[alt="Thingport"] + img[aria-hidden="true"] { display: none !important; }';
+    // Nor the browser's focus ring round a whole dialog, there because an address opened it rather than a click.
+    style.textContent =
+      'img[alt="Thingport"] + img[aria-hidden="true"] { display: none !important; } [role="dialog"] { outline: none !important; }';
     document.head.append(style);
   });
+});
+if (hidden) await hideModels(context, hidden);
+// The models page shows the category tree, not folders.
+const settings = await browserSettings(context, {
+  theme: themes[0],
+  "categories-view": "categories",
+  "print-profiles-view": "picker",
 });
 const page = await context.newPage();
 
 let token = null;
-let originalTheme;
-let originalView;
-let originalProfilesView;
 let originalSocial;
 let failed = 0;
 try {
@@ -1099,15 +1267,14 @@ try {
   const displayName = user.display_name || user.displayName;
   if (!token || !displayName) throw new Error("Signed in, but couldn't read the session from the page");
 
-  originalTheme = (await api(token, "GET", "/settings/theme")).theme;
-  originalProfilesView = (await api(token, "GET", "/settings/print-profiles-view")).view;
   // Explore and Chats in the sidebar, and switched on under Administration -> Social.
   const social = await api(token, "GET", "/social/settings");
-  originalSocial = { enabled: social.enabled, chats: social.chats };
-  await api(token, "PATCH", "/social/settings", { enabled: true, chats: true });
-  // The models page shows the category tree, not folders.
-  originalView = (await api(token, "GET", "/settings/categories-view")).view;
-  await api(token, "PATCH", "/settings/categories-view", { view: "categories" });
+  // Only when it's off: each change is logged for the instance's admins.
+  const switched = !social.enabled || !social.chats;
+  if (switched) {
+    originalSocial = { enabled: social.enabled, chats: social.chats };
+    await api(token, "PATCH", "/social/settings", { enabled: true, chats: true });
+  }
 
   // Picked from the library when not given; there's no way to look up a model whose description AI rewrote.
   optionalIds.generativeModel ??= (await api(token, "GET", "/prints?generative=1&limit=1"))[0]?.id;
@@ -1118,9 +1285,9 @@ try {
     .then((designs) => designs.find((design) => design.feature_count > 0)?.id)
     .catch(() => undefined);
 
-  const ctx = { displayName, ...optionalIds, api: (method, url, body) => api(token, method, url, body) };
+  const ctx = { displayName, settings, ...optionalIds, api: (method, url, body) => api(token, method, url, body) };
   for (const theme of themes) {
-    await api(token, "PATCH", "/settings/theme", { theme });
+    settings.theme = theme;
     await page.emulateMedia({ colorScheme: theme });
     fs.mkdirSync(path.join(outDir, theme), { recursive: true });
     for (const shot of shots.filter((s) => !s.guide || theme === "light")) {
@@ -1159,21 +1326,6 @@ try {
   console.log(`Saved to ${outDir}${failed ? `; ${failed} failed` : ""}`);
   if (failed) process.exitCode = 1;
 } finally {
-  if (token && originalTheme !== undefined) {
-    await api(token, "PATCH", "/settings/theme", { theme: originalTheme }).catch((err) =>
-      console.error(`Couldn't restore the account's theme (${originalTheme}): ${err.message}`),
-    );
-  }
-  if (token && originalView !== undefined) {
-    await api(token, "PATCH", "/settings/categories-view", { view: originalView }).catch((err) =>
-      console.error(`Couldn't restore the Categories/Folders choice (${originalView}): ${err.message}`),
-    );
-  }
-  if (token && originalProfilesView !== undefined) {
-    await api(token, "PATCH", "/settings/print-profiles-view", { view: originalProfilesView }).catch((err) =>
-      console.error(`Couldn't restore the print profiles layout (${originalProfilesView}): ${err.message}`),
-    );
-  }
   if (token && originalSocial !== undefined) {
     await api(token, "PATCH", "/social/settings", originalSocial).catch((err) =>
       console.error(`Couldn't restore social features (${JSON.stringify(originalSocial)}): ${err.message}`),

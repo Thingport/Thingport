@@ -6,6 +6,11 @@ day or week. Automatic backups are off until you turn them on.
 
 People can keep working while a backup is made. Only for its last moments, usually seconds, do saves wait.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/70_admin_backups.png">
+  <img src="../../frontend/src/assets/screenshots/light/70_admin_backups.png" alt="Administration, Backups: one backup file to download, automatic backups every night to this server, Google Drive and Cloudflare R2, and a week of backups to restore from" width="100%">
+</picture>
+
 ## Make a backup file
 
 1. Open **Administration → Backups** and click **Create file** under **One backup file**.

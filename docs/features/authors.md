@@ -40,6 +40,11 @@ Thingport never joins authors by itself. Once joined:
   name its licence credits.
 - **It's me!** on one site counts for all of them. Two authors that different people said they are can't be joined.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/73_author_sites.png">
+  <img src="../../frontend/src/assets/screenshots/light/73_author_sites.png" alt="An author's page listing the two sites they're on, MakerWorld and Printables, with the models from both beside it" width="100%">
+</picture>
+
 ## Your own designs
 
 If you publish models yourself, open your author page and choose **It's me!**. Your designs then show up under

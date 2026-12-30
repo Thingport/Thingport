@@ -34,6 +34,8 @@ import tools from "../../../../frontend/src/assets/screenshots/light/30_admin_to
 import toolsDark from "../../../../frontend/src/assets/screenshots/dark/30_admin_tools.png";
 import social from "../../../../frontend/src/assets/screenshots/light/53_admin_social.png";
 import socialDark from "../../../../frontend/src/assets/screenshots/dark/53_admin_social.png";
+import backups from "../../../../frontend/src/assets/screenshots/light/70_admin_backups.png";
+import backupsDark from "../../../../frontend/src/assets/screenshots/dark/70_admin_backups.png";
 import migrate from "../../../../frontend/src/assets/screenshots/light/54_admin_migrate.png";
 import migrateDark from "../../../../frontend/src/assets/screenshots/dark/54_admin_migrate.png";
 
@@ -98,6 +100,27 @@ const SECTIONS: FeatureSection[] = [
     alt: "The Storage page with the folder structure builder",
   },
   {
+    id: "backups",
+    short: "Backups",
+    icon: "download",
+    title: "Back everything up, and bring it back",
+    intro:
+      "Every model, picture, account and setting, saved together: in one file you download, or every day or week on its own.",
+    points: [
+      "Automatic backups run daily or weekly at the time you pick, and keep the last 3, 7, 14 or 30.",
+      "Save to this server, another disk, Google Drive, or an S3 bucket at Amazon, Cloudflare R2, Backblaze B2 or a server of your own, and to several of them at once.",
+      "Encrypt the copies with a password before they leave the server, if you like.",
+      "Short on disk? Keep no copy on the server, and backups go straight to the places you've connected.",
+      "Restore takes everything back to the moment of a backup, and offers to back up the current library first.",
+      "Restore from a file brings a downloaded backup back, here or on a new server.",
+      "If an automatic backup or a copy fails, every admin gets a notification, and the page says why.",
+    ],
+    link: { label: "Back up Thingport", href: url("docs/guides/backups/") },
+    image: backups,
+    dark: backupsDark,
+    alt: "The Backups page: automatic backups every night to this server, Google Drive and Cloudflare R2, and a week of them to restore from",
+  },
+  {
     id: "auth",
     short: "Auth",
     icon: "key",
@@ -142,9 +165,10 @@ const SECTIONS: FeatureSection[] = [
     title: "Connect an AI model",
     intro: "Add the AI models Thingport may use, then switch on the features you want.",
     points: [
-      "Any OpenAI-compatible API: Ollama, LM Studio or vLLM on your own hardware, or OpenAI, OpenRouter, Gemini and others. Claude too, through Anthropic's own API.",
+      "Any OpenAI-compatible API: Ollama, LM Studio or vLLM on your own hardware, or OpenAI, OpenRouter, Gemini and others. Claude too, through Anthropic's own API, and decision models, which only categorize, fast and cheaply.",
       "Test a connection before saving it, keep several models, and pick which one each feature uses.",
       "AI categorization and Improved descriptions, each with its own mode, import setting and image sharing.",
+      "Choose what Improved descriptions may change, down to the language it translates to and the ones it leaves alone, and add instructions of your own.",
       "The Studio assistant, with the AIs it offers and the one picked first, and a compact tool set for a small local model.",
       "A Manage tab per feature to run it over the library and review what it suggested.",
     ],
@@ -197,6 +221,7 @@ const SECTIONS: FeatureSection[] = [
       "Turn on Social features, and people can keep a collection private, share it with the people they pick or make it public, and find what's shared on Explore.",
       "Turn on Chats under it for direct messages and the rooms admins make.",
       "Connected instances pairs this one with other Thingport instances: answer Requests, check, pause or disconnect Partners, and see the instances you Blocked.",
+      "Turn on Share links, and people can open one of their models to anyone with a link, no account needed. You see everyone's links and can delete any.",
       "Turn on Achievements, with social features or without, and everyone gets badges for what they do, starting with what they'd already earned.",
     ],
     link: { label: "Set up connected instances", href: url("docs/guides/connected-instances/") },
