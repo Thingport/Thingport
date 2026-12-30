@@ -326,6 +326,18 @@ describe("the single-model panel", () => {
       expect(last()).toContain("be saved.");
     });
 
+    it.each(["profile_added", "already_imported"])(
+      "says so too where the import ends as %s",
+      async (import_outcome) => {
+        contentModules.printables = { loadComments: async () => said };
+        answers.IMPORT_SINGLE = { id: "print1", import_outcome, comments_failed: true };
+        commentsBox.checked = true;
+        await panelWith({});
+        await click("import");
+        expect(last()).toContain("be saved.");
+      },
+    );
+
     it("sends them once with several profiles", async () => {
       withProfiles(1);
       contentModules.snapmaker = { ...contentModules.makerworld, loadComments: async () => said };

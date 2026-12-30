@@ -468,13 +468,14 @@ async function importChosen(
     // tab when the instance isn't shown it.
     const type = classification.provider === MANIFESTS.thingiverse.id ? "IMPORT_THINGIVERSE_THING" : "IMPORT_SINGLE";
     const print = await request(type, { url, entries: opts?.entries, collectionId, resolved, comments, title });
+    const unsaved = failed || print?.comments_failed ? t("commentsNotSaved") : "";
     const link = print ? `${instanceUrl}/models/${print.id}` : `${instanceUrl}/models`;
     if (print?.import_outcome === "profile_added") {
-      renderPanel(successHtml(link, t("profileFileAdded"), t("profileAdded")));
+      renderPanel(successHtml(link, `${t("profileFileAdded")} ${unsaved}`.trim(), t("profileAdded")));
     } else if (print?.import_outcome === "already_imported") {
-      renderPanel(successHtml(link, t("profileFileAlreadyAdded"), t("alreadyInLibrary")));
+      renderPanel(successHtml(link, `${t("profileFileAlreadyAdded")} ${unsaved}`.trim(), t("alreadyInLibrary")));
     } else {
-      renderPanel(successHtml(link, failed || print?.comments_failed ? t("commentsNotSaved") : null));
+      renderPanel(successHtml(link, unsaved || null));
     }
   } catch (err) {
     if (err instanceof Error && err.message === IMPORT_PAUSED) renderPanel(pausedHtml(instanceUrl));

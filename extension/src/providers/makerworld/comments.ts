@@ -1,4 +1,4 @@
-import { COMMENTS_LIMIT, type PageComment, type PageComments } from "../../content/comments";
+import { COMMENTS_LIMIT, COMMENTS_TIME_LIMIT_MS, type PageComment, type PageComments } from "../../content/comments";
 import { providerCredentialRequest } from "../../shared/providerCredentialRequest";
 import { MANIFESTS } from "../index.generated";
 import { MAKERWORLD_CLIENT_HEADERS } from "./downloadResolver";
@@ -7,8 +7,6 @@ import { loadMakerworldDesignForPage } from "./pageData";
 // The most replies MakerWorld gives at once, and how many comments are asked for theirs at a time.
 const REPLIES_LIMIT = 50;
 const REPLIES_AT_ONCE = 5;
-// Short of what the import waits, so a popular model's comments still go in when their replies take too long.
-const TIME_LIMIT_MS = 15_000;
 
 type Person = { uid?: string | number; name?: string } | null;
 /** A comment, a print profile's rating (the one with a score), or a reply to either. */
@@ -39,7 +37,7 @@ async function ask<T>(path: string, signal: AbortSignal): Promise<T> {
 /** The model's comments and ratings, by the requests its own page makes for them: one for them all, then one for each
  *  that has more replies than came with it. */
 export async function loadMakerworldComments(url: string): Promise<PageComments> {
-  const signal = AbortSignal.timeout(TIME_LIMIT_MS);
+  const signal = AbortSignal.timeout(COMMENTS_TIME_LIMIT_MS);
   const design = (await loadMakerworldDesignForPage(url))?.design;
   if (design?.id == null) throw new Error("No design on the page");
   const { hits, total = 0 } = await ask<Answer>(

@@ -22,6 +22,9 @@ export type PageComments = { comments: PageComment[]; more: boolean };
 /** How many of a model's comments are kept, replies not counted. */
 export const COMMENTS_LIMIT = 100;
 
+/** How long a site is asked for them: short of what the import waits, so nothing is asked once it has gone on. */
+export const COMMENTS_TIME_LIMIT_MS = 15_000;
+
 /** Anyone's words, kept as words: nothing in them makes a picture, a link with another name, a heading or a list. */
 function plain(text: string): string {
   return text
@@ -56,7 +59,9 @@ function commentMarkdown(comment: PageComment): string {
 
 /** Null where there's nothing to keep: stars alone say nothing. */
 export function commentsMarkdown({ comments, more }: PageComments, pageUrl: string, savedAt: Date): string | null {
-  const said = comments.filter((comment) => comment.text.trim() || comment.pictures?.length || comment.replies.length);
+  const said = comments.filter(
+    ({ text, pictures, replies, repliesLeft }) => text.trim() || pictures?.length || replies.length || repliesLeft,
+  );
   if (!said.length) return null;
   const intro = `Saved from <${pageUrl.split(/[?#]/)[0]}> on ${savedAt.toISOString().slice(0, 10)}.`;
   return [

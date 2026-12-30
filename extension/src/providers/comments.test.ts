@@ -136,10 +136,25 @@ describe("Printables' comments", () => {
     });
   });
 
-  it("stops at a hundred", async () => {
-    answer = () => printablesPage(20);
+  it.each([
+    [0, false],
+    [1, true],
+  ])("stops at a hundred, and says there are more only where there are: %i past them", async (past, there) => {
+    answer = (offset) => printablesPage(offset < 100 ? 20 : past);
     const { comments, more } = await loadPrintables();
-    expect([comments.length, more, offsets().length]).toEqual([100, true, 5]);
+    expect([comments.length, more]).toEqual([100, there]);
+  });
+
+  it("asks for no further page once the time is up", async () => {
+    const timer = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timer.signal);
+    answer = (offset) => {
+      timer.abort();
+      return printablesPage(offset ? 0 : 20);
+    };
+    const loaded = await loadPrintables().catch(() => null);
+    timeout.mockRestore();
+    expect([loaded, requests.length]).toEqual([null, 1]);
   });
 
   it("throws where Printables gives no model", async () => {

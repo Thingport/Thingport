@@ -60,6 +60,10 @@ describe("a page's comments as Markdown", () => {
     expect(markdown([comment("Hi")], true)).toContain("The page has more comments than these.");
   });
 
+  it("keeps a rating of stars alone whose replies are missing, to say so", () => {
+    expect(markdown([comment("", { stars: 5, repliesLeft: 2 })])).toContain("_Replies not saved: 2_");
+  });
+
   it("leaves out a comment without words, and makes no file of none", () => {
     expect(markdown([comment(" "), comment("Hi")])?.match(/\*\*Ann\*\*/g)).toHaveLength(1);
     expect(markdown([comment("")])).toBeNull();

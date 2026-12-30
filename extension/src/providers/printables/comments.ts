@@ -1,4 +1,4 @@
-import { COMMENTS_LIMIT, type PageComment, type PageComments } from "../../content/comments";
+import { COMMENTS_LIMIT, COMMENTS_TIME_LIMIT_MS, type PageComment, type PageComments } from "../../content/comments";
 import { graphql } from "./adaptSite";
 import { mediaUrl } from "./content";
 import { parsePrintablesModelUrl } from "./urls.generated";
@@ -25,10 +25,11 @@ type Answer = { user?: { id?: string } | null; comments?: Comment[] | null } | n
 export async function loadPrintablesComments(url: string): Promise<PageComments> {
   const id = parsePrintablesModelUrl(url)?.modelId;
   if (!id) throw new Error("Not a Printables model");
+  const signal = AbortSignal.timeout(COMMENTS_TIME_LIMIT_MS);
   const comments: PageComment[] = [];
   for (;;) {
     const variables = { id, limit: PAGE_SIZE, offset: comments.length };
-    const print = (await graphql(COMMENTS_QUERY, variables)).print as Answer;
+    const print = (await graphql(COMMENTS_QUERY, variables, signal)).print as Answer;
     if (!Array.isArray(print?.comments)) throw new Error("Printables gave no comments");
     const commentOf = ({ text, created, author, images, replies }: Comment): PageComment => ({
       author: author?.publicUsername ?? "",
@@ -39,7 +40,7 @@ export async function loadPrintablesComments(url: string): Promise<PageComments>
       replies: (replies ?? []).map(commentOf),
     });
     comments.push(...print.comments.map(commentOf));
-    const more = print.comments.length === PAGE_SIZE;
-    if (!more || comments.length >= COMMENTS_LIMIT) return { comments, more };
+    const more = comments.length > COMMENTS_LIMIT;
+    if (more || print.comments.length < PAGE_SIZE) return { comments: comments.slice(0, COMMENTS_LIMIT), more };
   }
 }

@@ -21,21 +21,31 @@ const LINK_MUTATION =
 
 type Answer = { data?: Record<string, unknown> | null; errors?: { message?: string }[] };
 
-async function ask(query: string, variables: Record<string, unknown>, token: string | null): Promise<Answer> {
+async function ask(
+  query: string,
+  variables: Record<string, unknown>,
+  token: string | null,
+  signal?: AbortSignal,
+): Promise<Answer> {
   const res = await providerCredentialRequest("printables-api", GRAPHQL_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ query, variables }),
+    signal,
   });
   if (!res.ok) throw new Error(t("adaptSite.answeredHttp", { site: "Printables", status: res.status }));
   return (await res.json()) as Answer;
 }
 
 /** Signed in where the user is; a session Printables no longer takes is left out, as it would refuse everything. */
-export async function graphql(query: string, variables: Record<string, unknown>): Promise<Record<string, unknown>> {
+export async function graphql(
+  query: string,
+  variables: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<Record<string, unknown>> {
   const token = await printablesToken();
-  let answer = await ask(query, variables, token).catch((err: unknown) => (token ? null : Promise.reject(err)));
-  if (token && !answer?.data) answer = await ask(query, variables, null);
+  let answer = await ask(query, variables, token, signal).catch((err: unknown) => (token ? null : Promise.reject(err)));
+  if (token && !answer?.data) answer = await ask(query, variables, null, signal);
   if (!answer?.data) throw new Error(answer?.errors?.[0]?.message || t("printablesNoData"));
   return answer.data;
 }
