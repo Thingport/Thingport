@@ -1,7 +1,8 @@
 name: Website
 
 # Builds the static site in web/ and deploys it to GitHub Pages, when web/ or anything it renders
-# or embeds changes (docs, READMEs, compose files, install.sh, logos, screenshots).
+# or embeds changes (docs, READMEs, compose files, install.sh, logos, screenshots). The other languages go to Cloudflare,
+# each on its subdomain, once the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets are there (web/README.md).
 on:
   push:
     branches: [main]
@@ -79,6 +80,10 @@ jobs:
     # A main -> develop back-merge only brings release commits main already tested.
     if: github.head_ref != 'main' && github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    outputs:
+      translations: ${{ steps.translations.outputs.deploy }}
+    env:
+      HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -96,6 +101,22 @@ jobs:
         working-directory: web
       - run: npx astro check
         working-directory: web
+      # The English site offers only the languages whose site is up, whatever it answers. So a new one shows from the
+      # deploy after its first, which can be the daily one. Without the secrets, as on a fork, it offers none.
+      - id: translations
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "deploy=$HAS_CLOUDFLARE" >> "$GITHUB_OUTPUT"
+          languages=en
+          if [ "$HAS_CLOUDFLARE" = true ]; then
+            for dir in web/src/i18n/*/; do
+              code=$(basename "$dir")
+              if curl -s -o /dev/null --retry 3 --retry-all-errors --max-time 15 "https://$code.thingport.net/"; then
+                languages="$languages $code"
+              fi
+            done
+          fi
+          echo "SITE_LANGUAGES=$languages" | tee -a "$GITHUB_ENV"
       - run: npm run build
         working-directory: web
         env:
@@ -104,14 +125,48 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path || (github.event_name != 'pull_request' && '/' || '') }}
           # The star count on the GitHub button (src/lib/github.mjs); a token lifts the API's anonymous rate limit.
           GITHUB_TOKEN: ${{ github.token }}
+          SHOW_FUTURE_POSTS: ${{ github.event_name == 'pull_request' }}
+      # What each language lacks. It fails only on a page that's mostly in English without being listed as that.
+      - if: github.event_name == 'pull_request'
+        run: npm run -s i18n -- --check 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        working-directory: web
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
+      # A pull request only checks that they build.
+      - if: github.event_name == 'pull_request'
+        run: npm run build:translations
+        working-directory: web
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
-  deploy:
-    if: github.event_name != 'pull_request' && github.event_name != 'schedule'
+  # Before the English site, whose language menu links to them. Only from main, as Pages' own environment has it.
+  translations:
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.translations == 'true'
     needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build:translations -- --deploy
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # Whether or not the other languages went out.
+  deploy:
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request' && github.event_name != 'schedule' }}
+    needs: [build, translations]
     runs-on: ubuntu-latest
     permissions:
       pages: write

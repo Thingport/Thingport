@@ -21,9 +21,9 @@ FlareSolverr in the same stack.
 
    | Setting     | Default                                   | What it's for                                                                          |
    | ----------- | ----------------------------------------- | -------------------------------------------------------------------------------------- |
-   | Web port    | `8580`                                    | The port you open Thingport on. Change it if something else uses it.                   |
-   | Data        | `/mnt/user/appdata/thingport-app/data`    | Thingport's database and sign-in secret.                                               |
-   | Storage     | `/mnt/user/appdata/thingport-app/storage` | Your models and their pictures. It grows with your library, so pick a share with room. |
+   | `Web port`  | `8580`                                    | The port you open Thingport on. Change it if something else uses it.                   |
+   | `Data`      | `/mnt/user/appdata/thingport-app/data`    | Thingport's database and sign-in secret.                                               |
+   | `Storage`   | `/mnt/user/appdata/thingport-app/storage` | Your models and their pictures. It grows with your library, so pick a share with room. |
    | PUID / PGID | `99` / `100`                              | Unraid's `nobody` and `users`. Leave them unless your shares belong to someone else.   |
 
    The public address and the mail server are optional, among the advanced settings. You can also set both later in

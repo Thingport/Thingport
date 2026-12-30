@@ -28,4 +28,10 @@ import Icon from "./Icon.astro";
   .demo-link:hover {
     border-color: var(--accent);
   }
+  /* Longer words in the header: see SiteNav.astro. */
+  @media (min-width: 50rem) and (max-width: 71.99rem) {
+    :global(:root:not([lang="en"])) .demo-link {
+      display: none;
+    }
+  }
 </style>

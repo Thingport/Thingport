@@ -42,7 +42,7 @@ h3,
 h4 {
   color: var(--heading);
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: var(--display-weight);
   line-height: 1.2;
   letter-spacing: -0.01em;
   margin: 0 0 0.6em;

@@ -1,0 +1,127 @@
+---
+// A bar over the page for a visitor whose browser, or an earlier pick, prefers another of the site's languages: it says
+// so in that language, and links to the page in it. Never a redirect, which would keep people and search engines from
+// the page they asked for. Closed, it's gone until another language is picked.
+import { isTranslated, LANGUAGE, LANGUAGES, originOf, routeOf } from "../lib/languages.mjs";
+import { LANGUAGE_KEY } from "../lib/preferences.mjs";
+import Icon from "./Icon.astro";
+
+const route = routeOf(Astro.url.pathname, import.meta.env.BASE_URL);
+const shown = LANGUAGES.length > 1 && isTranslated(route) && !route.startsWith("404");
+const offers = Object.fromEntries(
+  LANGUAGES.map(({ code, tag, offer }) => [
+    code,
+    code === LANGUAGE.code ? null : { tag, href: `${originOf(code)}/${route}`, words: offer },
+  ]),
+);
+---
+
+{
+  shown && (
+    <aside class="language-offer" hidden data-language-offer>
+      <p>
+        <span data-offer-text />
+        <a data-language="" data-offer-link href="" />
+      </p>
+      <button type="button" data-offer-close>
+        <Icon name="close" size={18} />
+      </button>
+    </aside>
+  )
+}
+
+<script is:inline define:vars={{ key: LANGUAGE_KEY, current: LANGUAGE.code, offers }}>
+  // Inline and right after the bar, so it's there from the first paint and nothing moves.
+  const bar = document.querySelector("[data-language-offer]");
+  let picked;
+  try {
+    picked = document.cookie.match(new RegExp("(?:^|; )" + key + "=([\\w-]+)"))?.[1];
+  } catch {
+    /* cookies blocked */
+  }
+  const wanted = [picked, ...(navigator.languages ?? [])]
+    .map((tag) => tag?.toLowerCase().split("-")[0])
+    .find((code) => code in offers);
+  const offer = offers[wanted];
+  if (bar && offer) {
+    const [text, link, close] = offer.words;
+    const anchor = bar.querySelector("[data-offer-link]");
+    bar.querySelector("[data-offer-text]").textContent = text;
+    Object.assign(anchor, { textContent: link, href: offer.href, hreflang: offer.tag });
+    anchor.dataset.language = wanted;
+    bar.querySelector("[data-offer-close]").setAttribute("aria-label", close);
+    bar.lang = offer.tag;
+    bar.hidden = false;
+    document.documentElement.dataset.offer = "";
+  }
+</script>
+
+<script>
+  import { LANGUAGE_KEY, setPreference } from "../lib/preferences.mjs";
+
+  const bar = document.querySelector<HTMLElement>("[data-language-offer]");
+  bar?.querySelector("[data-offer-close]")!.addEventListener("click", () => {
+    // Staying is a pick too: this page's language.
+    setPreference(LANGUAGE_KEY, document.documentElement.lang.split("-")[0]);
+    bar.hidden = true;
+    delete document.documentElement.dataset.offer;
+  });
+</script>
+
+<style>
+  .language-offer {
+    display: flex;
+    align-items: center;
+    height: var(--offer-height);
+    padding-inline: 1.5rem;
+    /* On the panel, for the docs' header, which the page scrolls under. */
+    background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel);
+    border-bottom: 1px solid var(--border);
+    color: var(--heading);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
+  .language-offer[hidden] {
+    display: none;
+  }
+  p {
+    flex: 1;
+    margin: 0;
+    text-align: center;
+  }
+  a {
+    margin-inline-start: 0.5rem;
+    color: var(--link);
+    font-weight: 700;
+    white-space: nowrap;
+    text-underline-offset: 0.18em;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    margin-inline-end: -0.4rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--accent-soft);
+    color: var(--heading);
+  }
+  @media (max-width: 49.99rem) {
+    .language-offer {
+      padding-inline: 1rem;
+      font-size: 0.85rem;
+    }
+    p {
+      text-align: start;
+    }
+  }
+</style>

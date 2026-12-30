@@ -2,9 +2,16 @@
 // Search on the site's own pages (home, features, blog, community), over the same Pagefind index as the docs'
 // header search: docs, blog posts, the feature tour and the gallery.
 import Icon from "./Icon.astro";
+
+// Pagefind's own words, as Starlight has them for its search (src/content/i18n/), so both say the same.
+const words = Object.fromEntries(
+  Object.entries(Astro.locals.t.all())
+    .filter(([key]) => key.startsWith("pagefind."))
+    .map(([key, value]) => [key.slice("pagefind.".length), value]),
+);
 ---
 
-<site-wide-search>
+<site-wide-search data-words={JSON.stringify({ placeholder: Astro.locals.t("search.label"), ...words })}>
   <button class="open" type="button" aria-label="Search" aria-keyshortcuts="Control+K" data-open>
     <Icon name="magnifier" size={16} />
     <span class="label">Search</span>
@@ -55,6 +62,7 @@ import Icon from "./Icon.astro";
           bundlePath: `${base}pagefind/`,
           showImages: false,
           showSubResults: true,
+          translations: JSON.parse(this.dataset.words!),
         });
       };
 
@@ -140,6 +148,12 @@ import Icon from "./Icon.astro";
   }
   /* Until the field has room for it, the shortcut makes way for the label. */
   @media (min-width: 50rem) and (max-width: 63.99rem) {
+    site-wide-search .keys {
+      display: none;
+    }
+  }
+  /* Squeezed by a longer nav, as in the translations: the shortcut goes first. */
+  @container (max-width: 9rem) {
     site-wide-search .keys {
       display: none;
     }

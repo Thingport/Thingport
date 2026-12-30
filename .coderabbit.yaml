@@ -101,6 +101,15 @@ reviews:
         secure contexts (`navigator.clipboard`, `crypto.randomUUID`, `crypto.subtle`) used without a fallback, and
         an extension CSP that brings back `upgrade-insecure-requests`. Requiring https for third-party URLs is fine.
 
+    # For the pull requests that bring the website's translations. Afterwards they're left out, as the app's are.
+    - path: "web/src/{i18n,content/i18n}/**/*.json"
+      instructions: |
+        Translations of the website: each key is the English text, each value its translation into the language of the
+        folder or file. A wrong translation is a finding here, wording included: one that changes or loses the
+        meaning, is left in English by mistake, has a spelling or grammar mistake, or calls one thing by different
+        names. Numbered tags such as `<1>…</1>` are links and icons: they may move within the sentence, but must stay
+        around the words they belong to. Product names, code, paths and menu names in English are left as they are.
+
     - path: "backend/**"
       instructions: |
         Express + Prisma + TypeScript API. Check routes for missing authentication/authorisation (the app

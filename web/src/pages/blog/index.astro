@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Icon from "../../components/Icon.astro";
+import { isTranslated } from "../../lib/languages.mjs";
 import { formatDate, url } from "../../lib/url";
 import { isVisiblePost } from "../../lib/posts.mjs";
 
@@ -24,7 +25,7 @@ const posts = (await getCollection("blog", isVisiblePost)).sort(
       {
         posts.map((post) => (
           <li>
-            <article class="card post">
+            <article class="card post" data-untranslated={isTranslated(`blog/${post.id}/`) ? undefined : ""}>
               <time class="muted" datetime={post.data.pubDate.toISOString()}>
                 {formatDate(post.data.pubDate)}
               </time>

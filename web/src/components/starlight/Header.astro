@@ -5,11 +5,14 @@ import Search from "@astrojs/starlight/components/Search.astro";
 import { url } from "../../lib/url";
 import DemoLink from "../DemoLink.astro";
 import GitHubStars from "../GitHubStars.astro";
+import LanguageOffer from "../LanguageOffer.astro";
+import LanguageSwitch from "../LanguageSwitch.astro";
 import Logo from "../Logo.astro";
 import SiteNav from "../SiteNav.astro";
 import ThemeToggle from "../ThemeToggle.astro";
 ---
 
+<div class="offer print:hidden"><LanguageOffer /></div>
 <div class="bar">
   <a class="brand" href={url()} aria-label="Thingport home"><Logo seasonal height={28} /></a>
   <SiteNav class="header-nav" />
@@ -17,11 +20,17 @@ import ThemeToggle from "../ThemeToggle.astro";
   <div class="actions print:hidden">
     <DemoLink />
     <GitHubStars />
+    <LanguageSwitch />
     <ThemeToggle />
   </div>
 </div>
 
 <style>
+  /* Over the bar, in the header, which is fixed to the window: starlight.css makes the header taller by it. */
+  .offer {
+    position: absolute;
+    inset: 0 0 auto;
+  }
   .bar {
     display: flex;
     align-items: center;
@@ -75,7 +84,8 @@ import ThemeToggle from "../ThemeToggle.astro";
       gap: 0.5rem;
     }
     .search {
-      flex: 0 1 18.75rem;
+      flex: 0 1000 18.75rem;
+      min-width: 2.4rem;
       margin-inline-start: auto;
       container-type: inline-size;
     }
@@ -115,11 +125,32 @@ import ThemeToggle from "../ThemeToggle.astro";
       }
     }
     /* As in the site's header: the demo link makes way too, or the search would shrink to nothing. */
-    @media (max-width: 55.99rem) {
+    @media (max-width: 57.99rem) {
       .bar {
         gap: 0.75rem;
       }
       .actions :global(.demo-link) {
+        display: none;
+      }
+    }
+    @media (max-width: 53.99rem) {
+      .bar {
+        gap: 0.5rem;
+        padding-inline: 1rem;
+      }
+      .actions {
+        gap: 0.35rem;
+      }
+      .actions :global(.github-stars .count) {
+        display: none;
+      }
+      :global(:root:not([lang="en"])) .actions :global(.github-stars) {
+        display: none;
+      }
+    }
+    /* Squeezed by a longer nav, as in the translations: the shortcut goes first. */
+    @container (max-width: 9rem) {
+      .search :global(button[data-open-modal] > kbd) {
         display: none;
       }
     }
