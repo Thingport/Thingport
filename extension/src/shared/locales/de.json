@@ -256,7 +256,7 @@
   "scriptWithheldShort": "Der Autor teilt das Skript nicht, daher kann es nicht importiert werden.",
   "scriptSharedExplainer": "Dieses Modell wurde aus einem Skript erzeugt, und sein Ersteller hat es geteilt – das Skript kommt also mit, und du kannst das Modell mit deinen eigenen Werten neu erzeugen.",
   "scriptWithheldExplainer": "Dieses Modell wurde aus einem Skript erzeugt, aber sein Ersteller teilt es nicht, daher kann das Skript nicht importiert werden. Das Modell selbst kommt wie gewohnt – nur neu anpassen lässt es sich nicht.",
-  "scriptNoScad": "Nein",
+  "scriptNoScad": "Kein",
   "scriptScadIncluded": "SCAD enthalten",
   "fabNotSetUp": "Thingport Grab ist noch nicht eingerichtet",
   "fabCannotSignIn": "Thingport Grab kann sich nicht bei deiner Thingport-Instanz anmelden",
