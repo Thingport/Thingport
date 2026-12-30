@@ -36,10 +36,10 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: bridge/go.mod
       - name: Test
@@ -72,11 +72,11 @@ jobs:
             os: macos-latest
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release.outputs.ref || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: bridge/go.mod
       - name: Build
@@ -92,6 +92,8 @@ jobs:
               CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "$LDFLAGS" -o dist/thingport-bridge-linux-amd64 ./cmd/thingport-bridge
               ;;
             macos)
+              # The oldest macOS Go 1.27 runs on. Without it the binary asks for the runner's own version.
+              export CGO_CFLAGS="-O2 -g -mmacosx-version-min=13.0" CGO_LDFLAGS="-O2 -g -mmacosx-version-min=13.0"
               CGO_ENABLED=1 GOARCH=arm64 go build -ldflags "$LDFLAGS" -o dist/thingport-bridge-darwin-arm64 ./cmd/thingport-bridge
               CGO_ENABLED=1 GOARCH=amd64 go build -ldflags "$LDFLAGS" -o dist/thingport-bridge-darwin-amd64 ./cmd/thingport-bridge
               lipo -create -output dist/thingport-bridge-macos dist/thingport-bridge-darwin-arm64 dist/thingport-bridge-darwin-amd64
@@ -100,7 +102,7 @@ jobs:
               rm dist/thingport-bridge-darwin-*
               ;;
           esac
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bridge-${{ matrix.target }}
           path: bridge/dist/thingport-bridge-*
@@ -119,7 +121,7 @@ jobs:
       TAG: thingport-bridge-v${{ needs.release.outputs.version }}
       REF: ${{ needs.release.outputs.ref }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: release
           merge-multiple: true

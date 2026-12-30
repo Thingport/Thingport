@@ -127,7 +127,7 @@ you want nothing left behind:
 
 ## Build
 
-You need Go installed (1.21+ recommended). macOS builds also need Xcode's command line tools
+You need Go 1.27 or newer. macOS builds also need Xcode's command line tools
 (`xcode-select --install`) since the URL-open handling uses Cocoa via cgo, and can only be built
 on macOS itself.
 
