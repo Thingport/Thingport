@@ -1,6 +1,7 @@
 // Files that import each other in a loop can only be loaded in one order, so moving an import can leave one of them
 // half made. `npm run cycles:check` fails on a loop that isn't in import-cycles.json, on a file joining one that is, and
-// on one that shrank, until it's written down smaller. Imports of types alone, and `await import()`, don't count.
+// on one that shrank or came apart, until it's written down smaller. Imports of types alone, and `await import()`, don't
+// count.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,10 +74,10 @@ if (process.argv.includes("--write")) {
     const joined = loop.filter((file) => !before.includes(file));
     if (joined.length) problems.push(`These now import each other in a loop: ${joined.join(", ")} (with ${loop[0]})`);
   }
-  const looped = new Set(loops.flat());
-  const free = known.flat().filter((file) => !looped.has(file));
-  if (free.length)
-    problems.push(`No longer in a loop, so take them off with \`npm run cycles:write\`: ${free.join(", ")}`);
+  for (const group of known) {
+    if (loops.some((loop) => group.every((file) => loop.includes(file)))) continue;
+    problems.push(`This loop is smaller now, so write that down with \`npm run cycles:write\`: ${group.join(", ")}`);
+  }
   if (problems.length) {
     console.error(problems.join("\n"));
     console.error("Import the part both need from a file of its own, or with `import type` when only types are used.");
