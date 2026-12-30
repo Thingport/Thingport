@@ -7,15 +7,22 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
+import Skeleton from "@mui/material/Skeleton";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DownloadIcon from "@mui/icons-material/Download";
-import CodeEditor from "../CodeEditor";
+import { onDemand } from "../onDemand";
 import { copyText } from "../../utils/clipboard";
 import { saveBytesToDisk } from "../../utils/downloadResponse";
+
+// The app isn't reloaded for it: the customizer behind this dialog holds what's been picked.
+const CodeEditor = onDemand(() => import("../CodeEditor"), {
+  fallback: <Skeleton variant="rectangular" sx={{ height: "100%" }} />,
+  autoReload: false,
+});
 
 type Props = {
   name: string;

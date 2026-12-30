@@ -8,7 +8,9 @@
       "apiUnreachable": "API nepasiekiamas. Įsitikinkite, kad API konteineris veikia ir pasiekiamas.",
       "backToLibrary": "Grįžti į biblioteką",
       "backToTop": "Grįžti į viršų",
-      "sessionExpired": "Jūsų sesija baigėsi. Prašome prisijungti iš naujo."
+      "sessionExpired": "Jūsų sesija baigėsi. Prašome prisijungti iš naujo.",
+      "loadFailed": "Nepavyko įkelti šios Thingport dalies.",
+      "reload": "Įkelti iš naujo"
     },
     "auth": {
       "subtitle": "Prisijunkite, kad tęstumėte",
@@ -484,7 +486,8 @@
         "subtitle": "Pasirinkite kalbą, naudojamą visame Thingport.",
         "search": "Ieškoti kalbų",
         "noMatch": "Tokios kalbos nėra",
-        "translated": "Išversta {{percent}}%"
+        "translated": "Išversta {{percent}}%",
+        "loadFailed": "Nepavyko įkelti šios kalbos. Patikrinkite ryšį ir bandykite dar kartą."
       },
       "slicer": {
         "failed": "Nepavyko išsaugoti -- bandykite dar kartą.",

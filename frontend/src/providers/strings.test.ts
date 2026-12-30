@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOCALES } from "../constants/languages";
+import { LOCALES } from "../i18n/allLocales";
 import { type AuthSlot, MANIFESTS, PROVIDER_IDS, type ProviderId, manifestOf } from "./index.generated";
 import { ACCOUNT_DIALOGS } from "./accountDialogs";
 import { tileSlot } from "./overrides";

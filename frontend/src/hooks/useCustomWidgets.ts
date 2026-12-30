@@ -3,6 +3,7 @@ import { widgetsApi, type CustomWidget, type WidgetSources } from "../api/widget
 import { matchLanguage } from "../constants/languages";
 import i18n from "../i18n";
 import { registerCustomWidgets } from "../pages/DashboardPage/widgets";
+import { onResetCustomWidgets } from "./resetCustomWidgets";
 
 type State = { sources: WidgetSources; widgets: CustomWidget[] };
 
@@ -45,13 +46,12 @@ function load(): Promise<State> {
   return request;
 }
 
-/** Forgets the previous account's widgets, scripts included; call on sign-in and sign-out. */
-export function resetCustomWidgets() {
+onResetCustomWidgets(() => {
   account++;
   cached = undefined;
   inFlight = null;
   registerCustomWidgets([]);
-}
+});
 
 /** The user's custom widgets, their own and installed ones. Null until loaded, so their panels don't flash "gone". */
 export function useCustomWidgets(): (State & { reload: () => Promise<void> }) | null {

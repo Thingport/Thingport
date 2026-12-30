@@ -8,7 +8,9 @@
       "apiUnreachable": "无法连接 API。请确认 API 容器正在运行且可以访问。",
       "backToLibrary": "返回模型库",
       "backToTop": "返回顶部",
-      "sessionExpired": "你的会话已过期。请重新登录。"
+      "sessionExpired": "你的会话已过期。请重新登录。",
+      "loadFailed": "无法加载 Thingport 的这一部分。",
+      "reload": "重新加载"
     },
     "auth": {
       "subtitle": "登录以继续",
@@ -459,7 +461,8 @@
         "subtitle": "选择 Thingport 各处使用的语言。",
         "search": "搜索语言",
         "noMatch": "没有匹配的语言",
-        "translated": "已翻译 {{percent}}%"
+        "translated": "已翻译 {{percent}}%",
+        "loadFailed": "无法加载该语言。请检查网络连接后重试。"
       },
       "slicer": {
         "failed": "保存失败，请重试。",

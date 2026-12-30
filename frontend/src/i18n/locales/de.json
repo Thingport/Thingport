@@ -8,7 +8,9 @@
       "apiUnreachable": "API nicht erreichbar. Stelle sicher, dass der API-Container läuft und erreichbar ist.",
       "backToLibrary": "Zurück zur Bibliothek",
       "backToTop": "Nach oben",
-      "sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."
+      "sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+      "loadFailed": "Dieser Teil von Thingport konnte nicht geladen werden.",
+      "reload": "Neu laden"
     },
     "auth": {
       "subtitle": "Melde dich an, um fortzufahren",
@@ -471,7 +473,8 @@
         "subtitle": "Wähle die Sprache für ganz Thingport.",
         "search": "Sprachen durchsuchen",
         "noMatch": "Keine Sprache passt",
-        "translated": "{{percent}} % übersetzt"
+        "translated": "{{percent}} % übersetzt",
+        "loadFailed": "Diese Sprache konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut."
       },
       "slicer": {
         "failed": "Speichern fehlgeschlagen – versuche es erneut.",

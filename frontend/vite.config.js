@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
+import { compressedAssets, translatedPercents } from "./vite-plugins.js";
 
 function normalizeHostEntry(entry) {
   try {
@@ -43,6 +44,7 @@ const resolvedAllowedHosts = parseAllowedHosts(
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
 export default defineConfig({
+  plugins: [translatedPercents(), compressedAssets()],
   // The OpenSCAD worker reaches the engine through dynamic imports, so its bundle has to be splittable.
   // Vite's default worker format is IIFE, which cannot be.
   worker: { format: "es" },
@@ -68,6 +70,10 @@ export default defineConfig({
     // the default, the few under 4 kB get inlined as data: URIs inside JS chunks instead, which still works but
     // turns three of BOSL2's files -- std.scad among them -- into something quite different from the rest.
     assetsInlineLimit: (filePath) => (filePath.endsWith(".scad") ? false : undefined),
+    rollupOptions: {
+      // Named by hash alone: ad blockers refuse files by name, and a page called Social or Share would never load.
+      output: { chunkFileNames: "assets/[hash].js" },
+    },
   },
   test: {
     // Serves the `?url` assets a test asks for, which in the browser the dev server would answer.

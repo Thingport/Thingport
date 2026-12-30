@@ -62,6 +62,14 @@ echo "1. On its own"
 start "${volumes[@]}"
 curl -fsS "$base/" | grep -q 'id="root"' || fail "the app's page isn't served"
 ok "the app and the API answer through nginx"
+script=$(curl -fsS "$base/" | grep -o '/assets/[^"]*\.js' | head -n 1)
+[ -n "$script" ] || fail "the app's page names no script"
+said=$(curl -fsS -D - -o /dev/null -H 'Accept-Encoding: gzip' "$base$script" | tr -d '\r')
+grep -qi '^content-encoding: gzip$' <<< "$said" || fail "the app's script isn't compressed: $said"
+grep -qi '^cache-control: .*immutable' <<< "$said" || fail "the app's script isn't kept for good: $said"
+said=$(curl -sS -o /dev/null -w '%{http_code}' "$base/assets/gone.js")
+[ "$said" = 404 ] || fail "a script an update removed got $said, not 404"
+ok "the app's files are compressed and kept, and one that's gone is a 404"
 said=$(head -c 2000000 /dev/zero | curl -sS -w ' %{http_code}' --data-binary @- "$base/api/upload-limit-check")
 case $said in
   *upload_too_large*' 413') ok "an upload over UPLOAD_MAX_MB gets the app's message" ;;

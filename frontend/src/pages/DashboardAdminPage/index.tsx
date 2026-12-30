@@ -8,7 +8,7 @@ import { widgetsApi, type WidgetSources } from "../../api/widgets";
 import HelpTip from "../../components/HelpTip";
 import SectionHeader from "../../components/SectionHeader";
 import { useToast } from "../../components/ToastProvider";
-import { resetCustomWidgets } from "../../hooks/useCustomWidgets";
+import { resetCustomWidgets } from "../../hooks/resetCustomWidgets";
 import WidgetSourceTile from "./WidgetSourceTile";
 import WidgetUsage from "./WidgetUsage";
 
