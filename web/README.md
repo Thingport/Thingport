@@ -94,7 +94,7 @@ nothing else, but it stays English on the other sites until it's translated agai
 npm run build                     # the English site, which the next two read
 npm run i18n                      # how much of each language is translated
 npm run i18n lt                   # the texts Lithuanian lacks, as JSON to fill in, by file
-npm run i18n lt -- --add new.json # adds the translations in new.json, English text to translation
+npm run i18n lt -- --add new.json # adds the translations in new.json: that JSON, filled in
 npm run i18n lt -- --tidy         # removes what the site no longer uses, and sorts the rest as the site has it
 ```
 
