@@ -7,6 +7,7 @@ import { setMyminifactoryApiKey } from "../src/providers/myminifactory/apiKey";
 import { prisma } from "../src/db";
 import { getMyminifactoryConnection, setUserMyminifactoryCookie } from "../src/providers/myminifactory/session";
 import { myminifactoryArchivesFrom } from "../src/providers/myminifactory/api";
+import { removeImports } from "./providers/removeImports";
 
 // MyMiniFactory import end to end: metadata from the API v2 shapes, files from /download, fetch mocked.
 
@@ -85,7 +86,7 @@ describe("importPrintFromUrl -- MyMiniFactory", () => {
     global.fetch = originalFetch;
     vi.restoreAllMocks();
     await setMyminifactoryApiKey(null);
-    await prisma.print.deleteMany({ where: { userId, sourceProvider: "myminifactory" } });
+    await removeImports(userId, "myminifactory");
   });
 
   it("fails clearly when no API key is configured", async () => {
@@ -173,7 +174,7 @@ describe("importPrintFromUrl -- MyMiniFactory, from the user's library", () => {
     vi.restoreAllMocks();
     await setMyminifactoryApiKey(null);
     await setUserMyminifactoryCookie(userId, null);
-    await prisma.print.deleteMany({ where: { userId, sourceProvider: "myminifactory" } });
+    await removeImports(userId, "myminifactory");
   });
 
   /** `library`: what downloadables answers -- the unpacked archive, "not owned" (401), or "signed out" (to login).
@@ -346,7 +347,7 @@ describe("importPrintFromUrl -- MyMiniFactory, from the user's library", () => {
       global.fetch = mockLibrary(options) as unknown as typeof fetch;
       const result = await importPrintFromUrl(userId, OBJECT_URL, { url: OBJECT_URL, tags: [] });
       expect(result.plates.map((plate) => plate.filename).toSorted()).toEqual(["moustache.stl", "skull.stl"]);
-      await prisma.print.deleteMany({ where: { userId, sourceProvider: "myminifactory" } });
+      await removeImports(userId, "myminifactory");
     }
   });
 

@@ -11,6 +11,7 @@ import {
 } from "../src/providers/snapmaker/session";
 import { plateThumbPath } from "../src/services/printService";
 import { plateAssetHome } from "../src/services/modelAssets";
+import { removeImports } from "./providers/removeImports";
 
 // Snapmaker Space import end to end: details and signed downloads in the shapes its site gets, fetch mocked.
 
@@ -130,7 +131,7 @@ describe("importPrintFromUrl -- Snapmaker Space", () => {
     vi.restoreAllMocks();
     await setUserSnapmakerToken(userId, null);
     await setUserSnapmakerToken(userId, null, "cn");
-    await prisma.print.deleteMany({ where: { userId, sourceProvider: "snapmaker" } });
+    await removeImports(userId, "snapmaker");
   });
 
   it("asks to connect Snapmaker when there's no sign-in, before calling Snapmaker", async () => {

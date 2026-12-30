@@ -23,6 +23,7 @@ import {
   keptSiteFiles,
   type ProviderContractSpec,
 } from "./contract";
+import { removeImports } from "./removeImports";
 import { binary, expectStatus, html, json, loadFixture, loadFixtureHtml, stl, zip, type FetchHandler } from "./support";
 
 vi.mock("node:dns/promises", () => ({
@@ -321,7 +322,7 @@ describe("GrabCAD specifics", () => {
     expect(plates.map((plate) => plate.filename)).toEqual(["frame.stl"]);
     expect(stub.calls.filter((call) => call.url.pathname.startsWith("/cads/"))).toHaveLength(1);
 
-    await prisma.print.deleteMany({ where: { userId: ctx.userId, sourceProvider: "grabcad" } });
+    await removeImports(ctx.userId, "grabcad");
     ctx.install(
       handlerFor("ok", {
         folders: { root: { files: parts.root.files, folders: [] } },

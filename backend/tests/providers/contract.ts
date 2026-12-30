@@ -14,6 +14,7 @@ import { fetchListing } from "../../src/services/collectionSyncRunner";
 import { currentModelRepairRun, modelRepairRunSettled } from "../../src/services/modelRepairService";
 import { setProviderEnabled } from "../../src/services/providerSettingsService";
 import { getSiteFilesLimit, siteFilesLimitBytes } from "../../src/services/settingsService";
+import { removeImports } from "./removeImports";
 import { expectStatus, type FetchHandler, type FetchStub, installFetch, SITE_EXTRAS_KEPT } from "./support";
 
 // The provider contract suite (docs/PROVIDER_DEVELOPMENT.md). `describeProviderContract(spec)` pins what an
@@ -408,7 +409,7 @@ export function describeProviderContract(spec: ProviderContractSpec): ContractCo
     stub?.restore();
     stub = null;
     await setProviderEnabled(spec.id as never, true);
-    await prisma.print.deleteMany({ where: { userId, sourceProvider: spec.id } });
+    await removeImports(userId, spec.id);
     await spec.disconnect(userId);
   });
 

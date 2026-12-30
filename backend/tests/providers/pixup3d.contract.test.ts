@@ -28,6 +28,7 @@ import {
   keptSiteFiles,
   type ProviderContractSpec,
 } from "./contract";
+import { removeImports } from "./removeImports";
 import {
   binary,
   expectStatus,
@@ -480,7 +481,7 @@ describe("PIXUP specifics", () => {
     expect((await getPixup3dConnection(ctx.userId)).state).toBe("connected");
 
     // Grab saves a new sign-in while the import is out: the one PIXUP renewed for the import doesn't replace it.
-    await prisma.print.deleteMany({ where: { userId: ctx.userId, sourceProvider: "pixup3d" } });
+    await removeImports(ctx.userId, "pixup3d");
     await connect(ctx.userId);
     const replace = { path: /\/download$/, run: () => setUserPixup3dSession(ctx.userId, { session: OTHER }) };
     ctx.install(handlerFor("ok", freshState({ renews: true, before: replace })));
