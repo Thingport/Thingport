@@ -145,6 +145,17 @@ describe("Printables' comments", () => {
     expect([comments.length, more]).toEqual([100, there]);
   });
 
+  it.each([20, 100])("keeps the %i it has where the next page fails", async (had) => {
+    answer = (offset) => (offset < had ? printablesPage(20) : { status: 503, body: {} });
+    const { comments, more } = await loadPrintables();
+    expect([comments.length, more]).toEqual([had, true]);
+  });
+
+  it("throws where the first page fails", async () => {
+    answer = () => ({ status: 503, body: {} });
+    await expect(loadPrintables()).rejects.toThrow("503");
+  });
+
   it("asks for no further page once the time is up", async () => {
     const timer = new AbortController();
     const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timer.signal);
@@ -152,9 +163,9 @@ describe("Printables' comments", () => {
       timer.abort();
       return printablesPage(offset ? 0 : 20);
     };
-    const loaded = await loadPrintables().catch(() => null);
+    const { comments, more } = await loadPrintables();
     timeout.mockRestore();
-    expect([loaded, requests.length]).toEqual([null, 1]);
+    expect([comments.length, more, requests.length]).toEqual([20, true, 1]);
   });
 
   it("throws where Printables gives no model", async () => {

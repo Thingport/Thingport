@@ -29,8 +29,15 @@ export async function loadPrintablesComments(url: string): Promise<PageComments>
   const comments: PageComment[] = [];
   for (;;) {
     const variables = { id, limit: PAGE_SIZE, offset: comments.length };
-    const print = (await graphql(COMMENTS_QUERY, variables, signal)).print as Answer;
-    if (!Array.isArray(print?.comments)) throw new Error("Printables gave no comments");
+    const answer = await graphql(COMMENTS_QUERY, variables, signal).catch((err: unknown) =>
+      comments.length ? null : Promise.reject(err),
+    );
+    const print = answer?.print as Answer | undefined;
+    if (!Array.isArray(print?.comments)) {
+      // A later page that fails, or the time being up, leaves the ones before it.
+      if (comments.length) return { comments, more: true };
+      throw new Error("Printables gave no comments");
+    }
     const commentOf = ({ text, created, author, images, replies }: Comment): PageComment => ({
       author: author?.publicUsername ?? "",
       date: created ?? "",
