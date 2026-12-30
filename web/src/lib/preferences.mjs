@@ -13,13 +13,12 @@ export function preference(key) {
   }
 }
 
-/** @param {string} key @param {string | null} value null forgets it */
+/** @param {string} key @param {string} value */
 export function setPreference(key, value) {
   const domain = location.hostname.endsWith("thingport.net") ? "; domain=thingport.net" : "";
   const secure = location.protocol === "https:" ? "; secure" : "";
-  const age = value === null ? 0 : 365 * 24 * 60 * 60;
   try {
-    document.cookie = `${key}=${value ?? ""}; path=/; max-age=${age}; samesite=lax${domain}${secure}`;
+    document.cookie = `${key}=${value}; path=/; max-age=${365 * 24 * 60 * 60}; samesite=lax${domain}${secure}`;
   } catch {
     /* cookies blocked: the choice just won't persist */
   }
