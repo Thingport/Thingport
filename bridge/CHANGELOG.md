@@ -1,5 +1,12 @@
 # Thingport Bridge changelog
 
+# [thingport-bridge-v1.2.2](https://github.com/Thingport/Thingport/compare/thingport-bridge-v1.2.1...thingport-bridge-v1.2.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update packages with known security problems, Bridge's Go and the GitHub Actions ([#631](https://github.com/Thingport/Thingport/issues/631)) ([6b781a2](https://github.com/Thingport/Thingport/commit/6b781a2fc9bd6250bc64542908ea96873d72da91))
+
 # [thingport-bridge-v1.2.1](https://github.com/TautvydasDerzinskas/Thingport/compare/thingport-bridge-v1.2.0...thingport-bridge-v1.2.1) (2026-12-07)
 
 
