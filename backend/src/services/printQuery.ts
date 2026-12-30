@@ -173,14 +173,18 @@ export async function listPrints(
 ): Promise<PrintListPage> {
   const { where, rankedIds } = await buildPrintWhere(userId, filters);
   const tagList = filters.tags ?? [];
+  // Every match, but only what it's sorted and filtered by: the models themselves are read for the page alone.
   const allMatching = await prisma.print.findMany({
     where,
-    include: {
-      plates: { orderBy: { position: "asc" } },
-      previewImages: { orderBy: { position: "asc" } },
-      author: AUTHOR_WITH_MAIN,
-      // A card's menu needs to know a folder from a category, as the detail page does.
-      category: true,
+    select: {
+      id: true,
+      name: true,
+      title: true,
+      tags: true,
+      viewCount: true,
+      createdAt: true,
+      favoritedAt: true,
+      lastViewedAt: true,
     },
   });
   const prints = tagList.length ? allMatching.filter((p) => matchesTagList(p.tags, tagList)) : allMatching;
@@ -210,13 +214,27 @@ export async function listPrints(
   });
 
   const start = options.limit !== undefined ? (options.offset ?? 0) : 0;
-  const paged = options.limit !== undefined ? sorted.slice(start, start + options.limit) : sorted;
-  // Files only for the page: the sort above reads nothing but Print columns.
-  const pagedIds = paged.map((p) => p.id);
-  const [files, sites] = await Promise.all([
+  const page = options.limit !== undefined ? sorted.slice(start, start + options.limit) : sorted;
+  const pagedIds = page.map((p) => p.id);
+  const [models, files, sites] = await Promise.all([
+    pagedIds.length
+      ? prisma.print.findMany({
+          where: { id: { in: pagedIds }, userId },
+          include: {
+            plates: { orderBy: { position: "asc" } },
+            previewImages: { orderBy: { position: "asc" } },
+            author: AUTHOR_WITH_MAIN,
+            // A card's menu needs to know a folder from a category, as the detail page does.
+            category: true,
+          },
+        })
+      : [],
     pagedIds.length ? prisma.printFile.findMany({ where: { printId: { in: pagedIds } } }) : [],
     siteLinkProvidersOf(pagedIds),
   ]);
+  const modelsById = new Map(models.map((model) => [model.id, model]));
+  // One deleted since the sort is left out, and the next page starts that much earlier.
+  const paged = pagedIds.flatMap((id) => modelsById.get(id) ?? []);
   const filesByPrint = new Map<string, typeof files>();
   for (const f of files) {
     const list = filesByPrint.get(f.printId) ?? [];
@@ -234,7 +252,7 @@ export async function listPrints(
       };
     }),
     total: sorted.length,
-    hasMore: sorted.length > start + paged.length,
+    hasMore: sorted.length > start + pagedIds.length,
     nextOffset: start + paged.length,
   };
 }

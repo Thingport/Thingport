@@ -1,7 +1,8 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
+import { listPrints } from "../src/services/printQuery";
 
 const app = createApp();
 let token: string;
@@ -192,5 +193,60 @@ describe("GET /prints -- printed", () => {
     const both = [printedId, unprintedId].toSorted();
     expect(await ids()).toEqual(both);
     expect(await ids("maybe")).toEqual(both);
+  });
+});
+
+describe("listPrints -- one page", () => {
+  let categoryId: string;
+  let newestFirst: string[];
+
+  beforeAll(async () => {
+    categoryId = (await prisma.category.create({ data: { userId, name: "Page category" } })).id;
+    newestFirst = [];
+    for (const year of [2024, 2023, 2022, 2021]) {
+      const { id } = await prisma.print.create({
+        data: {
+          userId,
+          name: `Page ${year}`,
+          nameNormalized: `page ${year}`,
+          categoryId,
+          createdAt: new Date(`${year}`),
+        },
+      });
+      newestFirst.push(id);
+    }
+  });
+
+  it("reads in full only the models on it", async () => {
+    const reads = vi.spyOn(prisma.print, "findMany");
+    try {
+      const page = await listPrints(userId, { categoryIds: [categoryId] }, { limit: 2, offset: 1 });
+      expect(page.prints.map((p) => p.id)).toEqual(newestFirst.slice(1, 3));
+      expect(page).toMatchObject({ total: 4, hasMore: true, nextOffset: 3 });
+      const full = reads.mock.calls.filter(([query]) => query?.include);
+      expect(full.map(([query]) => query?.where?.id)).toEqual([{ in: newestFirst.slice(1, 3) }]);
+    } finally {
+      reads.mockRestore();
+    }
+  });
+
+  it("skips no model when one on the page is deleted while it's read", async () => {
+    const reads = vi.spyOn(prisma.print, "findMany");
+    const [gone, kept, next] = newestFirst;
+    // Sorted with it still there, then gone from the read of the page itself.
+    reads.mockImplementationOnce((async () => {
+      const rows = await prisma.print.findMany({ where: { categoryId } });
+      await prisma.print.delete({ where: { id: gone } });
+      return rows;
+    }) as never);
+    try {
+      const page = await listPrints(userId, { categoryIds: [categoryId] }, { limit: 2 });
+      expect(page.prints.map((p) => p.id)).toEqual([kept]);
+      expect(page.hasMore).toBe(true);
+      const after = await listPrints(userId, { categoryIds: [categoryId] }, { limit: 1, offset: page.nextOffset });
+      expect(after.prints.map((p) => p.id)).toEqual([next]);
+    } finally {
+      reads.mockRestore();
+    }
   });
 });
