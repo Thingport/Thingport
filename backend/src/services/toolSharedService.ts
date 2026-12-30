@@ -36,7 +36,7 @@ const AUDIENCE_MAX = 100;
 const COUNTED_AFTER_LOCK = { isolationLevel: "ReadCommitted" } as const;
 
 export const sharedSetSchema = z.object({
-  value: z.unknown(),
+  value: z.unknown().optional(),
   /** The model it's about: one the writer can read. */
   model: z.string().min(1).max(100).nullable().optional(),
   /** Whether it opens that model to the people it reaches, where the tool lends models and it's the writer's own. */
@@ -46,7 +46,7 @@ export const sharedSetSchema = z.object({
 const entrySchema = z.object({
   key: z.string(),
   store: z.enum(["storage", "shared"]),
-  value: z.unknown(),
+  value: z.unknown().optional(),
 });
 
 /** A notification for the entry's writer when a helper changes it: words from the tool's labels, `who` added here. */

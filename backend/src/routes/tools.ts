@@ -151,7 +151,7 @@ router.get(
 router.put(
   "/tools/:id/storage/:key",
   asyncHandler(async (req, res) => {
-    const body = parseBody(z.object({ value: z.unknown() }), req.body);
+    const body = parseBody(z.object({ value: z.unknown().optional() }), req.body);
     await setToolData(userOf(req), String(req.params.id), String(req.params.key), body.value);
     res.status(204).end();
   }),

@@ -985,7 +985,7 @@ router.get(
 
 // Polled by "Open adapted in <slicer>" until the copy is ready, so no request outlasts a proxy timeout. "original"
 // when the slicer opens the plate itself as well as it can. `printer`, as in the adapted link, makes it for a printer.
-const adaptBodySchema = z.object({ slicer: z.unknown(), printer: printerAskedSchema.nullable().optional() });
+const adaptBodySchema = z.object({ slicer: z.unknown().optional(), printer: printerAskedSchema.nullable().optional() });
 router.post(
   "/print/:id/plate/:plateId/adapt",
   asyncHandler(async (req, res) => {

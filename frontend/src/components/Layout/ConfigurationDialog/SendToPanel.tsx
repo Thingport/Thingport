@@ -72,7 +72,7 @@ export default function SendToPanel({ onUnauthorized }: Props) {
   const [moreAnchor, setMoreAnchor] = React.useState<HTMLElement | null>(null);
   const [rowMenu, setRowMenu] = React.useState<{ anchor: HTMLElement; target: SendTarget } | null>(null);
   const fileInput = React.useRef<HTMLInputElement>(null);
-  const s = (key: string, vars?: Record<string, unknown>) => t(`app:configuration.sendTo.${key}`, vars);
+  const s = (key: string, vars: Record<string, unknown> = {}) => t(`app:configuration.sendTo.${key}`, vars);
 
   const failed = React.useCallback(
     (err: unknown) => {

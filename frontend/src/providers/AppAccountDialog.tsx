@@ -114,7 +114,7 @@ export default function AppAccountDialog({
   const docsUrl = `${providerDocsUrl(ID)}#${site.docsAnchor}`;
   const titleId = `${ID}-account-title`;
   const { t } = useTranslation(["providers", "app", "common"]);
-  const say = (key: string, values?: Record<string, string>) => t(`${ID}.account.${key}`, values);
+  const say = (key: string, values: Record<string, string> = {}) => t(`${ID}.account.${key}`, values);
   const confirm = useConfirm();
   const showToast = useToast();
   const slot = useProviders()?.find((p) => p.id === ID)?.slots[SLOT];

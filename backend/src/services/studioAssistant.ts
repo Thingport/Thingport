@@ -1,7 +1,6 @@
 import fs from "node:fs/promises";
 import sharp from "sharp";
 import { z } from "zod";
-import { zodToJsonSchema } from "zod-to-json-schema";
 import type { StudioMessage } from "@prisma/client";
 import { prisma } from "../db";
 import { createLogger } from "../logger";
@@ -183,23 +182,22 @@ type AssistantTool = {
 /** How a run's tools are sent: all of them; Claude's few, the rest found by search; or the compact few. */
 type ToolMode = "full" | "search" | "compact";
 
-// The converter MCP's SDK uses, so a tool reads as MCP clients see it. Typed loosely: its generics, over a shape of
-// any tool's, recurse past TypeScript's limit.
-const toJsonSchema = zodToJsonSchema as unknown as (schema: unknown, options: object) => Record<string, unknown>;
-
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+const NOT_WORTH_SAYING = new Set([LIMITS.size, Number.MAX_SAFE_INTEGER]);
+
 /** A schema as it's sent: without what costs tokens and tells the AI nothing it needs (the server checks every call
- *  anyway): `additionalProperties: false`, the ±10 m limit on every coordinate, a tuple's same item said three times;
- *  and, for the compact set, the fields' own descriptions. A tuple whose places differ goes as `prefixItems`: the
+ *  anyway): `additionalProperties: false`, the ±10 m limit on every coordinate, an integer's own limits, a tuple's same
+ *  item said three times; and, for the compact set, the fields' own descriptions. Choices go as `anyOf`, which more AIs
+ *  take than `oneOf`. A tuple whose places differ goes as `prefixItems`: the
  *  converter writes draft-07's `items: [...]`, which Claude, checking against JSON Schema 2020-12, refuses. */
 function tighten(node: unknown, keepDescriptions: boolean): unknown {
   if (Array.isArray(node)) return node.map((item) => tighten(item, keepDescriptions));
   if (!node || typeof node !== "object") return node;
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(node)) {
-    if (key === "additionalProperties" && value === false) continue;
-    if ((key === "minimum" || key === "maximum") && Math.abs(value as number) === LIMITS.size) continue;
+    if ((key === "additionalProperties" || key === "additionalItems") && value === false) continue;
+    if ((key === "minimum" || key === "maximum") && NOT_WORTH_SAYING.has(Math.abs(value as number))) continue;
     if (key === "description" && !keepDescriptions && typeof value === "string") continue;
     if (key === "items" && Array.isArray(value)) {
       const places = value.map((item) => tighten(item, keepDescriptions));
@@ -207,7 +205,7 @@ function tighten(node: unknown, keepDescriptions: boolean): unknown {
       else out.prefixItems = places;
       continue;
     }
-    out[key] =
+    out[key === "oneOf" ? "anyOf" : key] =
       key === "properties" && value && typeof value === "object"
         ? Object.fromEntries(Object.entries(value).map(([name, child]) => [name, tighten(child, keepDescriptions)]))
         : tighten(value, keepDescriptions);
@@ -225,13 +223,11 @@ function assistantTools(): AssistantTool[] {
     const scoped = "design_id" in tool.inputSchema;
     const shape = Object.fromEntries(Object.entries(tool.inputSchema).filter(([key]) => key !== "design_id"));
     const json = (fields: object) => {
-      // Inlined rather than with $refs, which small models follow badly; tightened, it comes out no longer.
-      const schema = toJsonSchema(z.object(fields as z.ZodRawShape), {
-        strictUnions: true,
-        pipeStrategy: "input",
-        $refStrategy: "none",
+      // Draft-07, as MCP's SDK writes them. Nothing goes as a $ref, which small models follow badly.
+      const { $schema: _, ...schema } = z.toJSONSchema(z.object(fields as z.ZodRawShape), {
+        target: "draft-07",
+        io: "input",
       });
-      delete schema.$schema;
       return schema;
     };
     const small = COMPACT[tool.name];
@@ -409,7 +405,7 @@ async function runTool(
   // The open design, whatever the AI said: a run only ever changes the design it was started on.
   const args = entry.scoped ? { ...call.args, design_id: designId } : call.args;
   // A shape of any tool's: typed loosely, as its generics recurse past TypeScript's limit.
-  const parsed = (z.object(entry.tool.inputSchema) as z.ZodTypeAny).safeParse(args);
+  const parsed = (z.object(entry.tool.inputSchema) as z.ZodType<Record<string, unknown>>).safeParse(args);
   if (!parsed.success)
     return fail(
       `Invalid arguments: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "(top)"}: ${issue.message}`).join("; ")}`,

@@ -34,7 +34,7 @@ router.get(
 const resolvedSchema = z.object({
   resolved_download_url: z.string().url(),
   resolved_instance_id: z.string().nullable().optional(),
-  makerworld_design: z.record(z.unknown()).nullable().optional(),
+  makerworld_design: z.record(z.string(), z.unknown()).nullable().optional(),
 });
 
 /** Which queueing of the link Grab's list had: a try at an earlier one doesn't count against a newer one. An older

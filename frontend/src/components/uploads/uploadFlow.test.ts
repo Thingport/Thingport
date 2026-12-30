@@ -33,7 +33,7 @@ const { newUploadTally } = await import("./uploadToasts");
 
 const { planUpload, upload, stageArchive, importArchive, archiveImport, dropArchive } = api;
 
-const t = ((key: string, options?: { count?: number }) => `${key}:${options?.count ?? ""}`) as TFunction;
+const t = ((key: string, options?: { count?: number }) => `${key}:${options?.count ?? ""}`) as unknown as TFunction;
 
 const printOf = (id: string) => ({ id, name: id, title: id }) as Print;
 

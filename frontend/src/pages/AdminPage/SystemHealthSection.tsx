@@ -32,6 +32,7 @@ import SectionHeader from "../../components/SectionHeader";
 import { formatFileSize } from "../../utils/fileSize";
 import { relativeTime } from "../../utils/relativeTime";
 import { isProviderId, MANIFESTS, type ProviderId } from "../../providers/index.generated";
+import type { Translate } from "../../i18n/translate";
 
 type Props = {
   onUnauthorized?: () => void;
@@ -70,11 +71,7 @@ const STATUS_COLOR: Record<HealthStatus, "success" | "warning" | "error" | "defa
 };
 
 /** The facts worth a glance, in words; the rest stay out of the way. */
-function factsLine(
-  result: HealthResult,
-  t: (key: string, options?: Record<string, unknown>) => string,
-  language: string,
-): string[] {
+function factsLine(result: HealthResult, t: Translate, language: string): string[] {
   const { facts } = result;
   const lines: string[] = [];
   const bytes = (key: string) => (typeof facts[key] === "number" ? formatFileSize(facts[key] as number) : null);

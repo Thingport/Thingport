@@ -17,13 +17,21 @@ export type ToolLayout = (typeof TOOL_LAYOUTS)[number];
 export const TOOL_SORTS = ["name", "newest", "author"] as const;
 export type ToolSort = (typeof TOOL_SORTS)[number];
 
-export const toolsViewSchema = z.object({
-  layout: z.enum(TOOL_LAYOUTS).default("categories"),
-  sort: z.enum(TOOL_SORTS).default("newest"),
+const toolsViewFields = z.object({
+  layout: z.enum(TOOL_LAYOUTS),
+  sort: z.enum(TOOL_SORTS),
   sortDirection: z.enum(SORT_DIRECTIONS).optional(),
   /** Where the user moved a tool, by its id; anything else sits where its metadata says. */
-  categories: z.record(z.string().max(60), z.enum(TOOL_CATEGORIES)).default({}),
+  categories: z.record(z.string().max(60), z.enum(TOOL_CATEGORIES)),
 });
+export const toolsViewSchema = toolsViewFields.extend({
+  layout: toolsViewFields.shape.layout.default("categories"),
+  sort: toolsViewFields.shape.sort.default("newest"),
+  categories: toolsViewFields.shape.categories.default({}),
+});
+/** Only what changed: switching the layout mustn't forget where the user put a tool. Not `toolsViewSchema.partial()`,
+ *  which would fill in the defaults of what wasn't sent. */
+export const toolsViewPatchSchema = toolsViewFields.partial();
 export type ToolsView = z.infer<typeof toolsViewSchema>;
 
 export const DEFAULT_TOOLS_VIEW: ToolsView = { layout: "categories", sort: "newest", categories: {} };

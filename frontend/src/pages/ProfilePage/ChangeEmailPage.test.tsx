@@ -1,7 +1,7 @@
 import i18next from "i18next";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
-import { StaticRouter } from "react-router-dom/server";
+import { StaticRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../i18n/locales/en.json";
 import ChangeEmailPage from "./ChangeEmailPage";

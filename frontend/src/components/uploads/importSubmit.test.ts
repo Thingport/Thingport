@@ -29,7 +29,8 @@ function setup() {
       submitProfiles: vi.fn<ImportSubmitDeps["queue"]["submitProfiles"]>(async () => JOB),
     },
     categoryId: "cat1",
-    t: ((key: string, options?: object) => (options ? `${key} ${JSON.stringify(options)}` : key)) as TFunction,
+    t: ((key: string, options?: object) =>
+      options ? `${key} ${JSON.stringify(options)}` : key) as unknown as TFunction,
     toast: vi.fn<(options: ToastOptions) => void>(),
     chooseImportAs: vi.fn<ImportSubmitDeps["chooseImportAs"]>(async () => null),
     showCollectionPrompt: vi.fn<ImportSubmitDeps["showCollectionPrompt"]>(async () => undefined),
