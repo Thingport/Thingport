@@ -259,8 +259,9 @@ To have Thingport import whatever you drop into a folder on the server, uncommen
 - **[Print quality checks](docs/features/print-quality.md)**: problems found before you slice
 - **[Send to your printer](docs/guides/send-to.md)**: a file from the model's page to OctoPrint, Klipper, PrusaLink or a webhook
 - **[Publish to fourteen sites](docs/features/publishing.md)**: send your own models to MakerWorld, Printables, Thingiverse and eleven more, each print profile checked the way the site will check it
+- **[Backups built in](docs/guides/backups.md)**: every model, picture, account and setting, every night if you like, copied to Google Drive or an S3 bucket too, and restored in a click
 - **[Tools](docs/guides/tools.md) and [OpenSCAD](docs/features/supporting-files.md#models-you-can-generate-again)**: planners, generators and calculators, a print queue and filament shelf the household shares, notes and a 3D printing wiki, and models that come with an OpenSCAD script, customized in the library
-- **[Share it](docs/features/multi-user.md)**: with your household, or with [other Thingport instances](docs/features/connected-instances.md) you connect to, chat rooms included
+- **[Share it](docs/features/multi-user.md)**: with your household, with anyone through a [share link](docs/features/share-links.md), or with [other Thingport instances](docs/features/connected-instances.md) you connect to, chat rooms included
 
 **[More features…](docs/FEATURES.md)**
 

@@ -63,7 +63,7 @@ the dialog **Review** opens, **Not duplicates** is about the set's first model, 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/68_models_duplicates_list.png">
-  <img src="../../frontend/src/assets/screenshots/light/68_models_duplicates_list.png" alt="Manage models, Duplicates: two sets of duplicate models, each with its models, what is identical and what merging frees" width="100%">
+  <img src="../../frontend/src/assets/screenshots/light/68_models_duplicates_list.png" alt="Manage models, Duplicates: a set of three duplicate models, what is identical in each and what merging frees" width="100%">
 </picture>
 
 A model is in one set at a time. If it also matches a model of another set, it shows up again once that set is merged.

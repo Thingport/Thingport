@@ -5,7 +5,7 @@ or its card, choose the site, and a short wizard sends its details, pictures and
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/63_model_publish.png">
-  <img src="../../frontend/src/assets/screenshots/light/63_model_publish.png" alt="Publish to several sites: MakerWorld, Printables, Thingiverse and Creality Cloud ticked among the ten, the model's title, description, tags and licence entered once" width="100%">
+  <img src="../../frontend/src/assets/screenshots/light/63_model_publish.png" alt="Publish to several sites: MakerWorld, Printables, Thingiverse and YouMagine ticked among the fourteen, the model's title, description, tags and licence entered once" width="100%">
 </picture>
 
 ## What you need
