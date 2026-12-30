@@ -1,8 +1,10 @@
+import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { faults, pauseAt } from "./harness";
 import { track } from "./harness/lifecycle";
 import request from "supertest";
 import { createApp } from "../src/app";
+import { STORAGE } from "../src/config";
 import { prisma } from "../src/db";
 import { checkAchievementsNow, creditEveryone } from "../src/services/achievementService";
 import {
@@ -277,8 +279,10 @@ describe("earning", () => {
     const maker = await register(`Maker${stamp}`);
     // A check comes while the model's file is being placed, which then fails: no model is listed before its files are
     // in, so there's nothing to count, then or after (Journal 1).
-    const placing = pauseAt("fileState:journal.place", 1);
-    faults.at("rename:journal.place", 1, "ENOSPC");
+    // Aimed at its own file: an earlier test's picture may still be going in, and would take the failure instead.
+    const file = { path: path.join(STORAGE, `u-${maker.id}`, "Unassigned/keyring/keyring.stl") };
+    const placing = pauseAt("fileState:journal.place", 1, file);
+    faults.at("rename:journal.place", 1, "ENOSPC", file);
     const uploading = track(
       request(app)
         .post("/api/upload")
