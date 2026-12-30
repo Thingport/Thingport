@@ -106,7 +106,7 @@
   "Raise it to at least <1>UPLOAD_MAX_MB</1>, 512 MB by default (<2>client_max_body_size 512m;</2>).": "Erhöhe es mindestens auf <1>UPLOAD_MAX_MB</1>, standardmäßig 512 MB (<2>client_max_body_size 512m;</2>).",
   "Larger than … MB, the most this Thingport instance takes": "Größer als … MB, mehr nimmt diese Thingport-Instanz nicht an",
   "The upload was over Thingport’s own limit, not the proxy’s": "Der Upload lag über dem eigenen Limit von Thingport, nicht über dem des Proxys",
-  "Raise <1><2>UPLOAD_MAX_MB</2></1>, and the proxy’s limit with it.": "Erhöhe <1><2>UPLOAD_MAX_MB</2></1> und damit auch das Limit des Proxys.",
+  "Raise <1><2>UPLOAD_MAX_MB</2></1>, and the proxy’s limit with it.": "Erhöhe <1><2>UPLOAD_MAX_MB</2></1> und zusätzlich das Limit des Proxys.",
   "Isn’t answering (HTTP 502 or 503)": "Antwortet nicht (HTTP 502 oder 503)",
   "Thingport is starting up or stopped, or the proxy points elsewhere": "Thingport startet gerade oder ist gestoppt, oder der Proxy zeigt woandershin",
   "Check that Thingport’s containers are running (<1>docker compose ps</1>) and the proxy’s address and port.": "Prüfe, ob die Container von Thingport laufen (<1>docker compose ps</1>) und ob Adresse und Port des Proxys stimmen.",

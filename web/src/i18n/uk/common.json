@@ -82,7 +82,7 @@
   "Multiboard planner": "Планувальник Multiboard",
   "Plans a Multiboard wall: the layout, and every tile and mount to print it, from your own library.": "Планує стіну Multiboard: схему та кожну плитку й кріплення, які треба надрукувати, з вашої власної бібліотеки.",
   "Gridfinity drawer builder": "Конструктор шухляд Gridfinity",
-  "Fits a Gridfinity baseplate and bins to a drawer, cut to your printer's bed, and saves the whole set as one model.": "Підганяє базову плиту й контейнери Gridfinity під шухляду, розрізає їх за розміром столу вашого принтера й зберігає весь набір як одну модель.",
+  "Fits a Gridfinity baseplate and bins to a drawer, cut to your printer's bed, and saves the whole set as one model.": "Підганяє базову плиту й контейнери Gridfinity під шухляду, розрізає плиту за розміром столу вашого принтера й зберігає весь набір як одну модель.",
   "Skadis planner": "Планувальник Skadis",
   "Plans a wall of 3D-printed IKEA Skadis boards: the fewest boards that fill it, sized to your bed, with the mounts, the print order and the plan saved as a model.": "Планує стіну з надрукованих на 3D-принтері панелей IKEA Skadis: якнайменше панелей, щоб її заповнити, за розміром вашого столу, з кріпленнями, порядком друку й планом, збереженим як модель.",
   "Print queue": "Черга друку",

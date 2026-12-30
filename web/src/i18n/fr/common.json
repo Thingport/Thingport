@@ -82,7 +82,7 @@
   "Multiboard planner": "Planificateur Multiboard",
   "Plans a Multiboard wall: the layout, and every tile and mount to print it, from your own library.": "Planifie un mur Multiboard : la disposition, ainsi que chaque dalle et chaque fixation à imprimer, depuis votre propre bibliothèque.",
   "Gridfinity drawer builder": "Configurateur de tiroirs Gridfinity",
-  "Fits a Gridfinity baseplate and bins to a drawer, cut to your printer's bed, and saves the whole set as one model.": "Adapte une plaque de base et des bacs Gridfinity à un tiroir, découpés au format du plateau de votre imprimante, et enregistre l’ensemble comme un seul modèle.",
+  "Fits a Gridfinity baseplate and bins to a drawer, cut to your printer's bed, and saves the whole set as one model.": "Adapte à un tiroir une plaque de base Gridfinity, découpée au format du plateau de votre imprimante, et des bacs, puis enregistre l’ensemble comme un seul modèle.",
   "Skadis planner": "Planificateur Skadis",
   "Plans a wall of 3D-printed IKEA Skadis boards: the fewest boards that fill it, sized to your bed, with the mounts, the print order and the plan saved as a model.": "Planifie un mur de panneaux IKEA Skadis imprimés en 3D : le moins de panneaux possible pour le remplir, à la taille de votre plateau, avec les fixations, l’ordre d’impression et le plan enregistré comme modèle.",
   "Print queue": "File d’impression",

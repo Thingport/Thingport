@@ -82,7 +82,7 @@
   "Multiboard planner": "Multiboard 规划器",
   "Plans a Multiboard wall: the layout, and every tile and mount to print it, from your own library.": "规划 Multiboard 墙面：从排列布局，到打印所需的每块板和每个安装件，全部取自你自己的模型库。",
   "Gridfinity drawer builder": "Gridfinity 抽屉构建器",
-  "Fits a Gridfinity baseplate and bins to a drawer, cut to your printer's bed, and saves the whole set as one model.": "为抽屉配好 Gridfinity 底板和收纳盒，按打印机的热床尺寸切分，并把整套保存为一个模型。",
+  "Fits a Gridfinity baseplate and bins to a drawer, cut to your printer's bed, and saves the whole set as one model.": "为抽屉配好 Gridfinity 底板和收纳盒，底板按打印机的热床尺寸切分，并把整套保存为一个模型。",
   "Skadis planner": "Skadis 规划器",
   "Plans a wall of 3D-printed IKEA Skadis boards: the fewest boards that fill it, sized to your bed, with the mounts, the print order and the plan saved as a model.": "规划一整面 3D 打印的 IKEA Skadis 洞洞板墙：用最少的板铺满墙面，尺寸适配你的热床，并把安装件、打印顺序和方案一起保存为模型。",
   "Print queue": "打印队列",
