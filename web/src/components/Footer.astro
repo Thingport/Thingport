@@ -1,5 +1,5 @@
 ---
-import { DOCS, LINKS, TAGLINE } from "../lib/site.mjs";
+import { DOCS, LINKS, LISTED_ON, TAGLINE } from "../lib/site.mjs";
 import { url } from "../lib/url";
 import Icon from "./Icon.astro";
 import Logo from "./Logo.astro";
@@ -44,6 +44,13 @@ const COLUMNS = [
     ],
   },
 ];
+
+// All at one height, unless that makes a badge wider than its column.
+const BADGE = { height: 42, maxWidth: 192 };
+const BADGES = LISTED_ON.map(({ width, height, ...badge }) => {
+  const scale = Math.min(BADGE.height / height, BADGE.maxWidth / width);
+  return { ...badge, size: { width: Math.round(width * scale), height: Math.round(height * scale) } };
+});
 ---
 
 <footer class:list={["site-footer", { docs }]} data-pagefind-ignore>
@@ -75,6 +82,21 @@ const COLUMNS = [
         ))
       }
     </nav>
+    <div class="listed">
+      <h2>Listed on</h2>
+      <ul>
+        {
+          BADGES.map(({ href, alt, light, dark, size }) => (
+            <li>
+              <a href={href}>
+                <img class:list={{ "only-light": dark }} src={light} alt={alt} {...size} loading="lazy" />
+                {dark && <img class="only-dark" src={dark} alt={alt} {...size} loading="lazy" />}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </div>
 </footer>
 
@@ -96,7 +118,7 @@ const COLUMNS = [
   }
   .grid {
     display: grid;
-    grid-template-columns: 2fr repeat(3, 1fr);
+    grid-template-columns: 1.7fr repeat(3, 1fr) auto;
     gap: 2rem;
   }
   /* The columns sit on the grid's own tracks. */
@@ -157,6 +179,41 @@ const COLUMNS = [
   nav a:hover {
     color: var(--link);
     text-decoration: underline;
+  }
+  .listed ul {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.55rem;
+  }
+  .listed li {
+    margin: 0;
+  }
+  /* Flex, so the badge isn't on a line of text, whichever theme's is shown. */
+  .listed a {
+    display: flex;
+    transition: transform 0.15s;
+  }
+  .listed a:hover {
+    transform: translateY(-2px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .listed a {
+      transition: none;
+    }
+  }
+  /* Too narrow for a fifth column: the badges in a row under the others. */
+  @container (max-width: 60rem) {
+    .grid {
+      grid-template-columns: 2fr repeat(3, 1fr);
+    }
+    .listed {
+      grid-column: 1 / -1;
+    }
+    .listed ul {
+      flex-flow: row wrap;
+      align-items: center;
+    }
   }
   /* Narrower: the logo and its lines on a row of their own, then the links in three columns, or two. */
   @container (max-width: 48rem) {

@@ -46,6 +46,9 @@ file that moves or is renamed can't quietly drop off the site.
   [`src/lib/communityLoader.ts`](src/lib/communityLoader.ts)). The READMEs go through the docs' Markdown pipeline, the
   screenshots are served from `/repo/` like the docs' images, and a `builtin:` icon is the file the app's icon
   catalog draws. A widget or tool added to its `index.json` is on the site at the next deploy.
+- **The footer's "Listed on" badges** are `LISTED_ON` in [`src/lib/site.mjs`](src/lib/site.mjs). To add a directory,
+  add an entry with the link and picture addresses from its own snippet, unchanged, as some check for them, and the
+  picture's width and height. Badges can be any size: they're scaled to one height.
 - **Logos, fonts, favicons and screenshots** come from `frontend/`, so the site always matches the app.
 - **Colours** mirror `THEME_DEFS` in `frontend/src/theme.ts`, as CSS variables in
   [`src/styles/tokens.css`](src/styles/tokens.css), used by the site's pages (`global.css`) and the docs

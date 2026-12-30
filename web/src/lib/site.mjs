@@ -26,6 +26,22 @@ export const LINKS = {
 };
 
 /**
+ * The directories that list Thingport, in the footer's "Listed on" column (components/Footer.astro). Some check that
+ * their badge is on the page, so the link and the pictures' addresses stay as in the snippet they give, never a copy
+ * of the picture on this site. `width` and `height` are the picture's own; `dark` is for dark backgrounds, if any.
+ */
+export const LISTED_ON = [
+  {
+    href: "https://self-hosted.club/apps/thingport",
+    alt: "Featured on Self-Hosted Club",
+    light: "https://self-hosted.club/badge/light.svg",
+    dark: "https://self-hosted.club/badge/dark.svg",
+    width: 260,
+    height: 70,
+  },
+];
+
+/**
  * Comment threads (components/Comments.astro): giscus (giscus.app) keeps each in a GitHub Discussion. Each kind has
  * its own category, in the Announcement format so only giscus and maintainers start threads. Ids from `gh api graphql`.
  */
