@@ -26,10 +26,12 @@ const COLUMNS = [
   },
   {
     title: "Docs",
-    links: ["install", "providers", "install/unraid", "install/truenas", "install/casaos"].map((slug) => ({
-      label: doc(slug).nav,
-      href: url(`docs/${slug}/`),
-    })),
+    links: ["install", "providers", "install/unraid", "install/truenas", "install/synology", "install/casaos"].map(
+      (slug) => ({
+        label: doc(slug).nav,
+        href: url(`docs/${slug}/`),
+      }),
+    ),
   },
   {
     title: "Project",
@@ -84,9 +86,9 @@ const BADGES = LISTED_ON.map(({ width, height, ...badge }) => {
       <h2>Listed on</h2>
       <ul>
         {
-          BADGES.map(({ href, alt, light, dark, size }) => (
+          BADGES.map(({ href, target, rel, alt, light, dark, size }) => (
             <li>
-              <a href={href}>
+              <a href={href} target={target} rel={rel}>
                 <img class:list={{ "only-light": dark }} src={light} alt={alt} {...size} loading="lazy" />
                 {dark && <img class="only-dark" src={dark} alt={alt} {...size} loading="lazy" />}
               </a>

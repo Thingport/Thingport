@@ -46,11 +46,13 @@ import {
   isOpenJob,
   LINKS_MAX,
   missingByStep,
+  problemText,
   sentProfiles,
   sharedLicenses,
   sharedSources,
   siteInput,
   tagMaxOf,
+  visibilityKey,
   type Missing,
   type PublishStep,
   type SharedAnswers,
@@ -131,7 +133,7 @@ export default function MultiPublishDialog({
   onHandOver,
   onUnauthorized,
 }: Props) {
-  const { t } = useTranslation(["models", "common"]);
+  const { t, i18n } = useTranslation(["models", "common"]);
   const [ticked, setTicked] = useState<ProviderId[]>(sites);
   const [forms, setForms] = useState<Partial<Record<ProviderId, PublishForm>>>({});
   const [inputs, setInputs] = useState<Partial<Record<ProviderId, PublishInput>>>({});
@@ -307,7 +309,7 @@ export default function MultiPublishDialog({
   /** Why a site can't go yet, and the step that fixes it where one does: a problem with the site, else the first thing
    *  a step lacks, else its description being measured. */
   const blockerOf = (s: SiteForm): SiteBlocker | null => {
-    if (s.form.problems.length) return { text: t(`models:publish.problems.${s.form.problems[0]}`, { site: s.name }) };
+    if (s.form.problems.length) return { text: t(...problemText(s.form.problems[0], s.rules, s.name, i18n.language)) };
     if (checkFailed[s.site]) return { text: t("models:publish.multi.checkFailed") };
     const missing = missingOf(s);
     const first = (["details", "pictures", "profiles", "files"] as const)
@@ -319,6 +321,7 @@ export default function MultiPublishDialog({
             site: s.name,
             max: s.rules.tagsMax,
             tagMax: tagMaxOf(s.rules),
+            descriptionMin: s.rules.descriptionMin,
             descriptionMax: descriptionMaxOf(s.rules),
             linksMax: LINKS_MAX,
           }),
@@ -635,7 +638,13 @@ export default function MultiPublishDialog({
                         onChange={(changes) => changeSite(s.site, changes)}
                       />
                     ) : (
-                      <FilesStep form={s.form} input={s.input} onChange={(changes) => changeSite(s.site, changes)} />
+                      <FilesStep
+                        form={s.form}
+                        input={s.input}
+                        rules={s.rules}
+                        site={s.name}
+                        onChange={(changes) => changeSite(s.site, changes)}
+                      />
                     )}
                   </Box>
                 ))}
@@ -668,7 +677,10 @@ export default function MultiPublishDialog({
                         disabled={starting}
                         label={t("models:publish.send.as")}
                         value={s.input.visibility}
-                        options={s.rules.visibilities.map((v) => ({ value: v, label: t(`models:publish.send.${v}`) }))}
+                        options={s.rules.visibilities.map((v) => ({
+                          value: v,
+                          label: t(`models:publish.send.${visibilityKey(v, s.rules)}`),
+                        }))}
                         onChange={(visibility) => changeSite(s.site, { visibility })}
                       />
                     </Stack>

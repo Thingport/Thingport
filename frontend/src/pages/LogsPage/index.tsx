@@ -63,6 +63,7 @@ const ACTION_COLORS: Record<LogAction, ActionColor> = {
   model_edited: "warning",
   model_reimported: "info",
   model_linked: "info",
+  main_source_changed: "info",
   site_link_added: "info",
   site_link_removed: "warning",
   model_published: "success",
@@ -93,6 +94,9 @@ const ACTION_COLORS: Record<LogAction, ActionColor> = {
   grab_disconnected: "default",
   social_settings_changed: "warning",
   achievement_settings_changed: "warning",
+  share_link_settings_changed: "warning",
+  share_link_created: "info",
+  share_link_deleted: "error",
   chat_room_created: "info",
   chat_room_edited: "default",
   chat_room_deleted: "error",
@@ -106,6 +110,17 @@ const ACTION_COLORS: Record<LogAction, ActionColor> = {
   federation_blocked: "error",
   federation_unblocked: "default",
   federation_user_requested: "info",
+  backup_created: "success",
+  // Holds everyone's account.
+  backup_downloaded: "warning",
+  backup_deleted: "error",
+  backup_uploaded: "info",
+  // Everything goes back to the backup's moment.
+  backup_restored: "error",
+  backup_settings_changed: "warning",
+  backup_place_added: "warning",
+  backup_place_changed: "warning",
+  backup_place_removed: "warning",
   migration_prepared: "default",
   migration_started: "warning",
   migration_export_created: "warning",
@@ -189,6 +204,8 @@ export default function LogsPage({ onUnauthorized }: Props) {
       case "collection_item_removed":
       case "collection_sync_enabled":
       case "collection_sync_disabled":
+      case "share_link_created":
+      case "share_link_deleted":
         return typeof d.name === "string" ? d.name : "";
       case "user_invited":
         return typeof d.email === "string" ? d.email : "";
@@ -207,6 +224,10 @@ export default function LogsPage({ onUnauthorized }: Props) {
       case "achievement_settings_changed":
         return typeof d.enabled === "boolean"
           ? t(d.enabled ? "adminSettings.logs.achievementsOn" : "adminSettings.logs.achievementsOff")
+          : "";
+      case "share_link_settings_changed":
+        return typeof d.enabled === "boolean"
+          ? t(d.enabled ? "adminSettings.logs.shareLinksOn" : "adminSettings.logs.shareLinksOff")
           : "";
       case "chat_room_created":
       case "chat_room_edited":
@@ -289,6 +310,7 @@ export default function LogsPage({ onUnauthorized }: Props) {
       case "model_reimported":
       case "model_linked":
         return typeof d.source_url === "string" ? d.source_url : "";
+      case "main_source_changed":
       case "site_link_added":
       case "site_link_removed":
       case "model_published":

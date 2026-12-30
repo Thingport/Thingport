@@ -8,7 +8,9 @@
       "apiUnreachable": "No se puede acceder a la API. Asegúrate de que el contenedor de la API esté en marcha y sea accesible.",
       "backToLibrary": "Volver a la biblioteca",
       "backToTop": "Volver arriba",
-      "sessionExpired": "Tu sesión ha caducado. Vuelve a iniciar sesión."
+      "sessionExpired": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+      "loadFailed": "No se pudo cargar esta parte de Thingport.",
+      "reload": "Recargar"
     },
     "auth": {
       "subtitle": "Inicia sesión para continuar",
@@ -281,6 +283,10 @@
               "title": "Estadísticas de la biblioteca",
               "description": "Tus totales y los modelos más vistos, más impresos y más recientes."
             },
+            "find_duplicate_models": {
+              "title": "Buscar modelos duplicados",
+              "description": "Busca los modelos que tienen los mismos archivos."
+            },
             "list_model_files": {
               "title": "Ver los archivos de un modelo",
               "description": "Ver los archivos de un modelo para poder obtener uno."
@@ -332,6 +338,14 @@
             "delete_model": {
               "title": "Borrar un modelo",
               "description": "Borra para siempre un modelo con sus archivos e imágenes."
+            },
+            "merge_duplicate_models": {
+              "title": "Fusionar modelos duplicados",
+              "description": "Fusiona los duplicados en el modelo que se conserva y los borra."
+            },
+            "dismiss_duplicate_models": {
+              "title": "Marcar como no duplicados",
+              "description": "Recuerda que unos modelos no son duplicados."
             },
             "create_category": {
               "title": "Crear una categoría",
@@ -471,7 +485,8 @@
         "subtitle": "Elige el idioma que se usa en todo Thingport.",
         "search": "Buscar idiomas",
         "noMatch": "Ningún idioma coincide",
-        "translated": "{{percent}} % traducido"
+        "translated": "{{percent}} % traducido",
+        "loadFailed": "No se pudo cargar ese idioma. Comprueba la conexión e inténtalo de nuevo."
       },
       "slicer": {
         "failed": "No se pudo guardar. Inténtalo de nuevo.",
@@ -575,6 +590,7 @@
       "clearUnreadConfirm": "¿Eliminar todas las notificaciones no leídas? Esta acción no se puede deshacer.",
       "clearSystemConfirm": "¿Eliminar todas las notificaciones del sistema? No volverán a enviarse. Esta acción no se puede deshacer.",
       "messages": {
+        "newYear": "¡Feliz Año Nuevo {{year}}!",
         "importFailed": "No se pudo importar un modelo",
         "alreadyInLibrary": "«{{name}}» ya está en tu biblioteca",
         "imported": "Importado «{{name}}»",
@@ -589,6 +605,15 @@
         "importRunFrom_many": "{{done}} de {{count}} de modelos importados desde {{site}}",
         "importRunFrom_other": "{{done}} de {{count}} modelos importados desde {{site}}",
         "bridgeUpdate": "Thingport Bridge {{version}} ya está disponible",
+        "backupDone_one": "Copia terminada: {{count}} modelo está a salvo",
+        "backupDone_many": "Copia terminada: {{count}} modelos están a salvo",
+        "backupDone_other": "Copia terminada: {{count}} modelos están a salvo",
+        "backupIncomplete_one": "Copia terminada: {{count}} archivo no se pudo leer y no está incluido",
+        "backupIncomplete_many": "Copia terminada: {{count}} archivos no se pudieron leer y no están incluidos",
+        "backupIncomplete_other": "Copia terminada: {{count}} archivos no se pudieron leer y no están incluidos",
+        "restoreFailed": "Una restauración ha fallado. Nada ha cambiado",
+        "backupFailed": "Una copia de seguridad ha fallado",
+        "backupCopyFailed": "No se pudo enviar una copia de seguridad a otro lugar",
         "migrateDone_one": "Migración terminada: vino {{count}} modelo",
         "migrateDone_many": "Migración terminada: vinieron {{count}} de modelos",
         "migrateDone_other": "Migración terminada: vinieron {{count}} modelos",
@@ -609,7 +634,13 @@
         "supportingFilesRemoved_many": "Un administrador borró {{count}} archivos adjuntos ({{size}}) de tus modelos",
         "storedFileDeleted": "Un administrador eliminó {{name}} de «{{model}}»",
         "storedEntryRemoved": "Un administrador quitó la entrada del archivo que falta {{name}} de «{{model}}»",
-        "storedFileRestored": "Un administrador restauró {{name}} en «{{model}}»"
+        "storedFileRestored": "Un administrador restauró {{name}} en «{{model}}»",
+        "duplicatesFound_one": "Se encontró {{count}} grupo de modelos duplicados",
+        "duplicatesFound_many": "Se encontraron {{count}} grupos de modelos duplicados",
+        "duplicatesFound_other": "Se encontraron {{count}} grupos de modelos duplicados",
+        "duplicatesMergedByAdmin_one": "Un administrador fusionó un duplicado en «{{name}}»",
+        "duplicatesMergedByAdmin_many": "Un administrador fusionó {{count}} duplicados en «{{name}}»",
+        "duplicatesMergedByAdmin_other": "Un administrador fusionó {{count}} duplicados en «{{name}}»"
       },
       "minutesAgo_many": "hace {{count}} minutos",
       "hoursAgo_many": "hace {{count}} horas",
@@ -2089,7 +2120,7 @@
         "heading": "IA",
         "connection": {
           "heading": "Modelos",
-          "subtitle": "Las IA que usan las funciones de Thingport: servicios compatibles con OpenAI o Claude.",
+          "subtitle": "Las IA que usan las funciones de Thingport: servicios compatibles con OpenAI, Claude o modelos de decisión.",
           "gridHint": "Haz clic en una IA para hacerla predeterminada. Haz doble clic para editarla o probarla, o clic derecho para ver más opciones.",
           "add": "Añadir modelo de IA",
           "addTitle": "Añadir modelo de IA",
@@ -2102,6 +2133,7 @@
           "deleteDefaultMessage": "Esta es la IA predeterminada. La siguiente pasará a ser la predeterminada, y las funciones configuradas con esta IA la usarán.",
           "defaultTooltip": "IA predeterminada · {{host}}",
           "tileTooltip": "{{host}} · Haz clic para hacerla predeterminada",
+          "decisionTooltip": "{{host}} · Solo para categorizar",
           "defaultAria": "{{model}}, {{host}}, IA predeterminada",
           "defaultStatus": "Predeterminada · {{host}}",
           "emptyTitle": "Aún no hay IA",
@@ -2136,12 +2168,16 @@
           "saving": "Comprobando la conexión…",
           "failed": "No se pudo cargar ni guardar la IA.",
           "kind": "Tipo",
+          "decisionHelp": "Un modelo de decisión, como Jev de TypeSafe, no escribe texto: elige de una lista e indica lo seguro que está. Es rápido y barato, pero solo puede usarlo la categorización por IA, y no explica su elección. El tipo de una IA no se puede cambiar después a este ni desde este.",
           "kinds": {
             "openai": "Compatible con OpenAI",
-            "anthropic": "Claude"
+            "anthropic": "Claude",
+            "decision": "Modelo de decisión"
           },
           "baseUrlHintClaude": "Déjala así, salvo que llegues a Claude a través de un proxy.",
+          "baseUrlHintDecision": "TypeSafe: https://api.typesafe.ai/v1 · OpenRouter: https://openrouter.ai/api/v1",
           "keyRequiredClaude": "Obligatoria: una clave de API de Anthropic, de console.anthropic.com, en API keys.",
+          "keyRequiredDecision": "Obligatoria: una clave de API de TypeSafe u OpenRouter, según la dirección.",
           "modelsNeedKey": "Escribe la clave de API para ver los modelos que puede usar.",
           "effortClaude": "Esfuerzo",
           "effortClaudeHint": "Cuánto piensa Claude antes de responder. Menos es más rápido y barato, y estas tareas rara vez necesitan más que Bajo.",
@@ -2180,6 +2216,7 @@
         "suggest": "Sugerir para revisar",
         "auto": "Aplicar automáticamente",
         "threshold": "Umbral de confianza para aplicar automáticamente",
+        "suggestOnly": "Por ahora, los modelos de decisión solo sugieren: su confianza no es comparable con la de otras IA.",
         "onImport": "Categorizar las nuevas importaciones",
         "sendImage": "Enviar la primera imagen de vista previa",
         "save": "Guardar ajustes",
@@ -2192,14 +2229,50 @@
         "autoHint": "Se conserva la descripción original, así que una aplicada puede revertirse desde Gestionar.",
         "onImport": "Mejorar las descripciones de cada nueva importación",
         "whatAiDoes": "Qué hace la IA",
-        "needsImage": "(requiere enviar la imagen de vista previa)",
+        "needsImage": "Requiere enviar la imagen de vista previa",
         "actions": {
-          "remove_self_promotion": "Elimina la autopromoción (enlaces a páginas de autores u otros modelos)",
-          "remove_unrelated": "Elimina otra información no relacionada (p. ej., peticiones de impulso)",
-          "translate": "Traduce al inglés las descripciones en otros idiomas",
-          "generate_missing": "Intenta escribir una descripción para los modelos que no la tienen",
-          "fix_spelling": "Corrige las faltas de ortografía evidentes",
-          "improve_formatting": "Mejora el formato"
+          "translate": {
+            "title": "Traducir",
+            "hint": "A un solo idioma, para todos"
+          },
+          "remove_self_promotion": {
+            "title": "Eliminar la autopromoción",
+            "hint": "Enlaces y menciones publicitarias"
+          },
+          "remove_unrelated": {
+            "title": "Eliminar peticiones ajenas",
+            "hint": "Me gusta, impulsos, seguidores, comentarios"
+          },
+          "fix_spelling": {
+            "title": "Corregir la ortografía",
+            "hint": "Solo faltas evidentes"
+          },
+          "improve_formatting": {
+            "title": "Mejorar el formato",
+            "hint": "Párrafos claros"
+          },
+          "generate_missing": {
+            "title": "Escribir las descripciones que faltan",
+            "hint": "A partir del título, las etiquetas y la imagen"
+          },
+          "instructions": {
+            "title": "Tus propias instrucciones",
+            "hint": "Cualquier otra cosa que deba hacer la IA"
+          }
+        },
+        "options": {
+          "to": "Al",
+          "toLabel": "Traducir al",
+          "keep": "Dejar como están",
+          "promo_author_pages": "Páginas y tiendas del autor",
+          "promo_social": "Redes sociales y donaciones",
+          "promo_other_models": "Sus otros modelos",
+          "format_lists": "Listas",
+          "format_headings": "Títulos",
+          "length": "Longitud",
+          "short": "Corta",
+          "detailed": "Detallada",
+          "instructionsPlaceholder": "p. ej., Pon primero los ajustes de impresión"
         },
         "runTitle": "Mejorar descripciones",
         "runHint": "Revisa la descripción de cada modelo. Se omiten los modelos sin cambios desde su última revisión.",
@@ -2439,6 +2512,7 @@
           "model_edited": "Modelo editado",
           "model_reimported": "Detalles que faltaban obtenidos",
           "model_linked": "Modelo vinculado a un proveedor",
+          "main_source_changed": "Fuente principal cambiada",
           "site_link_added": "Enlace a otro sitio añadido",
           "site_link_removed": "Enlace a otro sitio quitado",
           "model_published": "Publicado en un sitio",
@@ -2498,12 +2572,24 @@
           "migration_started": "Migración iniciada",
           "migration_export_created": "Token de migración creado",
           "migration_export_revoked": "Token de migración revocado",
+          "backup_created": "Creó una copia de seguridad",
+          "backup_downloaded": "Descargó una copia de seguridad",
+          "backup_deleted": "Eliminó una copia de seguridad",
+          "backup_uploaded": "Recuperó un archivo de copia de seguridad",
+          "backup_restored": "Restauró una copia de seguridad",
+          "backup_settings_changed": "Cambió los ajustes de las copias de seguridad",
+          "backup_place_added": "Añadió un lugar para las copias de seguridad",
+          "backup_place_changed": "Cambió un lugar para las copias de seguridad",
+          "backup_place_removed": "Desconectó un lugar para las copias de seguridad",
           "migration_export_read": "Copiada por otra instancia",
           "achievement_settings_changed": "Logros cambiados",
           "storage_cleanup_started": "Se empezó a liberar espacio",
           "photos_per_model_changed": "Cambió cuántas fotos se conservan por modelo",
           "import_supporting_files_changed": "Cambió cuánto se conserva de los archivos del sitio por modelo",
-          "storage_file_changed": "Cambió un archivo almacenado"
+          "storage_file_changed": "Cambió un archivo almacenado",
+          "share_link_settings_changed": "Enlaces para compartir cambiados",
+          "share_link_created": "Enlace para compartir creado",
+          "share_link_deleted": "Enlace para compartir eliminado"
         },
         "authorsLinked": "{{count}} modelo(s) vinculado(s)",
         "descriptionsRefetched": "{{email}} — {{updated}} de {{total}} descripción(es) modificada(s)",
@@ -2553,7 +2639,9 @@
           "forget": "Quitada la entrada de {{name}} de «{{model}}»",
           "restoreWaiting": "{{name}} de «{{model}}» espera la próxima visita de Thingport Grab",
           "restoreLeft": "{{name}} no volvió a «{{model}}». {{reason}}"
-        }
+        },
+        "shareLinksOn": "Enlaces para compartir activados",
+        "shareLinksOff": "Enlaces para compartir desactivados"
       },
       "rendering": {
         "heading": "Renderizado",
@@ -2675,6 +2763,8 @@
         "groupSize": "{{group}} {{size}}",
         "missing": "Falta",
         "missingCount": "Faltan: {{files}}",
+        "duplicates": "Duplicados",
+        "duplicatesCount": "Duplicados: {{sets}}",
         "missingFromStorage": "Falta en el almacenamiento",
         "origin": {
           "import": "de {{site}}",
@@ -3304,6 +3394,243 @@
           "infoOff": "Al activarlos, todos reciben lo que ya habían ganado. Al desactivarlos, se ocultan y se conservan.",
           "saveFailed": "No se pudo guardar la configuración de logros.",
           "loadFailed": "No se pudo cargar la configuración de logros."
+        },
+        "shareLinks": {
+          "label": "Enlaces para compartir",
+          "summary": "Permite que los usuarios creen un enlace que abre uno de sus modelos a cualquiera, sin una cuenta.",
+          "infoTitle": "Enlaces para compartir",
+          "infoPage": "Un enlace abre una página con ese único modelo. Desde ella no se puede llegar a nada más de esta instancia de Thingport.",
+          "infoChoices": "Quien crea un enlace elige si permite descargas y cuándo caduca.",
+          "infoAddress": "Los enlaces usan la dirección pública de la instancia si está definida; si no, la dirección que usa la persona. Quienes están fuera de tu red necesitan una a la que puedan llegar.",
+          "infoIndependent": "Un interruptor propio: funcionan con las funciones sociales desactivadas.",
+          "infoOff": "Al desactivarlos, todos los enlaces dejan de funcionar al instante. Se conservan para cuando se vuelvan a activar.",
+          "saveFailed": "No se pudo guardar el ajuste de los enlaces para compartir.",
+          "loadFailed": "No se pudo cargar el ajuste de los enlaces para compartir.",
+          "listHeading": "Enlaces compartidos de todos"
+        }
+      },
+      "backups": {
+        "heading": "Copias de seguridad",
+        "loadFailed": "No se han podido cargar las copias de seguridad.",
+        "failed": "La copia de seguridad del {{time}} ha fallado.",
+        "ready": "Tu copia de seguridad está lista",
+        "file": {
+          "title": "Un archivo de copia",
+          "help": "La primera copia lo incluye todo. Las siguientes solo añaden archivos nuevos y modificados, pero cada una está completa.",
+          "text": "Todos los modelos, fotos, cuentas y ajustes en un archivo para guardar en un lugar seguro.",
+          "about": "Unos {{size}}",
+          "create": "Crear archivo"
+        },
+        "auto": {
+          "title": "Copias automáticas",
+          "text": "Copia los modelos nuevos y modificados a una carpeta de este servidor.",
+          "on": "Activadas",
+          "off": "Desactivadas",
+          "dailyAt": "Cada día a las {{time}}",
+          "weeklyAt": "Cada semana: {{day}}, {{time}}",
+          "keeps": "Conserva {{number}}",
+          "settings": "Ajustes",
+          "setUp": "Configurar",
+          "textPlaces": "Copia los modelos nuevos y modificados a todos los lugares que elijas."
+        },
+        "settings": {
+          "schedule": "Frecuencia",
+          "scheduleHelp": "Se puede seguir trabajando mientras se hace una copia.",
+          "off": "Nunca",
+          "daily": "Cada día",
+          "weekly": "Cada semana",
+          "day": "Día",
+          "time": "Hora",
+          "keep": "Copias que conservar",
+          "keepHelp": "Las copias automáticas más antiguas se eliminan. Las que creas tú se quedan hasta que las elimines.",
+          "folderHelp": "Las copias contienen cuentas e inicios de sesión en sitios de modelos, así que mantenlas en privado.",
+          "free": "{{size}} libres."
+        },
+        "sameDisk": {
+          "text": "Las copias están en el mismo disco que tu biblioteca: si falla, perderás ambas.",
+          "action": "Usar otro disco",
+          "add": "Añadir otro lugar"
+        },
+        "running": {
+          "looking": "Buscando archivos nuevos y modificados…",
+          "files": "Haciendo la copia…",
+          "database": "Guardando cuentas y ajustes…",
+          "count": "{{done}} de {{total}} archivos",
+          "bytes": "{{done}} de {{total}}.",
+          "leave": "Puedes salir de esta página.",
+          "sending": "Enviando a los lugares elegidos…"
+        },
+        "list": {
+          "models_one": "{{count}} modelo",
+          "models_many": "{{count}} modelos",
+          "models_other": "{{count}} modelos",
+          "unreadable_one": "{{count}} archivo no se pudo leer y no está incluido",
+          "unreadable_many": "{{count}} archivos no se pudieron leer y no están incluidos",
+          "unreadable_other": "{{count}} archivos no se pudieron leer y no están incluidos",
+          "manual": "Creada a mano",
+          "auto": "Automática",
+          "complete": "Completa",
+          "added": "{{size}} añadidos",
+          "used": "{{size}} en uso",
+          "empty": "Aún no hay copias de seguridad",
+          "download": "Descargar",
+          "actions": "Acciones de la copia",
+          "delete": "Eliminar",
+          "deleteTitle": "¿Eliminar esta copia?",
+          "deleteConfirm": "Tu biblioteca y las demás copias no cambian.",
+          "restore": "Restaurar",
+          "deleteEverywhere": "También se elimina de todos los lugares a los que se copió. Tu biblioteca y las demás copias no cambian."
+        },
+        "errors": {
+          "no_database": "La base de datos aún no está configurada.",
+          "no_dump_tool": "Al servidor le falta pg_dump, que guarda la base de datos.",
+          "dump_failed": "No se ha podido guardar la base de datos. El registro del servidor indica por qué.",
+          "no_space": "El disco de las copias está lleno.",
+          "not_writable": "Thingport no puede escribir en la carpeta de copias.",
+          "models_busy": "Los modelos no dejaban de cambiar. Inténtalo en un momento más tranquilo.",
+          "migrating": "Hay una migración en curso. Inténtalo cuando termine.",
+          "busy": "Ya se está haciendo una copia.",
+          "in_use": "Esta copia se está usando. Inténtalo dentro de un momento.",
+          "damaged": "Esta copia está dañada: le faltan archivos.",
+          "unexpected": "Algo ha salido mal. El registro del servidor dice más.",
+          "not_a_backup": "Este no es un archivo de copia de Thingport.",
+          "already_here": "Esta copia ya está en la lista.",
+          "newer": "Esta copia es de un Thingport más nuevo. Actualiza antes esta instancia.",
+          "restore_failed": "No se ha podido restaurar la base de datos, así que nada ha cambiado. El registro del servidor indica por qué.",
+          "safety_failed": "No se ha podido copiar antes la biblioteca actual, así que nada ha cambiado.",
+          "storage_unreadable": "No se puede leer parte de la carpeta de almacenamiento, así que no se ha cambiado nada. El registro del servidor indica cuál.",
+          "upload_gone": "La subida se ha interrumpido. Elige el archivo de nuevo.",
+          "place_unreachable": "No se puede acceder. Comprueba la dirección y que esté en línea.",
+          "place_denied": "Ha rechazado las claves. Compruébalas, y que permitan leer, escribir, listar y eliminar.",
+          "place_no_bucket": "No hay ningún bucket con ese nombre.",
+          "place_region": "El bucket está en otra región.",
+          "place_clock": "El reloj de este servidor no va bien y el servicio lo rechaza.",
+          "place_full": "No queda espacio allí.",
+          "place_failed": "El servicio respondió con un error. El registro del servidor dice cuál.",
+          "place_changed": "La carpeta no es la que se conectó.",
+          "place_already": "Esta carpeta ya está conectada.",
+          "place_taken": "Otra instancia de Thingport envía sus copias a esta carpeta. Si la usas aquí, dejará de hacerlo.",
+          "place_password_needed": "Las copias que hay allí están cifradas. Escribe su contraseña.",
+          "place_password": "Esa no es la contraseña de las copias que hay allí.",
+          "place_not_encrypted": "Las copias que hay allí no están cifradas. Desactiva el cifrado o elige otra carpeta.",
+          "place_address": "Eso no es una dirección.",
+          "drive_signed_out": "Google cerró la sesión de Thingport. Inicia sesión de nuevo.",
+          "drive_project": "Google no acepta el ID o el secreto del proyecto. Descarga su archivo otra vez.",
+          "drive_off": "Google Drive no está activado en tu proyecto. Actívalo, espera un minuto e inténtalo de nuevo.",
+          "drive_refused": "Google no dio acceso a Drive. Abre Google otra vez y permítelo.",
+          "drive_address": "Esa no es la dirección donde terminó el inicio de sesión. Empieza por http://localhost.",
+          "drive_expired": "Este inicio de sesión ha caducado. Abre Google otra vez y pega la dirección nueva.",
+          "drive_folder_gone": "La carpeta no está en este Google Drive. Puede estar en la papelera o ser de otra cuenta o proyecto.",
+          "nowhere": "Las copias tienen que guardarse en algún sitio. Activa antes otro lugar."
+        },
+        "restore": {
+          "title": "¿Restaurar todo?",
+          "goesBack": "Todo vuelve al {{time}}, con {{models}}. Lo que se añadió o cambió después desaparece.",
+          "signsOut": "Thingport se reinicia y todos vuelven a iniciar sesión.",
+          "safety": "Hacer antes una copia de la biblioteca actual",
+          "safetyHelp": "Para poder deshacerlo.",
+          "confirm": "Restaurar",
+          "fileTitle": "Restaurar desde un archivo",
+          "fileHelp": "Un .tar descargado de esta página, aquí o en otra instancia de Thingport. Se añade a la lista y nada cambia hasta que lo restaures.",
+          "fileText": "Recupera una copia que descargaste.",
+          "uploading": "{{done}} de {{total}}. Mantén esta página abierta.",
+          "checkingFile": "Comprobando el archivo…",
+          "choose": "Elegir archivo",
+          "added": "La copia está en la lista, lista para restaurar"
+        },
+        "restoring": {
+          "title": "Restaurando tu copia de seguridad",
+          "text": "Thingport no estará disponible un momento hacia el final. Esta página sigue sola.",
+          "safety": "Copiando la biblioteca actual",
+          "checking": "Comprobando la copia",
+          "files": "Copiando archivos",
+          "database": "Preparando cuentas y ajustes",
+          "restarting": "Colocándolo todo en su sitio",
+          "bytes": "{{done}} de {{total}}"
+        },
+        "copying": {
+          "title": "Copiando a {{place}}",
+          "safe": "La copia ya está a salvo en este servidor.",
+          "stop": "Detener",
+          "stopped": "Envío detenido. Continuará con la próxima copia de seguridad.",
+          "again": "Reintentar",
+          "failed": "Las copias de seguridad no se están enviando a {{place}}."
+        },
+        "places": {
+          "title": "Guardar en",
+          "help": "Cada copia se envía a los lugares activados, también las que creas tú. Si desactivas uno, sus copias se quedan allí.",
+          "server": "Este servidor",
+          "bucket": "Bucket de S3",
+          "in": "En: {{places}}",
+          "add": "Añadir un lugar",
+          "actions": "Acciones del lugar",
+          "copyNow": "Copiar ahora",
+          "change": "Cambiar",
+          "disconnect": "Desconectar",
+          "disconnectTitle": "¿Desconectar {{place}}?",
+          "disconnectConfirm": "Sus copias se quedan allí. Vuelve a conectarlo para verlas y restaurarlas.",
+          "disconnectEncrypted": "Sus copias se quedan allí. Para verlas y restaurarlas, vuelve a conectarlo con su contraseña.",
+          "encrypted": "Cifrado",
+          "addTitle": "Añadir un bucket de S3",
+          "changeTitle": "Cambiar el bucket de S3",
+          "service": "Servicio",
+          "other": "Otro",
+          "address": "Dirección",
+          "bucketName": "Bucket",
+          "region": "Región",
+          "regionHelp": "Solo si tu servidor usa otra.",
+          "folder": "Carpeta",
+          "access_key": "Clave de acceso",
+          "secret_key": "Clave secreta",
+          "unchanged": "Sin cambios",
+          "encrypt": "Cifrar con una contraseña",
+          "encryptHelp": "Solo quien tenga la contraseña podrá abrir las copias.",
+          "encryptWarning": "Sin la contraseña no se podrán restaurar en otro servidor, ni siquiera tú podrás.",
+          "password": "Contraseña",
+          "passwordHelp": "Al menos 8 caracteres. Guárdala fuera de este servidor.",
+          "show": "Mostrar la contraseña",
+          "hide": "Ocultar la contraseña",
+          "guide": "Guía de configuración",
+          "connect": "Probar y conectar",
+          "testSave": "Probar y guardar",
+          "takeOver": "Usar aquí",
+          "connected": "Conectado. A partir de ahora las copias se envían a {{place}}.",
+          "connectedFound_one": "Conectado. Se encontró {{count}} copia allí",
+          "connectedFound_many": "Conectado. Se encontraron {{count}} copias allí",
+          "connectedFound_other": "Conectado. Se encontraron {{count}} copias allí",
+          "driveText": "Tu propio Drive. Thingport solo ve los archivos que crea.",
+          "bucketText": "Amazon, Cloudflare R2, Backblaze B2 o tu propio servidor.",
+          "kindTitle": "¿Dónde guardar las copias?",
+          "notHere": "Las copias nuevas no se quedan en este servidor, y las que hay se borran cuando todos los lugares las tienen. Al restaurar se descargan."
+        },
+        "drive": {
+          "again": "Iniciar sesión de nuevo",
+          "step": "Paso {{step}} de {{steps}}",
+          "projectTitle": "Crea tu proyecto de Google",
+          "project1": "Abre la configuración rápida de Google e inicia sesión con la cuenta cuyo Drive quieres usar.",
+          "project2": "Elige <b>Desktop app</b>, acepta las condiciones y haz clic en <b>Continue</b>.",
+          "project3": "Haz clic en <b>Download JSON</b>.",
+          "projectOpen": "Abrir configuración rápida",
+          "fileTitle": "Dale el archivo a Thingport",
+          "fileText": "Es el archivo que acabas de descargar. Permite a este servidor pedir acceso a Google, y se queda aquí.",
+          "drop": "Suelta el archivo aquí",
+          "choose": "Elige el archivo o suéltalo aquí",
+          "fileWrong": "Este no es el archivo de Google. Su nombre empieza por client_secret.",
+          "webWrong": "Este archivo es de una aplicación web. Crea un cliente de tipo Desktop app.",
+          "client_id": "ID de cliente",
+          "client_secret": "Secreto de cliente",
+          "paste": "Pegar el ID y el secreto",
+          "enableTitle": "Activa Google Drive",
+          "enableText": "En la página que se abre, haz clic en <b>Enable</b>. Sin esto podrás iniciar sesión, pero la conexión fallará. Tu proyecto ya está elegido.",
+          "enableOpen": "Abrir la API de Google Drive",
+          "signInTitle": "Inicia sesión",
+          "signIn1": "Abre Google y permite el acceso.",
+          "signIn2": "La última página no se cargará. Copia su dirección y pégala aquí.",
+          "signInOpen": "Abrir Google",
+          "noPage": "No se puede acceder a este sitio",
+          "noPageText": "Es lo normal. Copia la dirección de arriba.",
+          "address": "Dirección copiada",
+          "next": "Siguiente"
         }
       },
       "migrate": {
@@ -3605,6 +3932,7 @@
         "errors": {
           "outside": "Indica una ruta dentro de {{root}}: los archivos de la instancia antigua solo se leen de ahí.",
           "busy": "Ya hay una migración en curso.",
+          "backing_up": "Se está haciendo una copia de seguridad. Vuelve a intentarlo cuando termine.",
           "storage_move": "Se están moviendo los archivos de los modelos. Empieza la migración cuando termine.",
           "settling": "El servidor aún está resolviendo las migraciones que tenía en curso antes de reiniciarse. Inténtalo de nuevo en un minuto.",
           "plain_dump": "Es un volcado SQL plano. Haz uno con el formato propio de pg_dump: pg_dump -Fc.",
@@ -5982,6 +6310,24 @@
         "done": "Hecho"
       }
     },
+    "newYear": {
+      "title": "¡Feliz Año Nuevo, {{name}}!",
+      "titleNoName": "¡Feliz Año Nuevo!",
+      "wish": "Te deseamos paz y fortaleza para todo lo que traiga {{year}}.",
+      "yours": "Tu {{year}} en Thingport",
+      "imported": "Importados",
+      "uploaded": "Subidos",
+      "created": "Creados",
+      "topDownload": "Tu modelo más descargado",
+      "downloads_one": "{{count}} descarga",
+      "downloads_many": "{{count}} descargas",
+      "downloads_other": "{{count}} descargas",
+      "empty": "En {{year}} no llegó nada nuevo a tu biblioteca. Este es un buen año para llenarla.",
+      "badge": "Nueva insignia: {{name}}",
+      "start": "Empezar {{year}}",
+      "reopen": "Mira tu {{year}} en Thingport",
+      "loadFailed": "No se pudo abrir la felicitación de Año Nuevo."
+    },
     "achievements": {
       "title": "Logros",
       "help": "Insignias por lo que ha hecho en Thingport. Solo se muestran las obtenidas.",
@@ -6011,16 +6357,22 @@
         "platinum": "Platino",
         "diamond": "Diamante",
         "holo": "Holográfico",
-        "secret": "Secreto"
+        "secret": "Secreto",
+        "festive": "Festivo"
       },
       "groups": {
         "milestones": "Hitos",
         "sites": "Sitios",
         "tools": "Herramientas",
         "making": "Estudio y sincronización",
+        "celebrations": "Celebraciones",
         "secrets": "Secretos"
       },
       "badges": {
+        "newYear": {
+          "name": "Año Nuevo {{year}}",
+          "rule": "Visita Thingport en enero de {{year}}"
+        },
         "downloads": {
           "name": "Descargador",
           "rule_one": "Descarga un modelo",
@@ -6885,11 +7237,26 @@
       "badge": "{{provider}}: abrir la página del modelo",
       "addedOn": "Añadido el {{date}}",
       "publishedOn": "Publicado el {{date}}",
+      "mergedFrom": "De un duplicado fusionado, importado el {{date}}",
+      "filesFrom": "Sus archivos vienen de aquí, {{date}}",
       "menu": "Enlace de {{provider}}",
       "open": "Abrir en {{provider}}",
       "copy": "Copiar enlace",
       "copied": "Enlace copiado",
       "copyFailed": "No se pudo copiar el enlace",
+      "makeMain": "Convertir en fuente principal",
+      "mainChanged": "{{provider}} es ahora la fuente principal.",
+      "mainBack": "{{provider}} vuelve a ser la fuente principal.",
+      "mainFailed": "No se pudo cambiar la fuente principal. Inténtalo de nuevo.",
+      "mainTaken": "Otro de tus modelos ya se importó desde esa página.",
+      "takeCredit": "Tomar su autor y licencia",
+      "takingCredit": "Leyendo la página del modelo en {{provider}}…",
+      "tookCredit": "El autor y la licencia son ahora los de {{provider}}.",
+      "tookAuthor": "El autor es ahora el de {{provider}}. No indica ninguna licencia, así que se mantiene la actual.",
+      "tookLicense": "La licencia es ahora la de {{provider}}. No indica ningún autor, así que se mantiene el actual.",
+      "tookNothing": "{{provider}} no indica autor ni licencia, así que se mantienen los actuales.",
+      "takeFailed": "No se pudieron tomar el autor y la licencia de {{provider}}: {{reason}}",
+      "undo": "Deshacer",
       "remove": "Quitar enlace",
       "removeTitle": "¿Quitar este enlace?",
       "removeMessage": "La página del modelo en {{provider}} sigue como está. Solo se quita el enlace de aquí.",
@@ -7019,7 +7386,13 @@
         "public": "Público",
         "draftHelp": "Se queda en {{site}} como borrador con el primer perfil de impresión, para que lo termines allí.",
         "privateHelp": "Publicado solo para ti, cuando {{site}} lo haya comprobado. Hazlo público allí cuando quieras.",
+        "unlisted": "No listado",
+        "unlistedHelp": "No aparece en los listados ni en la búsqueda de {{site}}, pero cualquiera con el enlace puede abrirlo. Hazlo público allí cuando quieras. Entonces cambiará su enlace.",
         "publicHelp": "{{site}} revisa los modelos públicos antes de que nadie los vea: tarda más y pide fotos reales de cada impresión.",
+        "publicNowHelp": "{{site}} no revisa los modelos antes: todos podrán verlo al momento.",
+        "files_one": "{{count}} archivo",
+        "files_many": "{{count}} archivos",
+        "files_other": "{{count}} archivos",
         "measuring": "Comprobando la descripción para {{site}}…",
         "before": "Antes de enviarlo",
         "summary": "{{title}}: {{profiles}}, {{pictures}}",
@@ -7036,6 +7409,7 @@
         "tagLong": "Acorta las etiquetas de más de {{tagMax}} caracteres",
         "tagCount": "Usa como máximo {{max}} etiquetas",
         "description": "Escribe una descripción",
+        "descriptionShort": "Escribe una descripción de al menos {{descriptionMin}} caracteres",
         "descriptionLong": "Acorta la descripción a {{descriptionMax, number}} caracteres",
         "descriptionPicturesOnly": "Añade texto a la descripción: las imágenes de esta instancia de Thingport y las etiquetas HTML no se envían allí",
         "descriptionLinksLong": "Usa menos enlaces e imágenes, o más cortos: con la dirección de cada uno escrita, la descripción supera los {{linksMax, number}} caracteres",
@@ -7060,7 +7434,8 @@
         "no-profiles": "{{site}} acepta modelos con 3MF de Bambu Studio, y este modelo no tiene ninguno.",
         "license-forbids": "La licencia de su origen no permite publicar un remix.",
         "already-there": "Viene de {{site}}.",
-        "no-files": "No hay ningún archivo de modelo ni impresión que publicar."
+        "no-files": "No hay ningún archivo de modelo ni impresión que publicar.",
+        "no-files-of-types": "{{site}} solo acepta archivos {{types}}, y este modelo no tiene ningún archivo de modelo ni impresión de esos tipos."
       },
       "refused": {
         "failed": "No se pudo empezar a publicar. Inténtalo de nuevo.",
@@ -7137,6 +7512,7 @@
       },
       "files": {
         "count": "{{count}} de {{total}} archivos",
+        "types": "{{site}} solo acepta archivos {{types}}.",
         "include": "Publicar {{name}}",
         "role": {
           "MODEL": "Modelo",
@@ -7752,6 +8128,28 @@
         "saved": "Nombre de usuario cambiado",
         "saveFailed": "No se pudo cambiar el nombre de usuario"
       },
+      "sites": {
+        "label": "Sitios",
+        "help": "El mismo autor en otros sitios de modelos. Todos sus modelos estarán en una sola página, bajo el que se muestra. Sus páginas en los sitios y tus archivos no cambian.",
+        "shown": "Se muestra",
+        "show": "Mostrar este",
+        "separate": "Separar de este autor",
+        "add": "Añadir el autor de otro sitio",
+        "find": "Nombre del autor",
+        "searching": "Buscando…",
+        "noneFound": "No se encontraron autores",
+        "typeName": "Escribe un nombre para buscar un autor",
+        "reasonLinked": "Sus páginas están enlazadas",
+        "reasonName": "Mismo nombre",
+        "showOnly": "Mostrar solo los modelos de {{provider}}",
+        "showAll": "Mostrar los modelos de todos los sitios",
+        "alsoOn": "¿Es también {{name}} en {{provider}}?",
+        "join": "Unir",
+        "no": "No",
+        "joined": "Autores unidos",
+        "joinedElsewhere": "Mientras tanto, este autor se unió con otro. Recarga la página.",
+        "claimedApart": "No se pueden unir estos autores: distintas personas de aquí dijeron que son ellos."
+      },
       "editAuthor": {
         "edit": "Editar autor",
         "name": "Nombre del autor",
@@ -8222,7 +8620,8 @@
     },
     "manager": {
       "title": "Gestionar categorías y carpetas",
-      "repair": "Reparar"
+      "repair": "Reparar",
+      "duplicates": "Duplicados"
     },
     "categoryPicker": {
       "filter": "Filtrar categorías",
@@ -8715,6 +9114,122 @@
       "filamentChip": "{{name}}, color {{color}}",
       "tooLong": "Como máximo {{max}} caracteres.",
       "clearPrinter": "Borrar impresora"
+    },
+    "duplicates": {
+      "badge_one": "Tienes este modelo {{count}} vez más",
+      "badge_many": "Tienes este modelo {{count}} veces más",
+      "badge_other": "Tienes este modelo {{count}} veces más",
+      "toast": "Tienes este modelo más de una vez. Consulta la insignia junto a Vista previa 3D.",
+      "review": "Revisar",
+      "title": "Fusionar duplicados",
+      "keep": "Conservar",
+      "keepHelp": "Haz clic en el modelo que quieres conservar: mantiene su nombre, descripción, categoría, licencia y origen. Los marcados se fusionan con él y se eliminan.",
+      "include": "Fusionar con el que se conserva",
+      "stays": "Se queda como está",
+      "printed": "impreso {{n}}×",
+      "match": {
+        "all": "Todos los archivos son idénticos",
+        "some": "{{identical}} de {{total}} archivos idénticos",
+        "none": "Ningún archivo idéntico",
+        "onlyHere": "{{n}} solo aquí"
+      },
+      "bring": "Traer también",
+      "files": "Archivos que no tiene",
+      "filesCount": "Archivos que no tiene ({{n}})",
+      "filesHelp": "Los archivos de modelo y archivos adjuntos de los otros de los que el modelo conservado no tiene copia. Si está desactivado, se eliminan con su modelo.",
+      "pictures": "Sus imágenes",
+      "picturesCount": "Sus imágenes ({{n}})",
+      "picturesHelp": "Una imagen que el modelo conservado ya tiene no se añade otra vez. Si está desactivado, sus imágenes se eliminan con su modelo.",
+      "always": "Las etiquetas, las colecciones, el favorito y el historial de impresión siempre se traen.",
+      "nothingTicked": "Marca al menos otro modelo para fusionar.",
+      "after": {
+        "removed": "Se elimina: {{what}}.",
+        "freed": "Libera unos {{size}}.",
+        "links": "Enlaces añadidos: {{sites}}.",
+        "keeps": "«{{name}}» conserva su nombre, descripción, categoría, licencia y origen.",
+        "shareLink_one": "{{names}} tiene un enlace para compartir, que dejará de funcionar.",
+        "shareLink_many": "{{names}} tienen enlaces para compartir, que dejarán de funcionar.",
+        "shareLink_other": "{{names}} tienen enlaces para compartir, que dejarán de funcionar."
+      },
+      "notDuplicates": "No son duplicados",
+      "notDuplicatesHelp": "No se volverán a ofrecer como duplicados de este modelo.",
+      "dismissed": "No se volverán a ofrecer como duplicados de este modelo.",
+      "dismissFailed": "No se pudo guardar. Inténtalo de nuevo.",
+      "list": {
+        "summary_one": "{{count}} grupo de duplicados",
+        "summary_many": "{{count}} grupos de duplicados",
+        "summary_other": "{{count}} grupos de duplicados",
+        "help": "Tus modelos que tienen los mismos archivos de modelo, reconocidos por el contenido de los archivos, no por su nombre. Revisa un grupo para elegir el que se conserva y fusionar los demás en él.",
+        "adminHelp": "Modelos de una misma persona que tienen los mismos archivos de modelo. Aquí se fusionan como lo haría su propietario, que recibe una notificación.",
+        "freesAll": "Fusionarlos libera unos {{size}}",
+        "frees": "libera {{size}}",
+        "check": "Comprobar de nuevo",
+        "checkHelp": "Lee los archivos de modelo guardados antes de que Thingport reconociera duplicados, para encontrar los que haya entre ellos. Solo lee archivos; en una biblioteca grande tarda un rato.",
+        "checking": "Comprobando archivos: {{done}} de {{total}}",
+        "checkingAny": "Comprobando archivos…",
+        "unchecked_one": "{{count}} archivo antiguo sin comprobar",
+        "unchecked_many": "{{count}} archivos antiguos sin comprobar",
+        "unchecked_other": "{{count}} archivos antiguos sin comprobar",
+        "unreadable_one": "No se pudo leer {{count}} archivo",
+        "unreadable_many": "No se pudieron leer {{count}} archivos",
+        "unreadable_other": "No se pudieron leer {{count}} archivos",
+        "checkFailed": "La comprobación se detuvo antes de tiempo. Inténtalo de nuevo.",
+        "loadFailed": "No se pudieron buscar duplicados.",
+        "empty": "No se encontraron duplicados",
+        "emptyDetail": "Aquí aparecen los modelos que tienen los mismos archivos.",
+        "more": "Se muestran los primeros {{shown}} de {{count}} grupos.",
+        "notDuplicatesHelp": "Ninguno es el mismo diseño: no se volverán a ofrecer como duplicados entre sí.",
+        "dismissed": "No se volverán a ofrecer como duplicados."
+      }
+    },
+    "shareLinks": {
+      "action": "Enlace para compartir…",
+      "title": "Enlace para compartir",
+      "help": "Cualquiera que tenga este enlace puede abrir este modelo sin una cuenta. No ve nada más de tu biblioteca. Si cierras esto sin copiar un enlace nuevo, se elimina.",
+      "address": "Dirección del enlace",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "access": "Los demás pueden",
+      "view": "Ver",
+      "viewDownload": "Ver y descargar",
+      "expires": "Caduca",
+      "days7": "7 días",
+      "days30": "30 días",
+      "never": "Nunca",
+      "expiresOn": "Caduca el {{date}}",
+      "neverExpires": "No caduca nunca",
+      "expired": "Caducado",
+      "expiredHint": "Este enlace ha caducado. Elige cuánto debe durar para que vuelva a funcionar.",
+      "licenceWarning": "La licencia de este modelo no permite compartir sus archivos. Tú decides si los compartes de todos modos.",
+      "delete": "Eliminar enlace",
+      "confirmDelete": "¿Eliminar el enlace a «{{name}}»? Dejará de funcionar para todos los que lo tengan.",
+      "loadFailed": "No se pudieron cargar los enlaces compartidos",
+      "saveFailed": "No se pudo guardar el cambio",
+      "deleteFailed": "No se pudo eliminar el enlace",
+      "copyFailed": "No se pudo copiar el enlace. Selecciónalo y cópialo tú.",
+      "listTitle": "Enlaces compartidos",
+      "listHelp": "Modelos que cualquiera que tenga el enlace puede abrir sin una cuenta.",
+      "columns": {
+        "model": "Modelo",
+        "by": "Compartido por",
+        "created": "Creado",
+        "opened": "Aperturas"
+      },
+      "change": "Cambiar enlace",
+      "open": "Abrir enlace",
+      "empty": "Aún no hay enlaces compartidos. Elige «Enlace para compartir…» en el menú de un modelo para crear uno.",
+      "page": {
+        "by": "De {{name}}",
+        "downloadAll": "Descargar todo ({{size}})",
+        "download": "Descargar ({{size}})",
+        "viewOnly": "Solo ver",
+        "gone": "Este enlace ya no funciona",
+        "goneHint": "Pide uno nuevo a quien te lo envió.",
+        "loadFailed": "No se pudo cargar esta página",
+        "files_one": "{{count}} archivo",
+        "files_many": "{{count}} archivos",
+        "files_other": "{{count}} archivos"
+      }
     }
   },
   "providers": {
@@ -8883,6 +9398,47 @@
       }
     },
     "myminifactory": {
+      "account": {
+        "menu": "Tu cuenta de MyMiniFactory",
+        "title": "Conecta tu cuenta de MyMiniFactory",
+        "guide": "Guía de configuración",
+        "side": "Qué conectar",
+        "publish": "Publicar",
+        "imports": "Modelos comprados",
+        "steps": {
+          "app": "Tu app",
+          "allow": "Permitir"
+        },
+        "createApp": "Crea una app con estos ajustes en",
+        "name": "Nombre",
+        "nameValue": "Cualquiera, por ejemplo Thingport",
+        "callback": "Redirect URL",
+        "copy": "Copiar la Redirect URL",
+        "copied": "Redirect URL copiada",
+        "emailed": "MyMiniFactory te enviará después ambos datos por correo:",
+        "clientId": "Client key",
+        "clientIdPlaceholder": "Del correo",
+        "clientSecret": "Client secret",
+        "next": "Siguiente",
+        "allow": "Permitir en MyMiniFactory",
+        "allowHint": "MyMiniFactory te pide que permitas tu app.",
+        "waiting": "Esperando a Thingport Grab…",
+        "timedOut": "Esa conexión no se respondió a tiempo. Vuelve a empezarla.",
+        "noGrab": "¿Sin Grab? Pega la dirección a la que llegues",
+        "pastePlaceholder": "https://www.myminifactory.com/?code=…&state=…",
+        "save": "Guardar",
+        "back": "Atrás",
+        "connectedAs": "Conectado como {{account}}",
+        "connectedNote": "Se usa para publicar en MyMiniFactory.",
+        "importsNote": "Se usa para importar los modelos que has comprado.",
+        "expired": "MyMiniFactory rechazó tu inicio de sesión",
+        "expiredNote": "Vuelve a autorizar tu aplicación en MyMiniFactory para seguir publicando.",
+        "reconnect": "Conectar de nuevo",
+        "disconnect": "Desconectar",
+        "disconnectTitle": "¿Desconectar tu cuenta de MyMiniFactory?",
+        "disconnectMessage": "Thingport olvida tu inicio de sesión de MyMiniFactory. También puedes quitar el acceso de tu app en myminifactory.com.",
+        "done": "Listo"
+      },
       "connect": {
         "steps": [
           "Lo más fácil: con Thingport Grab, basta con abrir myminifactory.com con la sesión iniciada, y conectará tu cuenta automáticamente.",

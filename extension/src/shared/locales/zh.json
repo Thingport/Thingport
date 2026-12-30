@@ -375,6 +375,8 @@
   "couldNotGetMakerworldFile": "无法从 MakerWorld 获取此模型的文件。请确认你已登录 MakerWorld，然后重试。",
   "makerworldCaptchaMessage": "MakerWorld 要求进行人机验证（“确认你不是机器人”）。请在 MakerWorld 上打开任意模型，点击“Open in Bambu Studio”旁的箭头，选择“Download 3MF”并完成验证，然后重试导入。",
   "makerworldDownloadLimit": "此账号已达到 MakerWorld 的每日下载上限。请明天再试。",
+  "makerworldPrintOnly": "此模型仅限打印：其许可证只允许通过 Bambu Handy 打印，因此 MakerWorld 没有可下载的文件。",
+  "makerworldFailedInRow": "连续 {count} 个模型无法导入，MakerWorld 可能正在拒绝请求。请稍后再试。最后的错误：{error}",
   "guidedImportAborted": "你停止了导入。",
   "couldNotReadMakerworldProfiles": "无法从页面读取此模型的打印配置。重新开始导入即可继续：已导入的模型只会检查它们缺少的打印配置。",
   "makerworldTabClosed": "MakerWorld 标签页已关闭。",

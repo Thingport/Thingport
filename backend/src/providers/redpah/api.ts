@@ -62,12 +62,19 @@ function plainName(value: unknown): string | null {
   return text && decodeHtmlEntities(text).trim();
 }
 
-async function call(path: string, auth: RedpahAuth | null): Promise<{ status: number; json: unknown }> {
+/** One call, with a JSON body where it changes something. */
+async function call(
+  path: string,
+  auth: RedpahAuth | null,
+  body?: Record<string, unknown>,
+): Promise<{ status: number; json: unknown }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
     const res = await credentialRequest("redpah-api", `${API_BASE}/${path}`, {
+      ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
       headers: {
+        ...(body ? { "Content-Type": "application/json" } : {}),
         Accept: "application/json",
         "User-Agent": USER_AGENT,
         ...(auth ? { Authorization: `Bearer ${auth.token}` } : {}),
@@ -79,6 +86,9 @@ async function call(path: string, auth: RedpahAuth | null): Promise<{ status: nu
     clearTimeout(timeout);
   }
 }
+
+/** One call for publishing (publish.ts), its answer as it came. */
+export const redpahRequest = call;
 
 /** One call's answer, or the error that says why there is none. A 401 turns down the sign-in it was sent with. */
 async function fetchApi(

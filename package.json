@@ -7,7 +7,7 @@
     "@semantic-release/exec": "^7.1.0",
     "@semantic-release/git": "^11.0.1",
     "husky": "^9.1.7",
-    "lint-staged": "^16.4.0",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.9.10",
     "prettier-plugin-astro": "^0.14.1",
     "prettier-plugin-sh": "^0.20.2",
@@ -32,6 +32,8 @@
     "printers:sync": "node scripts/sync-printers.mjs",
     "printers:check": "node scripts/sync-printers.mjs --check",
     "kinds:sync": "node scripts/sync-kinds.mjs",
+    "cycles:check": "node scripts/check-import-cycles.mjs",
+    "cycles:write": "node scripts/check-import-cycles.mjs --write && prettier --write scripts/import-cycles.json",
     "kinds:check": "node scripts/sync-kinds.mjs --check"
   }
 }

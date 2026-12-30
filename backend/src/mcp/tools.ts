@@ -10,6 +10,7 @@ import { providerNames } from "../providers/names";
 import { prisma } from "../db";
 import { toAuthorOut, type PrintOut } from "../dto";
 import { isSamePage } from "../services/authorProfileUrl";
+import { authorSitesOut } from "../services/authorSites";
 import { HttpError } from "../utils/fileUtils";
 import { openRowFile } from "../utils/sendStored";
 import type { OpenedFile } from "../modelFiles/storageFs";
@@ -76,6 +77,8 @@ import { setPrintCategory } from "../services/printCategoryService";
 import { plateStillNames, uniqueModelName } from "../services/printService";
 import { CATEGORY_KINDS, createCategory, type CategoryKind } from "../services/categoryService";
 import { createLog } from "../services/auditLog";
+import { dismissDuplicates, duplicateSets, duplicatesOf, type DuplicateModelOut } from "../services/duplicateModels";
+import { mergeModels } from "../services/modelMergeService";
 import { normalizeTags } from "../utils/tagNormalization";
 import BUILTIN_ICONS from "./builtinIcons.json";
 import { WithImages, type McpToolContext, type McpToolDefinition } from "./toolTypes";
@@ -272,8 +275,10 @@ const getModel: McpToolDefinition = {
     "lists it or its owner picked: its id (SPDX where there is one), name, link, what it allows of share (pass the " +
     "files on unchanged), remix and commercial, whether it asks for credit or for remixes under the same licence, and " +
     "any terms the site or creator added; null when nothing says. Change it with edit_model. `site_links` are its " +
-    "pages on other sites beside the one it was imported from, oldest first: the site's id, the page's link, and " +
-    "whether its owner added it (`owner`) or Thingport published the model there (`publish`).",
+    "pages on other sites beside its main source, oldest first: the site's id, the page's link, and " +
+    "who added it: its owner (`owner`), Thingport by publishing the model there (`publish`), a merge of duplicates, " +
+    "for the page one was imported from (`merge`), or a change of its main source, for the page its files came from " +
+    "(`source`).",
   readOnly: true,
   inputSchema: { id: z.string().min(1).describe("The model's id, from search_models or list_models.") },
   async run(ctx, args) {
@@ -471,7 +476,8 @@ const getAuthor: McpToolDefinition = {
   title: "Get an author",
   description:
     "A designer the library has models from: who they are, where to find them (profile_url, their page on the site " +
-    "they were imported from; links, their other pages), and their models here.",
+    "they were imported from; links, their other pages; sites, who they are on each site an admin joined them on), and " +
+    "their models here, from all those sites.",
   readOnly: true,
   inputSchema: {
     id: z.string().min(1).describe("The author's id, from a model's author."),
@@ -480,9 +486,11 @@ const getAuthor: McpToolDefinition = {
   async run(ctx, args) {
     const { userId } = ctx;
     // Authors are shared across users; only this user's models of theirs are listed.
-    const author = await prisma.author.findUnique({ where: { id: args.id as string } });
-    if (!author) throw new HttpError(404, "Author not found");
+    const found = await prisma.author.findUnique({ where: { id: args.id as string }, include: { main: true } });
+    if (!found) throw new HttpError(404, "Author not found");
+    const author = found.main ?? found;
     const out = toAuthorOut(author);
+    const sites = await authorSitesOut(author.id, userId);
     const result = await listPrints(
       userId,
       { authorId: author.id },
@@ -497,6 +505,13 @@ const getAuthor: McpToolDefinition = {
       profile_url: out.profile_url,
       // Their other pages, as the author page shows them: the profile page is given once, above.
       links: out.links.filter((link) => !isSamePage(link, out.profile_url)),
+      sites: sites.map(({ provider, name, handle, profile_url, model_count }) => ({
+        provider,
+        name,
+        handle,
+        profile_url,
+        model_count,
+      })),
       ...page(ctx, result),
     };
   },
@@ -1412,6 +1427,130 @@ const deleteModel: McpToolDefinition = {
   },
 };
 
+/** A model of a set as the duplicates tools answer with it. */
+const duplicateModelOut = (model: DuplicateModelOut) => ({
+  id: model.id,
+  title: model.name,
+  source: model.source_provider ?? "uploaded",
+  created_at: model.created_at,
+  files: model.files.map((file) => ({ name: file.name, bytes: file.size })),
+  supporting_files: model.supporting_files,
+  has_prepared_print: model.prepared_print,
+  pictures: model.pictures,
+  times_printed: model.print_count,
+  has_share_link: model.has_share_link,
+  ...(model.match ? { match: model.match } : {}),
+});
+
+const findDuplicateModels: McpToolDefinition = {
+  name: "find_duplicate_models",
+  title: "Find duplicate models",
+  description:
+    "The user's models that hold the same model files, told by the files' content, not their names: a design " +
+    "imported from two sites, or uploaded and then imported. With `model_id`, that model's duplicates; without, every " +
+    'set in the library, up to 200. Each set lists its oldest model first, then the others with `match`: "same" ' +
+    '(both hold the same files), "contains" (one holds every file of the other, and more) or "partial" (they share ' +
+    "some, and each has files the other lacks; often different designs that share a part, so ask before merging). " +
+    "Pairs the user said aren't duplicates are left out. `unchecked_files` counts model files stored before " +
+    "duplicates were told, which no set covers until the user runs Check again under Manage models > Duplicates. " +
+    "Merge a set with merge_duplicate_models.",
+  readOnly: true,
+  inputSchema: {
+    model_id: z
+      .string()
+      .min(1)
+      .optional()
+      .describe("A model's id, from search_models or list_models, to ask about that one only."),
+  },
+  async run(ctx, args) {
+    if (typeof args.model_id === "string") {
+      const found = await duplicatesOf(ctx.userId, args.model_id);
+      if (!found) throw new HttpError(404, "Print not found");
+      const models = [found.model, ...found.duplicates].map(duplicateModelOut);
+      return { sets: found.duplicates.length ? [{ models }] : [], total: found.duplicates.length ? 1 : 0 };
+    }
+    const found = await duplicateSets(ctx.userId);
+    return {
+      sets: found.sets.map((set) => ({ models: [set.model, ...set.duplicates].map(duplicateModelOut) })),
+      total: found.total,
+      unchecked_files: found.unchecked,
+    };
+  },
+};
+
+const mergeDuplicateModels: McpToolDefinition = {
+  name: "merge_duplicate_models",
+  title: "Merge duplicate models",
+  description:
+    "Merge duplicates into the one model the user keeps, as the Duplicates dialog's Merge does. `keep_id` keeps its " +
+    "name, description, category, licence and source; each of `duplicate_ids` must be one find_duplicate_models " +
+    "lists for it, and is deleted. Their sources become links on the kept model, so importing those pages again " +
+    "answers that it's already in the library; tags, collections, favourite and print history combine. Files " +
+    "identical to the kept model's are removed; files only the duplicates have come along unless `bring_files` is " +
+    "false, and their pictures only when `bring_pictures` is true. The duplicates' share links stop working. " +
+    "There's no undo: say which model is kept and which go first.",
+  readOnly: false,
+  destructive: true,
+  inputSchema: {
+    keep_id: z.string().min(1).describe("The id of the model to keep."),
+    duplicate_ids: z
+      .array(z.string().min(1))
+      .min(1)
+      .max(20)
+      .describe("The ids of its duplicates to merge into it and delete, from find_duplicate_models."),
+    bring_files: z
+      .boolean()
+      .default(true)
+      .describe("Keep the files only the duplicates have (default true); false deletes them with their models."),
+    bring_pictures: z.boolean().default(false).describe("Add the duplicates' pictures to the kept model's."),
+  },
+  async run(ctx, args) {
+    const keepId = args.keep_id as string;
+    const ids = [...new Set(args.duplicate_ids as string[])].filter((id) => id !== keepId);
+    const found = await duplicatesOf(ctx.userId, keepId);
+    if (!found) throw new HttpError(404, "Print not found");
+    // Only what holds one of its files: this isn't the way to merge any two models.
+    const listed = new Set(found.duplicates.map((model) => model.id));
+    const stranger = ids.find((id) => !listed.has(id));
+    if (stranger || !ids.length) {
+      throw new HttpError(409, `${stranger ?? "That"} isn't a duplicate of this model; see find_duplicate_models`);
+    }
+    const { primary, merged } = await mergeModels(ctx.userId, keepId, ids, {
+      files: args.bring_files !== false,
+      pictures: args.bring_pictures === true,
+    });
+    void createLog({
+      userId: ctx.userId,
+      action: "models_merged",
+      targetId: primary.id,
+      details: { name: primary.name, merged: merged.map((print) => print.name), duplicates: true, via: "mcp" },
+    });
+    return {
+      kept: { id: primary.id, title: primary.title || primary.name },
+      merged: merged.map((print) => ({ id: print.id, title: print.title || print.name })),
+    };
+  },
+};
+
+const dismissDuplicateModels: McpToolDefinition = {
+  name: "dismiss_duplicate_models",
+  title: "Mark models as not duplicates",
+  description:
+    "Remember that `model_id` and each of `other_ids` aren't duplicates, as the Duplicates dialog's Not duplicates " +
+    "does: the pairs aren't listed by find_duplicate_models or offered on their pages again. Nothing about the " +
+    "models changes, and there's no way to take it back here, so only do it when the user says they're different.",
+  readOnly: false,
+  idempotent: true,
+  inputSchema: {
+    model_id: z.string().min(1).describe("A model's id."),
+    other_ids: z.array(z.string().min(1)).min(1).max(100).describe("The ids of the models that aren't its duplicates."),
+  },
+  async run(ctx, args) {
+    await dismissDuplicates(ctx.userId, args.model_id as string, args.other_ids as string[]);
+    return { dismissed: true };
+  },
+};
+
 const createCategoryTool: McpToolDefinition = {
   name: "create_category",
   title: "Create a category",
@@ -1778,6 +1917,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   listCategories,
   getAuthor,
   libraryStats,
+  findDuplicateModels,
   listModelFiles,
   getModelFile,
   listModelImages,
@@ -1791,6 +1931,8 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   renameModelFile,
   setModelFileRoleTool,
   deleteModel,
+  mergeDuplicateModels,
+  dismissDuplicateModels,
   createCategoryTool,
   createCollectionTool,
   addToCollection,

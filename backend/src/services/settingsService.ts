@@ -140,6 +140,27 @@ export async function setSocialSettings(patch: Partial<SocialSettings>): Promise
   return getSocialSettings();
 }
 
+// Share links (services/shareLinks.ts): anyone with one opens a model without an account. Off until an admin turns them
+// on, and apart from social features, which are between people with accounts.
+export type ShareLinkSettings = { enabled: boolean };
+const SHARE_LINKS_KEY = "share_links";
+
+export async function getShareLinkSettings(): Promise<ShareLinkSettings> {
+  const row = await prisma.setting.findUnique({ where: { key: SHARE_LINKS_KEY } });
+  const value = (row?.value ?? {}) as Partial<ShareLinkSettings>;
+  return { enabled: value.enabled === true };
+}
+
+export async function setShareLinkSettings(settings: ShareLinkSettings): Promise<ShareLinkSettings> {
+  const value = { enabled: settings.enabled };
+  await prisma.setting.upsert({
+    where: { key: SHARE_LINKS_KEY },
+    create: { key: SHARE_LINKS_KEY, value },
+    update: { value },
+  });
+  return value;
+}
+
 // Achievements (services/achievementService.ts): badges users earn, shown on their My models. Off until an admin turns
 // them on, and apart from social features: they work with those off.
 export type AchievementSettings = { enabled: boolean };
@@ -652,11 +673,17 @@ export const DEFAULT_AI_CATEGORIZATION_PREFS: AiCategorizationPrefs = {
 
 /** Ollama, LM Studio, vLLM and OpenAI serve the API under /v1, so a bare origin gets it added. Any other path is
  * kept, for providers like OpenRouter (/api/v1) or Gemini (/v1beta/openai). Claude's SDK adds /v1 itself, so its
- * URL is kept without one. */
+ * URL is kept without one. A decision model's may be pasted whole from its docs, and OpenRouter's path says which of
+ * the two services it is, so that one is put right. */
 export function normalizeAiBaseUrl(value: string | null | undefined, kind: AiProviderKind = "openai"): string | null {
   const trimmed = (value ?? "").trim().replace(/\/+$/, "");
   if (!trimmed) return null;
   if (kind === "anthropic") return trimmed.replace(/\/v1$/, "");
+  if (kind === "decision") {
+    const base = trimmed.replace(/\/(?:systemone|decisions)$/, "");
+    if (URL.canParse(base) && new URL(base).hostname === "openrouter.ai") return `${new URL(base).origin}/api/v1`;
+    return URL.canParse(base) && new URL(base).pathname === "/" ? `${base}/v1` : base;
+  }
   try {
     const url = new URL(trimmed);
     if (url.pathname === "/" && !url.search && !url.hash) return `${trimmed}/v1`;
@@ -711,6 +738,23 @@ export type AiDescriptionActions = {
   improveFormatting: boolean;
 };
 
+/** How each of those is done. One that belongs to an action switched off is kept, but never reaches the AI. */
+export type AiDescriptionOptions = {
+  /** A language code, as the UI's languages have. */
+  translateTo: string;
+  /** Languages left as they are, besides `translateTo`. */
+  keepLanguages: string[];
+  promoAuthorPages: boolean;
+  promoSocial: boolean;
+  promoOtherModels: boolean;
+  formatLists: boolean;
+  formatHeadings: boolean;
+  missingLength: "short" | "detailed";
+  useInstructions: boolean;
+  /** The admin's own, in their words. */
+  instructions: string;
+};
+
 export type AiDescriptionPrefs = {
   enabled: boolean;
   /** Auto applies a rewrite straight away; the original is kept either way, so it can be reverted. */
@@ -719,6 +763,7 @@ export type AiDescriptionPrefs = {
   sendImage: boolean;
   aiConnectionId: string | null;
   actions: AiDescriptionActions;
+  options: AiDescriptionOptions;
 };
 
 const AI_DESCRIPTIONS_KEY = "ai_descriptions";
@@ -736,7 +781,35 @@ export const DEFAULT_AI_DESCRIPTION_PREFS: AiDescriptionPrefs = {
     fixSpelling: true,
     improveFormatting: true,
   },
+  options: {
+    translateTo: "en",
+    keepLanguages: [],
+    promoAuthorPages: true,
+    promoSocial: true,
+    promoOtherModels: true,
+    formatLists: true,
+    formatHeadings: true,
+    missingLength: "short",
+    useInstructions: false,
+    instructions: "",
+  },
 };
+
+/** Each stored option of the right type; the default for any other. */
+function validAiDescriptionOptions(value: unknown): AiDescriptionOptions {
+  const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const defaults = DEFAULT_AI_DESCRIPTION_PREFS.options;
+  const sameType = Object.fromEntries(
+    Object.entries(defaults).map(([key, fallback]) => [key, typeof raw[key] === typeof fallback ? raw[key] : fallback]),
+  ) as AiDescriptionOptions;
+  return {
+    ...sameType,
+    keepLanguages: Array.isArray(raw.keepLanguages)
+      ? raw.keepLanguages.filter((code): code is string => typeof code === "string")
+      : defaults.keepLanguages,
+    missingLength: raw.missingLength === "detailed" ? "detailed" : "short",
+  };
+}
 
 function validAiDescriptionPrefs(value: unknown): Partial<AiDescriptionPrefs> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -756,6 +829,7 @@ function validAiDescriptionPrefs(value: unknown): Partial<AiDescriptionPrefs> {
         typeof actions[key] === "boolean" ? actions[key] : fallback,
       ]),
     ) as AiDescriptionActions,
+    options: validAiDescriptionOptions(raw.options),
   };
 }
 
@@ -765,10 +839,18 @@ export async function getAiDescriptionPrefs(): Promise<AiDescriptionPrefs> {
 }
 
 export async function setAiDescriptionPrefs(
-  patch: Partial<Omit<AiDescriptionPrefs, "actions">> & { actions?: Partial<AiDescriptionActions> },
+  patch: Partial<Omit<AiDescriptionPrefs, "actions" | "options">> & {
+    actions?: Partial<AiDescriptionActions>;
+    options?: Partial<AiDescriptionOptions>;
+  },
 ): Promise<AiDescriptionPrefs> {
   const current = await getAiDescriptionPrefs();
-  const next = { ...current, ...patch, actions: { ...current.actions, ...patch.actions } };
+  const next = {
+    ...current,
+    ...patch,
+    actions: { ...current.actions, ...patch.actions },
+    options: { ...current.options, ...patch.options },
+  };
   await prisma.setting.upsert({
     where: { key: AI_DESCRIPTIONS_KEY },
     create: { key: AI_DESCRIPTIONS_KEY, value: next as unknown as Prisma.InputJsonValue },

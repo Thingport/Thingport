@@ -16,12 +16,13 @@ import ViewInArIcon from "@mui/icons-material/ViewInAr";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { UnauthorizedError } from "../../api/client";
-import { type License, printsApi } from "../../api/prints";
+import { type License, type Print, printsApi } from "../../api/prints";
 import { collectionsApi } from "../../api/collections";
 import type { AuthUser } from "../../api/auth";
 import { type ResolvedTheme } from "../../constants/settingsOptions";
 import { dividerBorderColor } from "../../theme";
 import { extOf } from "../../utils/fileExtensions";
+import { licenseSiteOf } from "../../components/license/licenseSite";
 import SiteLinkBadges, { siteLinkRevealSx } from "../../components/siteLinks/SiteLinkBadges";
 import { usePageSiteLinks } from "../../components/siteLinks/usePageSiteLinks";
 import { renderPreviewContent } from "../../components/media/renderPreviewContent";
@@ -48,6 +49,7 @@ import Skeleton from "@mui/material/Skeleton";
 import { useQualityCheck } from "./QualityCheck/useQualityCheck";
 import QualityScanOverlay from "./QualityCheck/QualityScanOverlay";
 import QualityBadge from "./QualityCheck/QualityBadge";
+import DuplicatesBadge from "../../components/duplicates/DuplicatesBadge";
 import { usePrintProfilesView } from "../../hooks/usePrintProfilesView";
 import { usePrintProfiles } from "./PrintProfiles/usePrintProfiles";
 import { profileEntries } from "./PrintProfiles/entries";
@@ -66,6 +68,9 @@ type Props = {
   onUnauthorized?: () => void;
   viewer?: AuthUser | null;
 };
+
+const countCollections = async (printId: string) =>
+  (await collectionsApi.listForPrint(printId)).filter((collection) => collection.in_collection).length;
 
 export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorized, viewer }: Props) {
   const { printId } = useParams<{ printId: string }>();
@@ -127,7 +132,7 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
     [print, profiles, profilesFilling],
   );
   const profilesOn = entries.length > 0 && Boolean(profilesView) && profilesView !== "off";
-  const { quality, outcome } = useQualityCheck(printId ?? "", onUnauthorized);
+  const { quality, outcome, recheck: recheckQuality } = useQualityCheck(printId ?? "", onUnauthorized);
   // An answer for the model before is dropped, and only what changes its site links sets them (usePageSiteLinks).
   const {
     update: updatePrint,
@@ -154,6 +159,32 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
     ),
     onUnauthorized,
   );
+
+  // Duplicates merged into the model shown: it has their links and files now, and is in their collections.
+  const onDuplicatesMerged = useCallback(
+    (merged: Print | null) => {
+      const id = routeId.current;
+      if (!id) return;
+      recheckQuality();
+      countCollections(id)
+        .then((count) => onCollectionCountChange(count, id))
+        .catch((err: unknown) => console.error(err));
+      if (merged) {
+        updatePrintLinks(merged);
+        return;
+      }
+      printsApi
+        .get(id)
+        .then(updatePrintLinks)
+        .catch((err: unknown) => {
+          if (err instanceof UnauthorizedError) onUnauthorized?.();
+          else console.error(err);
+        });
+    },
+    [updatePrintLinks, recheckQuality, onCollectionCountChange, onUnauthorized],
+  );
+  // The model shown was merged into another, which takes its place.
+  const onMergedAway = useCallback((keptId: string) => navigate(`/models/${keptId}`, { replace: true }), [navigate]);
 
   // Returns wherever the user came from; useSmartBack skips same-route history entries.
   const goBack = useSmartBack();
@@ -221,9 +252,7 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
     if (!printId) return;
     let cancelled = false;
     setCollectionCount("loading");
-    collectionsApi
-      .listForPrint(printId)
-      .then((memberships) => memberships.filter((c) => c.in_collection).length)
+    countCollections(printId)
       .catch(() => "failed" as const)
       .then((count) => {
         // The dialog may have opened and answered first, and by now knows better.
@@ -507,6 +536,12 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
                   </Button>
                 )}
                 <QualityBadge quality={quality} isAdmin={viewer?.role === "ADMIN"} />
+                <DuplicatesBadge
+                  print={print}
+                  onUpdated={onDuplicatesMerged}
+                  onGone={onMergedAway}
+                  onUnauthorized={onUnauthorized}
+                />
               </Stack>
               {/* What the installed tools draw on the picture, top right. */}
               {imageTools.length > 0 && (
@@ -532,6 +567,8 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
               canEdit={!print.owner && !print.tool_id}
               onUpdated={updatePrintLinks}
               onLinkRemoved={removeSiteLink}
+              onSourceChanged={updatePrintSource}
+              onDetailsUpdated={updatePrint}
               onUnauthorized={onUnauthorized}
             />
 
@@ -715,7 +752,7 @@ export default function ModelDetailPage({ theme, onSelectCategory, onUnauthorize
                     loading={licenseFill.loading}
                     failed={licenseFill.failed}
                     onRetry={licenseFill.retry}
-                    provider={print.source_provider}
+                    provider={licenseSiteOf(print)}
                     credit={{
                       title: print.title || print.name,
                       // Named as the side panel names them.

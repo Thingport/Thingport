@@ -199,7 +199,7 @@ export async function askClaude<T>(options: AskOptions<T>, wait: (milliseconds: 
         return new Error(problem);
       };
       if (message.stop_reason === "refusal") {
-        const category = message.stop_details?.category;
+        const category = message.stop_details?.type === "refusal" && message.stop_details.category;
         throw unusable(`Claude declined to answer${category ? ` (${category})` : ""}`);
       }
       if (message.stop_reason === "max_tokens") throw unusable("AI provider cut the answer off at its token limit");
@@ -394,7 +394,7 @@ export async function claudeToolTurn(
         .join("")
         .trim();
       if (message.stop_reason === "refusal") {
-        const category = message.stop_details?.category;
+        const category = message.stop_details?.type === "refusal" && message.stop_details.category;
         return {
           text: `Claude declined to answer${category ? ` (${category})` : ""}`,
           calls: [],

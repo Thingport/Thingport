@@ -16,6 +16,12 @@ function envInt(name: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+/** bcrypt's cost for passwords. Vitest marks its own processes with VITEST, and the suite signs up hundreds of accounts,
+ *  so there it's bcrypt's lowest; there is no setting that lowers it anywhere else. */
+export function passwordHashCost(env: NodeJS.ProcessEnv = process.env): number {
+  return env.VITEST === "true" && env.NODE_ENV === "test" ? 4 : 12;
+}
+
 /** cgroup v2, then v1. Unlimited ("max", a near-2^63 sentinel, or >= machine RAM) returns null. */
 export function cgroupMemoryLimitBytes(): number | null {
   for (const file of ["/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"]) {
@@ -36,6 +42,8 @@ function defaultPreviewMemoryMb(): number {
 export const STORAGE = path.resolve(process.env.FILE_STORAGE || "./storage");
 // Watched only while it exists, i.e. when the Docker setup mounts a host folder there.
 export const CONSUME_DIR = path.resolve(process.env.CONSUME_DIR || "/app/consume");
+// Where backups go while it exists, i.e. when the Docker setup mounts a folder there; else a folder in storage.
+export const BACKUP_DIR = path.resolve(process.env.BACKUP_DIR || "/app/backups");
 // Where pictures and supporting files were kept, by id, before they moved in beside the model files
 // (services/modelAssets.ts); still read for models the storage move hasn't reached.
 export const THUMBS = path.join(STORAGE, "thumbs");

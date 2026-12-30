@@ -10,6 +10,7 @@ import {
   readErrorMessage,
   LastPlateError,
   UnauthorizedError,
+  sendFiles,
 } from "./client";
 import type { SkipReason } from "./imports";
 import type { RemoteOrigin, UserCard } from "./social";
@@ -201,6 +202,18 @@ export type Author = {
   /** When the server made the row: an author made again after being deleted starts their version over. Absent from
    *  an older backend. */
   created_at?: string;
+  /** Them on each site an admin joined them on, the one shown first. Only from the author's own endpoints: an Author
+   *  embedded in a Print has none, and is already the one shown. */
+  sites?: AuthorSite[];
+};
+
+/** One of the sites an author is on, with what that site says of them. */
+export type AuthorSite = Pick<
+  Author,
+  "id" | "provider" | "name" | "handle" | "bio" | "bio_translated" | "links" | "profile_url" | "avatar_url"
+> & {
+  /** How many of the viewer's models are from there. */
+  model_count: number;
 };
 
 /** An addition the server refused: this try saved none of its files (printsApi.addFiles). With an `op_id`, what an
@@ -263,12 +276,75 @@ export type SiteLink = {
   id: string;
   provider: string;
   url: string;
-  added_by: "owner" | "publish";
+  /** "merge": the page of a duplicate that was merged into this model. "source": the page the model's files came from,
+   *  dated by its import, once another is its main source. */
+  added_by: "owner" | "publish" | "merge" | "source";
   created_at: string;
 };
 
 /** Why the backend refused a link, by the code it gives: SITE_LINK_EXISTS, SITE_LINK_IS_SOURCE, SITE_LINK_LIMIT or
  *  NOT_A_MODEL_LINK. */
+/** "same": each has every file of the other. "contains": one has every file of the other, and more. "partial": they
+ *  share some, and each has files the other lacks. */
+export type DuplicateMatch = "same" | "contains" | "partial";
+
+export type DuplicateModel = {
+  id: string;
+  name: string;
+  source_provider: string | null;
+  thumb_url: string | null;
+  /** Its model files. `key` is the same for the same content in any model, and null for a file that wasn't read. */
+  files: { name: string; key: string | null; size: number }[];
+  supporting_files: number;
+  /** Whether it has a prepared print, which comes along with its files. */
+  prepared_print: boolean;
+  /** The pages it's known by on other sites: the one it was imported from, then its links. */
+  pages: { provider: string; id: string }[];
+  /** Its own pictures, without the renders Thingport drew. */
+  pictures: number;
+  print_count: number;
+  has_share_link: boolean;
+  created_at: string;
+  /** How its files stand to the asked model's; null on the asked model. */
+  match: DuplicateMatch | null;
+};
+
+export type PrintDuplicates = { model: DuplicateModel; duplicates: DuplicateModel[] };
+
+/** One set of duplicates: its oldest model and the models that share a file with it. `owner` only in an admin's
+ *  list of everyone's. */
+export type DuplicateSet = PrintDuplicates & { owner?: { id: string; name: string } };
+
+/** The check that reads the model files stored before duplicates were told. */
+export type DuplicateCheck = {
+  running: boolean;
+  started_at: string;
+  finished_at: string | null;
+  total: number;
+  done: number;
+  hashed: number;
+  /** Files it couldn't read. */
+  skipped: number;
+  failed: boolean;
+};
+
+export type DuplicateSets = {
+  sets: DuplicateSet[];
+  /** How many sets there are; more than `sets` holds past its limit. */
+  total: number;
+  /** Model files not read yet, so nothing says whether another model has them. */
+  unchecked: number;
+  check: DuplicateCheck | null;
+};
+
+/** The model asked about isn't there, or isn't the user's. */
+export class PrintGoneError extends Error {
+  constructor(message = "Print not found") {
+    super(message);
+    this.name = "PrintGoneError";
+  }
+}
+
 export class SiteLinkError extends Error {
   readonly code: string | null;
   constructor(message: string, code: string | null) {
@@ -365,6 +441,9 @@ export type Print = {
   is_favorite: boolean;
   source_provider?: string | null;
   source_url?: string | null;
+  /** The site its files came from: source_provider, unless another page was made its main source since. Absent from an
+   *  older backend. */
+  files_provider?: string | null;
   /** Null from list endpoints, which can't tell an images gap. */
   source_gaps?: SourceGap[] | null;
   /** Set on another user's model, from one of their public collections: whose it is. It can be opened, downloaded and
@@ -515,7 +594,7 @@ async function addPictureBatch(
   for (const file of files) fd.append("files", file);
   for (const uploadId of uploadIds ?? []) fd.append("upload_ids", uploadId);
   const suffix = uploadIds ? "/idempotent" : "";
-  const res = await fetch(`${apiBase()}/print/${id}/preview-images${suffix}`, {
+  const res = await sendFiles(`${apiBase()}/print/${id}/preview-images${suffix}`, {
     method: "POST",
     body: fd,
     headers: authHeaders(),
@@ -711,6 +790,8 @@ export function outcomeUnknown(failure: { status: number; code?: string | null }
 export const printsApi = {
   fileUrl: (rel: string) => {
     if (!rel) return rel;
+    // A share link's own files: open to anyone, so the session has no business in the address.
+    if (rel.startsWith("/s/")) return `${apiBase()}${rel}`;
     return appendTokenToUrl(`${apiBase()}${rel}`);
   },
 
@@ -738,6 +819,8 @@ export const printsApi = {
       category_id?: string | string[];
       collection_id?: string;
       author_id?: string;
+      /** Of an author joined on several sites, only the models from this one of them. */
+      author_site_id?: string;
       /** Only the models that came with a script they can be generated from again. */
       generative?: boolean;
       /** Sites to leave out, by provider id ("thingport" for the ones uploaded here). Named as what to hide, so a
@@ -768,6 +851,7 @@ export const printsApi = {
     }
     if (params.collection_id) qs.set("collection_id", params.collection_id);
     if (params.author_id) qs.set("author_id", params.author_id);
+    if (params.author_site_id) qs.set("author_site_id", params.author_site_id);
     if (params.order_by) qs.set("orderBy", params.order_by);
     if (params.order_direction) qs.set("orderDirection", params.order_direction);
     if (typeof params.limit === "number") qs.set("limit", String(params.limit));
@@ -910,7 +994,7 @@ export const printsApi = {
     if (opts.notify === false) fd.set("notify", "false");
     if (opts.origin) fd.set("origin", opts.origin);
     if (opts.createdWithTool) fd.set("created_with_tool", opts.createdWithTool);
-    const res = await fetch(`${apiBase()}/upload`, {
+    const res = await sendFiles(`${apiBase()}/upload`, {
       method: "POST",
       body: fd,
       headers: authHeaders(),
@@ -942,7 +1026,7 @@ export const printsApi = {
     }
     let res: Response;
     try {
-      res = await fetch(`${apiBase()}/print/${printId}/plates`, {
+      res = await sendFiles(`${apiBase()}/print/${printId}/plates`, {
         method: "POST",
         body: fd,
         headers: authHeaders(),
@@ -1140,7 +1224,7 @@ export const printsApi = {
   stageArchive: async (file: File): Promise<StagedArchive> => {
     const fd = new FormData();
     fd.append("file", file);
-    const res = await fetch(`${apiBase()}/upload/archive`, { method: "POST", body: fd, headers: authHeaders() });
+    const res = await sendFiles(`${apiBase()}/upload/archive`, { method: "POST", body: fd, headers: authHeaders() });
     await assertOkWithMessage(res, "Couldn't read the archive");
     return res.json();
   },
@@ -1185,7 +1269,7 @@ export const printsApi = {
   uploadGeneratedThumbnail: async (plateId: string, image: Blob): Promise<Print> => {
     const body = new FormData();
     body.set("file", image, "thumbnail.png");
-    const res = await fetch(`${apiBase()}/plate/${plateId}/thumbnail-generated`, {
+    const res = await sendFiles(`${apiBase()}/plate/${plateId}/thumbnail-generated`, {
       method: "POST",
       headers: authHeaders(),
       body,
@@ -1229,7 +1313,11 @@ export const printsApi = {
     if (options.opId) body.set("op_id", options.opId);
     if (options.as) body.set("as", options.as);
     for (const file of files) body.append("files", file, file.name);
-    const res = await fetch(`${apiBase()}/print/${printId}/files`, { method: "POST", headers: authHeaders(), body });
+    const res = await sendFiles(`${apiBase()}/print/${printId}/files`, {
+      method: "POST",
+      headers: authHeaders(),
+      body,
+    });
     if (res.status === 401) throw new UnauthorizedError();
     if (!res.ok) {
       // A refusal saved none of them this time; an unknown outcome says nothing either way. A 409 whose body can't be read could
@@ -1421,6 +1509,38 @@ export const printsApi = {
     return { print: body.print, removedSiteLinks: body.removed_site_links };
   },
 
+  /** Makes the page of the model's link its main source; the source it had becomes a link, `previousLinkId`, which
+   *  switches back. Nothing is fetched, and no detail changes. `removedSiteLinks`: the links it took out. */
+  makeMainSource: async (
+    id: string,
+    linkId: string,
+  ): Promise<{ print: Print; removedSiteLinks: string[]; previousLinkId: string | null }> => {
+    const res = await fetch(`${apiBase()}/print/${id}/main-source`, {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ link_id: linkId }),
+    });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) {
+      const { message, code } = await readCodedError(res, "Changing the main source failed");
+      throw new SiteLinkError(message, code);
+    }
+    const body = (await res.json()) as {
+      print: Print;
+      removed_site_links: string[];
+      previous_link_id: string | null;
+    };
+    return { print: body.print, removedSiteLinks: body.removed_site_links, previousLinkId: body.previous_link_id };
+  },
+
+  /** Reads the model's main source and gives the model its author and licence, where the page has them. */
+  takeSourceCredit: async (id: string): Promise<{ print: Print; author: boolean; license: boolean }> => {
+    const res = await fetch(`${apiBase()}/print/${id}/main-source/credit`, { method: "POST", headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Reading the main source failed"));
+    return res.json();
+  },
+
   delete: async (id: string) => {
     const res = await fetch(`${apiBase()}/print/${id}`, { method: "DELETE", headers: authHeaders() });
     assertOk(res, "Delete print failed");
@@ -1447,15 +1567,57 @@ export const printsApi = {
 
   /** Moves the others' files, pictures and descriptions into `primaryId` and deletes them. `print` is null when the
    *  merge went through but the model couldn't be read back. */
-  merge: async (primaryId: string, ids: string[]): Promise<{ print: Print | null; merged_ids: string[] }> => {
+  merge: async (
+    primaryId: string,
+    ids: string[],
+    /** The others are the same design kept more than once: their sources become links of `primaryId`, and of their
+     *  files and pictures only what's asked for here comes along. */
+    duplicates?: { files: boolean; pictures: boolean },
+  ): Promise<{ print: Print | null; merged_ids: string[] }> => {
     const res = await fetch(`${apiBase()}/prints/merge`, {
       method: "POST",
       headers: authHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ primary_id: primaryId, ids }),
+      body: JSON.stringify({ primary_id: primaryId, ids, ...(duplicates ? { duplicates } : {}) }),
     });
     if (res.status === 401) throw new UnauthorizedError();
     if (!res.ok) throw new Error(await readErrorMessage(res, "Merge failed"));
     return res.json();
+  },
+
+  /** The user's other models that hold the same model files as this one, the oldest first. */
+  getDuplicates: async (id: string): Promise<PrintDuplicates> => {
+    const res = await fetch(`${apiBase()}/print/${id}/duplicates`, { headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (res.status === 404) throw new PrintGoneError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to look for duplicates"));
+    return res.json();
+  },
+
+  /** Every set of the user's models that hold the same model files, the oldest first. */
+  listDuplicateSets: async (): Promise<DuplicateSets> => {
+    const res = await fetch(`${apiBase()}/prints/duplicates`, { headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to look for duplicates"));
+    return res.json();
+  },
+
+  /** Starts reading the user's model files that weren't read yet, in the background. */
+  checkDuplicates: async (): Promise<{ check: DuplicateCheck | null }> => {
+    const res = await fetch(`${apiBase()}/prints/duplicates/check`, { method: "POST", headers: authHeaders() });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to start the check"));
+    return res.json();
+  },
+
+  /** `ids` aren't duplicates of this model: they aren't offered as such again. */
+  dismissDuplicates: async (id: string, ids: string[]): Promise<void> => {
+    const res = await fetch(`${apiBase()}/print/${id}/duplicates/dismiss`, {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ ids }),
+    });
+    if (res.status === 401) throw new UnauthorizedError();
+    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to save"));
   },
 
   /** Each model on its own: imported ones are skipped, ones that fail are counted, the rest still get the category. A

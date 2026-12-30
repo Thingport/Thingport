@@ -1,9 +1,10 @@
 import { Prisma, type Collection, type Print } from "@prisma/client";
 import { prisma } from "../db";
+import { authorGroups } from "./authorSites";
 import { toCollectionOut, type CollectionOut, type PrintOut, type UserCardOut } from "../dto";
 import type { SortDirection } from "../utils/sortDirection";
 import { printOutById, printOutsByIds } from "./printLoader";
-import { getAchievementSettings, getPublicUrl, getSocialSettings } from "./settingsService";
+import { getAchievementSettings, getPublicUrl, getShareLinkSettings, getSocialSettings } from "./settingsService";
 import { isFederationLive } from "../federation/settings";
 import { profileOut, type PublicProfileOut } from "./publicProfileService";
 import { avatarUrlOf } from "./avatarService";
@@ -17,6 +18,7 @@ import {
   type PrintListPage,
   type PrintSortMode,
 } from "./printQuery";
+import { modelPagesOf, PAGE_SELECT, samePage, standsFor, type PageColumns } from "./modelPages";
 
 // Social features: while an admin has them on, a collection its owner made public is shown to the instance's other
 // users on Explore, and every model in one can be opened, downloaded and copied by them -- what the owner can do with
@@ -48,28 +50,39 @@ const sentInChatsOf = (userId: string): Prisma.PrintWhereInput => ({
 });
 
 /** The models of every user who made their own public: as their My models lists them, and only theirs -- another
- *  user's import of the same design stays that user's. One query; few users share. */
+ *  user's import of the same design stays that user's. Few users share. */
 async function publicDesigners(
-  db: Pick<Prisma.TransactionClient, "user"> = prisma,
+  db: Pick<Prisma.TransactionClient, "user" | "author"> = prisma,
 ): Promise<{ userId: string; since: number; where: Prisma.PrintWhereInput }[]> {
   const users = await db.user.findMany({
     where: { modelsPublic: true },
     select: { id: true, modelsPublicAt: true, authorLinks: { select: { authorId: true } } },
   });
+  // Saying "It's me!" on one site counts for every site the author is joined on.
+  const groups = await authorGroups(
+    users.flatMap((user) => user.authorLinks.map((link) => link.authorId)),
+    db,
+  );
   return users.map((user) => ({
     userId: user.id,
     since: user.modelsPublicAt?.getTime() ?? 0,
-    where: { AND: [{ userId: user.id }, ownDesignsWhere(user.authorLinks.map((link) => link.authorId))] },
+    where: {
+      AND: [{ userId: user.id }, ownDesignsWhere(user.authorLinks.flatMap((link) => groups.get(link.authorId)!))],
+    },
   }));
 }
 
-async function publicDesigns(db: Pick<Prisma.TransactionClient, "user"> = prisma): Promise<Prisma.PrintWhereInput[]> {
+async function publicDesigns(
+  db: Pick<Prisma.TransactionClient, "user" | "author"> = prisma,
+): Promise<Prisma.PrintWhereInput[]> {
   return (await publicDesigners(db)).map((designer) => designer.where);
 }
 
 /** What anyone's models the others can see: one in a public collection, or one of a user's own they made public. Read
  *  with `db`, a transaction's client inside one. */
-async function sharedPrintWhere(db: Pick<Prisma.TransactionClient, "user"> = prisma): Promise<Prisma.PrintWhereInput> {
+async function sharedPrintWhere(
+  db: Pick<Prisma.TransactionClient, "user" | "author"> = prisma,
+): Promise<Prisma.PrintWhereInput> {
   return { OR: [IN_PUBLIC_COLLECTION, ...(await publicDesigns(db))] };
 }
 
@@ -77,7 +90,7 @@ async function sharedPrintWhere(db: Pick<Prisma.TransactionClient, "user"> = pri
  *  `db`, a transaction's client inside one. */
 export async function sharedPrintOwners(
   printIds: string[],
-  db: Pick<Prisma.TransactionClient, "user" | "print"> = prisma,
+  db: Pick<Prisma.TransactionClient, "user" | "print" | "author"> = prisma,
 ): Promise<Map<string, string>> {
   if (!printIds.length) return new Map();
   const kept = await db.print.findMany({
@@ -90,7 +103,7 @@ export async function sharedPrintOwners(
 /** Which of `printIds` their owners share on Explore now. */
 export async function sharedPrintIds(
   printIds: string[],
-  db: Pick<Prisma.TransactionClient, "user" | "print"> = prisma,
+  db: Pick<Prisma.TransactionClient, "user" | "print" | "author"> = prisma,
 ): Promise<Set<string>> {
   return new Set((await sharedPrintOwners(printIds, db)).keys());
 }
@@ -129,7 +142,7 @@ export async function sharers(): Promise<{ userId: string; at: Date }[]> {
  *  their own designs once they made those public. */
 export async function sharedModelsWhere(
   userId: string,
-  db: Pick<Prisma.TransactionClient, "user"> = prisma,
+  db: Pick<Prisma.TransactionClient, "user" | "author"> = prisma,
 ): Promise<Prisma.PrintWhereInput> {
   return { userId, AND: [await sharedPrintWhere(db)] };
 }
@@ -189,14 +202,24 @@ export type SocialStatusOut = {
   instance_host: string | null;
   /** Achievements are on: badges on My models. Their own switch, apart from social features. */
   achievements: boolean;
+  /** Share links are on: a model's menu offers one. Their own switch too. */
+  share_links: boolean;
+  /** They're on and the asking user has made one: their avatar menu lists them. */
+  has_share_links: boolean;
 };
 
-export async function socialStatus(): Promise<SocialStatusOut> {
-  const [{ enabled, chats }, { enabled: achievements }] = await Promise.all([
+export async function socialStatus(userId: string): Promise<SocialStatusOut> {
+  const [{ enabled, chats }, { enabled: achievements }, { enabled: share_links }] = await Promise.all([
     getSocialSettings(),
     getAchievementSettings(),
+    getShareLinkSettings(),
   ]);
-  if (!enabled) return { enabled, explore: false, chats: false, federation: false, instance_host: null, achievements };
+  const has_share_links =
+    share_links && (await prisma.shareLink.findFirst({ where: { userId }, select: { id: true } })) !== null;
+  const ownSwitches = { achievements, share_links, has_share_links };
+  if (!enabled) {
+    return { enabled, explore: false, chats: false, federation: false, instance_host: null, ...ownSwitches };
+  }
   const others = (await prisma.user.count({ take: 2 })) > 1;
   const federation = await isFederationLive();
   const publicUrl = federation ? await getPublicUrl() : "";
@@ -208,7 +231,7 @@ export async function socialStatus(): Promise<SocialStatusOut> {
     chats: chats && (others || federation),
     federation,
     instance_host: publicUrl ? new URL(publicUrl).host : null,
-    achievements,
+    ...ownSwitches,
   };
 }
 
@@ -270,7 +293,7 @@ export async function readableCollection(userId: string, collectionId: string): 
  *  transaction's client inside one. */
 export async function userCards(
   userIds: string[],
-  db: Pick<Prisma.TransactionClient, "user"> = prisma,
+  db: Pick<Prisma.TransactionClient, "user" | "author"> = prisma,
 ): Promise<Map<string, UserCardOut>> {
   const unique = [...new Set(userIds)];
   if (!unique.length) return new Map();
@@ -283,41 +306,29 @@ export async function userCards(
   );
 }
 
-type CopySource = {
-  id: string;
-  originalId: string | null;
-  sourceProvider: string | null;
-  sourceExternalId: string | null;
-};
+type CopySource = { id: string; originalId: string | null } & PageColumns;
 
 /** The model a copy, or a copy of a copy, was first copied from; a model that's no copy is its own. */
 const originalOf = (print: Pick<CopySource, "id" | "originalId">) => print.originalId ?? print.id;
 
 /** For each model, `userId`'s own copy of it, where they have one: a model of theirs with the same original -- the
- *  original itself, or a copy of it however many copies along -- or the same model imported from the same source. */
+ *  original itself, or a copy of it however many copies along -- or one that stands for a page it does. */
 export async function libraryCopyIds(userId: string, sources: CopySource[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (!sources.length) return out;
   const originals = [...new Set(sources.map(originalOf))];
-  const pairs = sources.flatMap((source) =>
-    source.sourceProvider && source.sourceExternalId
-      ? [{ sourceProvider: source.sourceProvider, sourceExternalId: source.sourceExternalId }]
-      : [],
-  );
+  const pages = sources.flatMap(modelPagesOf);
   const mine = await prisma.print.findMany({
-    where: { userId, OR: [{ id: { in: originals } }, { originalId: { in: originals } }, ...pairs] },
-    select: { id: true, originalId: true, sourceProvider: true, sourceExternalId: true },
+    where: { userId, OR: [{ id: { in: originals } }, { originalId: { in: originals } }, standsFor(pages)] },
+    select: { id: true, originalId: true, ...PAGE_SELECT },
   });
   for (const source of sources) {
     const copy =
       mine.find((print) => originalOf(print) === originalOf(source)) ??
-      mine.find(
-        (print) =>
-          source.sourceProvider !== null &&
-          source.sourceExternalId !== null &&
-          print.sourceProvider === source.sourceProvider &&
-          print.sourceExternalId === source.sourceExternalId,
-      );
+      mine.find((print) => {
+        const theirs = modelPagesOf(source);
+        return modelPagesOf(print).some((page) => theirs.some((other) => samePage(page, other)));
+      });
     if (copy) out.set(source.id, copy.id);
   }
   return out;
@@ -358,7 +369,7 @@ export async function withOwners(viewerId: string, outs: PrintOut[]): Promise<Pr
   if (!outs.length) return outs;
   const rows = await prisma.print.findMany({
     where: { id: { in: outs.map((out) => out.id) }, userId: { not: viewerId } },
-    select: { id: true, userId: true, originalId: true, sourceProvider: true, sourceExternalId: true },
+    select: { id: true, userId: true, originalId: true, ...PAGE_SELECT },
   });
   if (!rows.length) return outs;
   const [owners, copies] = await Promise.all([

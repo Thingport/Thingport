@@ -1,5 +1,6 @@
+import type { SlotState } from "../api/providers";
 import { describe, expect, it } from "vitest";
-import { screenForStatus, waitEnded } from "./AccountDialog";
+import { firstSide, screenForStatus, waitEnded } from "./AppAccountDialog";
 
 describe("screenForStatus", () => {
   it("shows the account once its status says it's connected, or setting the app up once it says it isn't", () => {
@@ -26,5 +27,20 @@ describe("waitEnded", () => {
     expect(waitEnded({ status: "connected", account: "maker", pending: true, timedOut: false })).toBeNull();
     expect(waitEnded({ status: "disconnected", account: null, pending: false, timedOut: false })).toBeNull();
     expect(waitEnded(undefined)).toBeNull();
+  });
+});
+
+describe("firstSide", () => {
+  const slot = (status: SlotState["status"]) => ({ status, account: null }) as SlotState;
+
+  it("opens on publishing, whether nothing or everything is connected", () => {
+    expect(firstSide(slot("disconnected"), slot("disconnected"))).toBe("publish");
+    expect(firstSide(slot("connected"), slot("connected"))).toBe("publish");
+    expect(firstSide(undefined, undefined)).toBe("publish");
+  });
+
+  it("opens on the imports' sign-in once it's the one that needs connecting", () => {
+    expect(firstSide(slot("connected"), slot("disconnected"))).toBe("imports");
+    expect(firstSide(slot("disconnected"), slot("expired"))).toBe("imports");
   });
 });

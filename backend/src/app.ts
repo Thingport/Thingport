@@ -1,4 +1,4 @@
-import express, { type Express, type NextFunction, type Request, type Response } from "express";
+import express, { type Express, type NextFunction, type Request, type Response, type Router } from "express";
 import cors from "cors";
 import { resolveCorsOrigins } from "./cors";
 import { HttpError } from "./utils/fileUtils";
@@ -31,6 +31,7 @@ import providerRoutes, { providerBodyLimits } from "./providers/routes";
 import collectionsRoutes from "./routes/collections";
 import socialRoutes from "./routes/social";
 import achievementRoutes from "./routes/achievements";
+import newYearRoutes from "./routes/newYear";
 import chatRoutes from "./routes/chats";
 import federationRoutes, { federationProbeRoutes } from "./routes/federation";
 import apRoutes from "./federation/apRoutes";
@@ -39,6 +40,7 @@ import providerCollectionsRoutes from "./routes/providerCollections";
 import bookmarksRoutes from "./routes/bookmarks";
 import searchRoutes from "./routes/search";
 import notificationsRoutes from "./routes/notifications";
+import badgesRoutes from "./routes/badges";
 import releaseNotesRoutes, { localFilesRoutes as releaseNotesFilesRoutes } from "./routes/releaseNotes";
 import adminRoutes from "./routes/admin";
 import dashboardRoutes from "./routes/dashboard";
@@ -48,10 +50,75 @@ import studioRoutes from "./routes/studio";
 import publishRoutes from "./routes/publish";
 import { toolLocks } from "./routes/toolLocks";
 import migrateExportRoutes from "./routes/migrateExport";
+import shareLinkRoutes from "./routes/shareLinks";
+import sharedPageRoutes from "./routes/sharedPages";
 import activityRoutes from "./routes/activity";
 import aiCategorizationRoutes from "./routes/aiCategorization";
 import aiDescriptionRoutes from "./routes/aiDescriptions";
 import { runAsApp } from "./modelFiles/context";
+import { restoreGate } from "./services/backup/gate";
+
+// Mounted at /api, which the frontend's nginx proxies here unmodified. A router goes in one of two lists, and
+// tests/routeSignIn.test.ts names every route that answers without a sign-in.
+
+/** Open to anyone, but for the routes in them that ask for a sign-in themselves. */
+const PUBLIC_ROUTES: Router[] = [
+  healthRoutes,
+  federationProbeRoutes,
+  // Takes an API token on a POST, which requireAuth refuses: see routes/mcp.ts.
+  mcpRoutes,
+  // An icon's file is public, and so are a cover's, the pictures of release notes read from a checkout and a catalogue
+  // printer's.
+  iconRoutes,
+  profileRoutes,
+  releaseNotesFilesRoutes,
+  printerRoutes,
+  // A file a Send to link names, which carries its own signed grant.
+  sendFileRoutes,
+  captchaRoutes,
+  authRoutes,
+  oidcRoutes,
+  grabRoutes,
+];
+
+/** Only for someone signed in. */
+const SIGNED_IN_ROUTES: Router[] = [
+  settingsRoutes,
+  printsRoutes,
+  publishRoutes,
+  modelRepairRoutes,
+  aiCategorizationRoutes,
+  aiDescriptionRoutes,
+  authorsRoutes,
+  platesRoutes,
+  previewImagesRoutes,
+  categoriesRoutes,
+  printFilesRoutes,
+  tagsRoutes,
+  providerRoutes,
+  importsRoutes,
+  importQueueRoutes,
+  collectionsRoutes,
+  socialRoutes,
+  shareLinkRoutes,
+  chatRoutes,
+  federationRoutes,
+  collectionSyncsRoutes,
+  providerCollectionsRoutes,
+  bookmarksRoutes,
+  searchRoutes,
+  notificationsRoutes,
+  badgesRoutes,
+  releaseNotesRoutes,
+  dashboardRoutes,
+  widgetRoutes,
+  toolRoutes,
+  sendTargetRoutes,
+  studioRoutes,
+  activityRoutes,
+  achievementRoutes,
+  newYearRoutes,
+];
 
 export function createApp(): Express {
   const app = express();
@@ -67,12 +134,17 @@ export function createApp(): Express {
     }),
   );
 
+  // Nobody is served while a restore replaces the library.
+  app.use("/api", restoreGate);
+
   // Other instances' ActivityPub requests, before any JSON parsing: their signatures cover the body as it came.
   app.use("/api/ap", apRoutes);
 
   app.use(pathToken);
   // Another instance copying this one online, with a migration token: it reads its own body, after the token.
   app.use("/api/migrate-export", migrateExportRoutes);
+  // What a share link opens, for anyone who has it: before every router that asks for a sign-in.
+  app.use("/api/s", sharedPageRoutes);
   // A widget's script, HTML and fetch body are larger than the default 100 kB; their own validation sets the limits.
   app.use("/api/widgets", express.json({ limit: "8mb" }));
   // A tool's script and the values it keeps.
@@ -101,59 +173,11 @@ export function createApp(): Express {
   // Refuses changes to the models and collections tools bring, whichever router would make them.
   app.use("/api", toolLocks);
 
-  // The frontend's nginx proxies /api/* here unmodified.
-  app.use("/api", healthRoutes);
-  app.use("/api", federationProbeRoutes);
-  // Before the routers that apply requireAuth to every path: see routes/mcp.ts.
-  app.use("/api", mcpRoutes);
-  // Also before them: an icon's file is public.
-  app.use("/api", iconRoutes);
-  // And a cover's.
-  app.use("/api", profileRoutes);
-  // And the pictures of release notes read from a checkout.
-  app.use("/api", releaseNotesFilesRoutes);
-  // And a catalogue printer's picture.
-  app.use("/api", printerRoutes);
-  // And a file a Send to link names, which carries its own signed grant.
-  app.use("/api", sendFileRoutes);
-  app.use("/api", captchaRoutes);
-  app.use("/api", authRoutes);
-  app.use("/api", oidcRoutes);
-  app.use("/api", grabRoutes);
-  app.use("/api", settingsRoutes);
-  app.use("/api", printsRoutes);
-  app.use("/api", publishRoutes);
-  app.use("/api", modelRepairRoutes);
-  app.use("/api", aiCategorizationRoutes);
-  app.use("/api", aiDescriptionRoutes);
-  app.use("/api", authorsRoutes);
-  app.use("/api", platesRoutes);
-  app.use("/api", previewImagesRoutes);
-  app.use("/api", categoriesRoutes);
-  app.use("/api", printFilesRoutes);
-  app.use("/api", tagsRoutes);
-  app.use("/api", providerRoutes);
-  app.use("/api", importsRoutes);
-  app.use("/api", importQueueRoutes);
-  app.use("/api", collectionsRoutes);
-  app.use("/api", socialRoutes);
-  app.use("/api", chatRoutes);
-  app.use("/api", federationRoutes);
-  app.use("/api", collectionSyncsRoutes);
-  app.use("/api", providerCollectionsRoutes);
-  app.use("/api", bookmarksRoutes);
-  app.use("/api", searchRoutes);
-  app.use("/api", notificationsRoutes);
-  app.use("/api", releaseNotesRoutes);
+  for (const routes of PUBLIC_ROUTES) app.use("/api", routes);
+  app.use("/api", requireAuth);
   // Own prefix: on bare /api, its requireAdmin would also run for every route mounted after it.
   app.use("/api/admin", adminRoutes);
-  app.use("/api", dashboardRoutes);
-  app.use("/api", widgetRoutes);
-  app.use("/api", toolRoutes);
-  app.use("/api", sendTargetRoutes);
-  app.use("/api", studioRoutes);
-  app.use("/api", activityRoutes);
-  app.use("/api", achievementRoutes);
+  for (const routes of SIGNED_IN_ROUTES) app.use("/api", routes);
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ detail: "Not found" });

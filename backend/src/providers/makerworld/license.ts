@@ -28,6 +28,12 @@ function siteLicenseId(name: string): string | null {
   return null;
 }
 
+/** Whether the design is licensed to be printed through Bambu Handy only: MakerWorld then hands out no file. */
+export function isMakerworldPrintOnly(design: unknown): boolean {
+  const license = design && typeof design === "object" ? (design as Record<string, unknown>).license : null;
+  return typeof license === "string" && siteLicenseId(license) === "makerworld-sdfl-ppo";
+}
+
 /** Its wording of a site licence, which the design carries with it; the Creative Commons ones come without. */
 function siteTerms(design: Record<string, unknown>): string | null {
   const info = design.licenseDescriptionInfo;

@@ -2,7 +2,7 @@ import { authHeaders } from "../utils/auth";
 import type { CoverPreset } from "../constants/profileCovers";
 import type { AvatarStyle } from "../constants/avatar";
 import type { AuthUser } from "./auth";
-import { apiBase, readErrorMessage, UnauthorizedError } from "./client";
+import { apiBase, readErrorMessage, sendFiles, UnauthorizedError } from "./client";
 
 /** A cover is either a drawn one or a linked author's picture; an uploaded picture goes through `uploadCover`. */
 export type PublicProfilePatch = {
@@ -69,7 +69,7 @@ export const profileApi = {
     const body = new FormData();
     body.append("file", file);
     return userFrom(
-      await fetch(`${apiBase()}/me/avatar`, { method: "POST", headers: authHeaders(), body }),
+      await sendFiles(`${apiBase()}/me/avatar`, { method: "POST", headers: authHeaders(), body }),
       "Failed to upload the avatar",
     );
   },
@@ -80,7 +80,7 @@ export const profileApi = {
     body.append("file", file);
     body.append("position_y", String(Math.round(positionY)));
     return userFrom(
-      await fetch(`${apiBase()}/me/cover`, { method: "POST", headers: authHeaders(), body }),
+      await sendFiles(`${apiBase()}/me/cover`, { method: "POST", headers: authHeaders(), body }),
       "Failed to upload the cover",
     );
   },

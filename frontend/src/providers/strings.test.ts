@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOCALES } from "../constants/languages";
+import { LOCALES } from "../i18n/allLocales";
 import { type AuthSlot, MANIFESTS, PROVIDER_IDS, type ProviderId, manifestOf } from "./index.generated";
 import { ACCOUNT_DIALOGS } from "./accountDialogs";
 import { tileSlot } from "./overrides";
@@ -32,7 +32,8 @@ function requiredKeys(id: ProviderId): string[] {
     }
     // The user's own account, connected in a dialog of its own: its menu entry, and how the tile reads with it alone.
     else if (ACCOUNT_DIALOGS[id]?.slot === extra.slot) {
-      keys.push("account.menu", "account.title", "status.ownAccount", "status.notConnected");
+      keys.push("account.menu", "account.title");
+      if (ACCOUNT_DIALOGS[id]?.imports) keys.push("status.ownAccount", "status.notConnected");
     } else keys.push(...["title", "paste", "save", "placeholder", "steps"].map((k) => `connect.${extra.slot}.${k}`));
   }
   if (own?.scope === "instance") keys.push("admin.key.heading", "admin.keyStatus.set", "admin.keyStatus.missing");

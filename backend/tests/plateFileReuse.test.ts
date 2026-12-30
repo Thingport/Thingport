@@ -197,11 +197,11 @@ describe("reusing identical plate files", () => {
     expect(fs.readFileSync(first.file, "utf8")).toContain("SOLID");
   });
 
-  it("stores each copy on its own, unhashed, when turned off", async () => {
+  it("stores each copy on its own when turned off, with its hash, which finds duplicates", async () => {
     const [first, second] = await importForBoth("off", uniqueStl());
     expect(fs.statSync(second.file).ino).not.toBe(fs.statSync(first.file).ino);
-    expect(first.plate.contentSha256).toBeNull();
-    expect(second.plate.contentSha256).toBeNull();
+    expect(first.plate.contentSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(second.plate.contentSha256).toBe(first.plate.contentSha256);
   });
 
   it("doesn't share files that only have the same size", async () => {

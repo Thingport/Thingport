@@ -48,6 +48,18 @@ export default {
     categoryIds: "number",
     // The home page's "Featured designs", hand-picked by its team.
     trending: { kind: "featured", moreUrl: "https://youmagine.com/", rank: 23 },
+    // Made as a draft, which its team reviews once it's asked to be published. A remix has no field of its own there, so
+    // its original is credited in the description. Thingport's own cap on pictures.
+    publish: {
+      titleMax: 200,
+      content: "files",
+      fileTypes: ["stl", "3mf", "obj", "blend", "zip", "svg", "pdf", "mp4"],
+      descriptionRequired: true,
+      minPictures: 1,
+      maxPictures: 20,
+      sources: ["original", "remix"],
+      visibilities: ["draft", "public"],
+    },
   },
   examples: {
     model: "https://youmagine.com/designs/1c823618-3a51-458d-b509-2f42bd1fe6b6",

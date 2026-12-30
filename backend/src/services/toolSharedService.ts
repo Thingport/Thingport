@@ -25,6 +25,7 @@ import {
   writeToolData,
   type ToolUser,
 } from "./toolsService";
+import { filesPageOf, PAGE_SELECT, type PageColumns } from "./modelPages";
 
 const SHARED_VALUE_MAX_BYTES = 256 * 1024;
 const SHARED_MAX_BYTES = 5 * 1024 * 1024;
@@ -35,7 +36,7 @@ const AUDIENCE_MAX = 100;
 const COUNTED_AFTER_LOCK = { isolationLevel: "ReadCommitted" } as const;
 
 export const sharedSetSchema = z.object({
-  value: z.unknown(),
+  value: z.unknown().optional(),
   /** The model it's about: one the writer can read. */
   model: z.string().min(1).max(100).nullable().optional(),
   /** Whether it opens that model to the people it reaches, where the tool lends models and it's the writer's own. */
@@ -45,7 +46,7 @@ export const sharedSetSchema = z.object({
 const entrySchema = z.object({
   key: z.string(),
   store: z.enum(["storage", "shared"]),
-  value: z.unknown(),
+  value: z.unknown().optional(),
 });
 
 /** A notification for the entry's writer when a helper changes it: words from the tool's labels, `who` added here. */
@@ -75,17 +76,13 @@ type ModelKeys = { originKey: string; sourceKey: string | null };
 /** The model an entry is about as it's kept: an entry saved before keys were kept may have no origin key. */
 type StoredModel = { id: string; originKey: string | null; sourceKey: string | null };
 
-/** How a model is known in anyone's library: its first original, and the page it was imported from. */
-export function modelKeysOf(print: {
-  id: string;
-  originalId: string | null;
-  sourceProvider: string | null;
-  sourceExternalId: string | null;
-}): ModelKeys {
+/** How a model is known in anyone's library: its first original, and the page it was imported from, whatever its main
+ *  source is now. */
+export function modelKeysOf(print: { id: string; originalId: string | null } & PageColumns): ModelKeys {
+  const page = filesPageOf(print);
   return {
     originKey: `orig:${print.originalId ?? print.id}`,
-    sourceKey:
-      print.sourceProvider && print.sourceExternalId ? `src:${print.sourceProvider}:${print.sourceExternalId}` : null,
+    sourceKey: page ? `src:${page.provider}:${page.externalId}` : null,
   };
 }
 
@@ -98,7 +95,7 @@ const sameModel = (keys: ModelKeys): Prisma.ToolSharedDataWhereInput => ({
 async function readableModel(user: ToolUser, printId: string): Promise<ModelKeys & { id: string }> {
   const print = await prisma.print.findFirst({
     where: { AND: [{ id: printId }, await readablePrintWhere(user.id)] },
-    select: { id: true, originalId: true, sourceProvider: true, sourceExternalId: true },
+    select: { id: true, originalId: true, ...PAGE_SELECT },
   });
   if (!print) throw new HttpError(404, "No such model");
   return { id: print.id, ...modelKeysOf(print) };

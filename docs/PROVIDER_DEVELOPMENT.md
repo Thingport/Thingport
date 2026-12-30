@@ -277,6 +277,10 @@ Rules of thumb:
   redirects to a signed CloudFront link that needs no credentials.
 - **Snapmaker** and **NexPrint** return file links signed for whoever asked, so files only download with the user's
   token, even where the details are public.
+- **A model's main source can change** (`services/mainSourceService.ts`), while its files stay those of the page they
+  came from. Code that downloads, repairs or adds to a model already in the library asks `filesPageOf(print)`
+  (`services/modelPages.ts`) for the site and id, never `sourceProvider` and `sourceExternalId`, which name the page
+  its details are read from.
 - **Creality Cloud** links can name a model by an alias, so `keptId` maps the alias to the id it's kept under.
 - **Pinshape**'s download link for each file redirects a signed-in user to a signed S3 link, and anyone else to its
   sign-in page, which is how a refused sign-in shows.
@@ -405,7 +409,14 @@ a LICENSE.txt can go beside its files (`services/licenseService.ts`, `licenseFil
 - `downloadLimit`: the account's downloads are used up for now (MakerWorld's and Thangs' daily ones, CGTrader's free
   ones);
 - `needsGrab`: only Grab can fetch the files (MakerOnline, OwlCAD), or read the model on the site's page (an NSFW
-  Thingiverse thing, which Grab reads in the user's tab and sends as `thingiverse_thing`).
+  Thingiverse thing, which Grab reads in the user's tab and sends as `thingiverse_thing`);
+- `printOnly`: the model's licence leaves it no file to download, for anyone (MakerWorld's SDFL-PPO). It's that model's
+  alone, so a batch goes on.
+
+One model's failure shouldn't end a batch, in the backend or in Grab: only what every later model would meet too does.
+Grab's guided MakerWorld run tells the two apart in `extension/src/providers/makerworld/stepFailure.ts`, and also stops
+once three models fail with none coming in between them, as MakerWorld is then likely turning it down: one that was
+skipped as print-only, or had nothing missing, doesn't start the count again.
 
 `authStopText` and `stopTexts` explain why a batch stopped.
 
@@ -488,14 +499,15 @@ nothing of a profile with an issue only the slicer can fix, as no U1 copy is mad
 ### Publishing
 
 A site models can be published to says so in its manifest, `capabilities.publish` (`PublishRules`): what of the model
-goes (`content`: its 3MFs as print profiles, MakerWorld's, or its files as they are, in their folders, Printables'),
+goes (`content`: its 3MFs as print profiles, MakerWorld's, or its files as they are, in their folders, Printables'), which kinds of file, where
+it doesn't take them all (`fileTypes`),
 how long a title, a summary and a print profile's title may be, how many tags it takes and how long each may be
-(`tagsMax`, `tagMax`, where the site limits them), whether it keeps only the tags it has already (`listedTagsOnly`),
-needs a description (`descriptionRequired`) and how long one may be (`descriptionMax`, counted as the site gets it,
-`descriptionAs`: HTML's text, Markdown, or plain text with each web or email link's address written out), how many pictures it takes,
+(`tagsMax`, `tagMax`, where the site limits them), or that it has none (`noTags`), whether it asks for no category (`noCategories`), whether it keeps only the tags it has already (`listedTagsOnly`),
+needs a description (`descriptionRequired`), how long one has to be (`descriptionMin`) and may be (`descriptionMax`), both counted as the site gets it
+(`descriptionAs`: HTML's text, Markdown, or plain text with each web or email link's address written out), how many pictures it takes,
 whose a model may be
 (`sources`: `original`, `remix`, `reupload`), whether a remix says what it changed apart (`remixNote`), whether it asks
-about AI (`aiGenerated`), and how it may go (`visibilities`: a `draft` left on the site, `private`, `public`). The
+about AI (`aiGenerated`), and how it may go (`visibilities`: a `draft` left on the site, `private`, `public`; `privateByLink` where anyone with its link opens a private one, `noReview` where a public one shows at once). The
 wizard checks a form against these before anything is sent, and the publish route again.
 
 Publishing uses the sign-in imports do. Where it came before imports needed one (Printables), it's a sign-in slot of
@@ -510,7 +522,7 @@ the wizard's starting point from the model, the checks, the `PublishJob` row and
   run a restart cut short doesn't repeat what it recorded. A call the site took just before a restart, with its id not
   saved yet, can be made again: a second draft there, say.
 - Once the run is cancelled, `run.save` keeps what it's given and then throws, so saving before each call to the site
-  stops the run before the next one. `run.wait` resolves early with false.
+  stops the run before the next one. `run.wait` resolves early with false, as it does in review once another run is due.
 - `run.published(url)` once the site has made the model's page, while the run goes on: it's among the model's links
   even if a later step fails.
 - A site that makes every model public whatever it's sent (eufyMake) gets a private one locked straight after, before
@@ -522,6 +534,8 @@ the wizard's starting point from the model, the checks, the `PublishJob` row and
   each may take, `options.remixLicenses`. A model from another site goes as a remix or a reupload of its page, under
   what that page's licence allows.
 - A run that ends on the site's page adds it to the model's links, `addedBy: "publish"`; a draft adds none.
+- A site that signs an address on S3 for each file (Redpah, Cults3D) is sent them with `sendToStorage`
+  (`services/publish/storage.ts`), which holds the address to S3's.
 - Read the model's files and pictures with `services/publish/files.ts` (`readToPublish`, `copyToPublish`,
   `withFileToPublish`), by id, as each is read: a path worked out when the run began is gone once the model's files move
   (a rename), and these go through the file door, with a file that went as it was read tried again.

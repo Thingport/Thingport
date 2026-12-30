@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { askBadge } from "../api/badges";
 import { toolsApi, type Tool, type ToolAccess } from "../api/tools";
+import { onBadgeRound } from "../utils/badgeRound";
 
 type State = { access: ToolAccess; tools: Tool[] };
 
@@ -12,8 +14,7 @@ let account = 0;
 // A fresh load supersedes any older request for the same account.
 let generation = 0;
 let statusInFlight: Promise<void> | null = null;
-let poll: ReturnType<typeof setInterval> | null = null;
-const POLL_MS = 30_000;
+let stopRounds: (() => void) | null = null;
 const listeners = new Set<(state: State) => void>();
 const NONE: State = { access: { canUse: false, canCreate: false }, tools: [] };
 
@@ -62,8 +63,8 @@ export async function reloadTools(): Promise<void> {
 
 // Check only IDs, not the potentially large scripts, while a tab is active. A failed check keeps the last list and
 // tries again later; server-side calls still enforce availability.
-function checkAvailability() {
-  if (document.visibilityState !== "visible") return;
+function checkAvailability(visible: boolean) {
+  if (!visible) return;
   // No list yet: the first load failed, or a reload that superseded it did. Load it again instead.
   if (!cached) {
     void load();
@@ -73,8 +74,7 @@ function checkAvailability() {
   const current = cached;
   const forAccount = account;
   const forGeneration = generation;
-  const request = toolsApi
-    .status()
+  const request = askBadge("tools")
     .then(async ({ access, ids }) => {
       if (forAccount !== account || forGeneration !== generation) return;
       const previous = current.tools.map((tool) => tool.id).toSorted();
@@ -95,17 +95,12 @@ function checkAvailability() {
 }
 
 function startPolling() {
-  if (poll) return;
-  poll = setInterval(checkAvailability, POLL_MS);
-  window.addEventListener("focus", checkAvailability);
-  document.addEventListener("visibilitychange", checkAvailability);
+  stopRounds ??= onBadgeRound(checkAvailability);
 }
 
 function stopPolling() {
-  if (poll) clearInterval(poll);
-  poll = null;
-  window.removeEventListener("focus", checkAvailability);
-  document.removeEventListener("visibilitychange", checkAvailability);
+  stopRounds?.();
+  stopRounds = null;
 }
 
 /** The tools the user may open and whether they may make their own. Null until loaded. */

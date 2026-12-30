@@ -1,6 +1,6 @@
 # Thingport Grab privacy policy
 
-_Effective 9 December 2026._
+_Effective 29 December 2026._
 
 Thingport Grab is a browser extension that imports 3D-printing models from MakerWorld, Printables,
 Thingiverse and, once you allow them, MyMiniFactory, Snapmaker Space, MakerOnline, Creality Cloud, NexPrint, Thangs, Cults3D, eufyMake, Pinshape, Toymakr3D, Makerables, CGTrader, GrabCAD, Meshy, PIXUP, Fab365, 3DExport, QIDI Maker, VoxelShare, YouMagine, Redpah and OwlCAD into **your own self-hosted Thingport instance**, and converts MakerWorld files for
@@ -106,8 +106,13 @@ instance or account, so the new one has to be told.
   extension runs on, shown in its popup's **History** tab. They're kept in this browser only, never synced or sent
   anywhere; **Clear** in that tab deletes them.
 - **Collection import progress:** while a MakerWorld collection import is running, the list of
-  model pages still to visit, so it can carry on across page loads. It's deleted when the import
-  ends.
+  model pages still to visit, and the names of those that couldn't be imported and why, so it can carry on across page
+  loads. It's deleted when the import ends.
+- **Collection import summaries not yet sent:** when an import like that ends, what your Thingport instance is told about
+  it: the collection's address, how many models it had, which came in, the names of those that couldn't and why, and
+  the numbers of those it never got to, with the address and email of the Thingport account it's for. It's sent right
+  away and deleted once your instance has taken or refused it. If your instance can't be reached, it's kept and tried
+  again as you open pages on the sites above, for the last five imports at most.
 
 ## What the extension sends, and where
 
@@ -137,6 +142,8 @@ from the image servers of the sites you viewed them on, without saying which pag
   model. This happens when the page opens, so the extension
   knows whether to show its button. On a MakerWorld collection page, the same check runs for each
   model in the collection when you open the extension's panel there.
+- When a MakerWorld collection import ends: its summary, as described above, so your instance can show one notification
+  for it and a sync of that collection can bring in the models it never got to.
 - The address of whatever you import, and your choice of collection, when you import it or add it to your instance's
   import queue; with the queue, and with an OwlCAD export, also the model's name as its page shows it.
   Where the page got a MakerWorld model's download link from MakerWorld, its import carries that link and the model's
@@ -213,6 +220,10 @@ from the image servers of the sites you viewed them on, without saying which pag
   `state` it's waiting for and turns any other away. Once it's kept, the extension closes that tab, unless you've gone
   on to another page in it. Your instance uses it to publish to Thingiverse as you, and to read Thingiverse while its
   admin has set no App Token.
+- When you connect your own MyMiniFactory app in Thingport (**Configuration → Providers → Your MyMiniFactory account**):
+  the one-time `code` MyMiniFactory puts in the address of the page it sends you back to once you allow your app, and
+  the `state` your instance gave that sign-in, on the same terms as Thingiverse's above. Your instance uses it to
+  publish to MyMiniFactory as you.
 - On OwlCAD, once you've allowed it there: the geometry of a CAD project you import from its page, and of each one
   waiting on your Thingport instance to be imported. OwlCAD stores no file for a project -- its own editor builds one
   in the page -- so the extension opens the project in a tab of its own, exports it there and sends the bytes to your

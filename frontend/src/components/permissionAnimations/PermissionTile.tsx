@@ -105,6 +105,15 @@ const scribble = keyframes`
   50% { transform: translate(-1px, 5px) rotate(45deg); }
   75% { transform: translate(-6px, 6px) rotate(45deg); }
 `;
+// Two copies of one model: one slides over the other and back.
+const overlap = keyframes`
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-9px); }
+`;
+const apart = keyframes`
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+`;
 const swap = keyframes`
   0%, 100% { transform: translate(0, 0); }
   50% { transform: translate(-6px, -5px); }
@@ -425,6 +434,27 @@ const pictures: Record<string, () => React.ReactNode> = {
           }}
         />
       </Box>
+    </>
+  ),
+  // The same model twice: found, made one, or told apart.
+  find_duplicate_models: () => (
+    <>
+      <Card sx={{ ...at(5, 9, 14, 20) }} />
+      <Card sx={{ ...at(21, 9, 14, 20), borderColor: "primary.main", animation: run(blink, 1.8) }} />
+    </>
+  ),
+  merge_duplicate_models: () => (
+    <>
+      <Card sx={{ ...at(8, 9, 14, 20), borderColor: "primary.main" }} />
+      <Card sx={{ ...at(19, 9, 14, 20), opacity: 0.7, animation: run(overlap, 2.2) }} />
+      <Badge x={24} y={22} color="warning" />
+    </>
+  ),
+  dismiss_duplicate_models: () => (
+    <>
+      <Card sx={{ ...at(4, 9, 13, 20) }} />
+      <Card sx={{ ...at(21, 9, 13, 20), animation: run(apart, 2) }} />
+      <Box sx={{ ...at(18.5, 12, 2, 14), bgcolor: "text.disabled", borderRadius: 1, transform: "rotate(18deg)" }} />
     </>
   ),
   delete_model: () => (

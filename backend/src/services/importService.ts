@@ -19,6 +19,7 @@ import { isJunk, normalizeFileName } from "../files/names";
 
 import { type ImportCookies, type ImportedPageMetadata, type ParametricSourceInfo } from "./importResolvers";
 import { type MakerworldProfileRef } from "../providers/makerworld/pageData";
+import { filesFrom, filesPageOf, modelPagesOf, PAGE_SELECT } from "./modelPages";
 // MakerWorld's models import through this shared link import, which reads their pages, resolves their downloads
 // through its cloud API or what Grab resolved, and adds their print profiles. It stays here rather than in
 // providers/makerworld/: it is the link import every page link of no provider's goes through too (LINK_PROVIDER),
@@ -91,6 +92,7 @@ import {
 } from "../utils/fileFolder";
 import { enqueueAiDescription } from "./aiDescriptionService";
 import { importedLicenseData } from "./licenseService";
+import { mergedSourcePrints } from "./mergedSources";
 import { upsertAuthorFromImport } from "./authorService";
 import {
   addPlatesIn,
@@ -397,7 +399,9 @@ function requestedProfileOf(provider: string, url: string): string | null {
  *  missing details" could fill on the library's model. `imported_profile_ids` are the source's
  *  print profile ids the library's model has a file of, so Grab can tell which of a page's
  *  profiles are missing without asking about each one; files from before profiles were tracked,
- *  or added by hand, aren't in it. */
+ *  or added by hand, aren't in it. `takes_profiles` is false for a page the model's files didn't come from, whose
+ *  profiles can't be added to it. `source_provider` is the site its gaps are filled from, where another page has been
+ *  made its main source. */
 export type ImportStatus = {
   recognized: boolean;
   already_imported: boolean;
@@ -405,6 +409,8 @@ export type ImportStatus = {
   state: "not_imported" | "imported" | "profile_missing" | "profile_unknown";
   gaps: SourceGap[];
   imported_profile_ids: string[];
+  takes_profiles?: false;
+  source_provider?: string;
 };
 
 /** Never fetches the provider's page, so it's cheap enough for the extension to call on every
@@ -424,24 +430,37 @@ export async function checkImportStatus(userId: string, url: string): Promise<Im
     previewImages: { select: { generated: true } },
   } as const;
   let print = await prisma.print.findFirst({
-    where: { userId, sourceProvider: source.provider, sourceExternalId: source.externalId },
+    where: { userId, ...filesFrom(source.provider, source.externalId) },
     include,
   });
   // An import may keep a model under another id than its link names it by.
   const keptId = isProviderId(source.provider) ? PROVIDERS[source.provider].keptId : undefined;
+  let alias = source.externalId;
   if (!print && keptId) {
-    const alias = await keptId(source.externalId);
+    alias = await keptId(source.externalId);
     if (alias !== source.externalId) {
       print = await prisma.print.findFirst({
-        where: { userId, sourceProvider: source.provider, sourceExternalId: alias },
+        where: { userId, ...filesFrom(source.provider, alias) },
         include,
       });
     }
   }
-  if (!print) return { recognized: true, ...notImported };
+  if (!print) {
+    // A duplicate merged into another model: the page is that model's, which has nothing to fill from it. Nor has it
+    // files or profiles from a page made its main source since, which can still fill its missing details.
+    const pages = await mergedSourcePrints(userId, source.provider, [...new Set([source.externalId, alias])]);
+    const merged = pages.get(source.externalId) ?? pages.get(alias);
+    if (!merged) return { recognized: true, ...notImported };
+    const model = await prisma.print.findUnique({ where: { id: merged }, include });
+    const isSource = model?.sourceProvider === source.provider && pages.get(model.sourceExternalId!) === merged;
+    const gaps = model && isSource ? openSourceGaps(model, model.previewImages) : [];
+    const held = { print_id: merged, gaps, takes_profiles: false } as const;
+    return { ...notImported, recognized: true, already_imported: true, state: "imported", ...held };
+  }
   const gaps = openSourceGaps(print, print.previewImages);
   const profileIds = [...new Set(print.plates.flatMap((plate) => plate.sourceInstanceId ?? []))];
-  const held = { print_id: print.id, gaps, imported_profile_ids: profileIds };
+  const main = print.filesProvider && print.sourceProvider ? { source_provider: print.sourceProvider } : {};
+  const held = { print_id: print.id, gaps, imported_profile_ids: profileIds, ...main };
   // Without a profile in the URL, any imported profile counts; asking MakerWorld on every page
   // view isn't worth it.
   const requestedInstanceId = requestedProfileOf(source.provider, url);
@@ -452,14 +471,29 @@ export async function checkImportStatus(userId: string, url: string): Promise<Im
   return { recognized: true, already_imported: true, state: "imported", ...held };
 }
 
+/** The model whose files came from `source`, whatever its main source is now. */
 async function findExistingImportedPrint(
   userId: string,
   source: { provider: string; externalId: string },
 ): Promise<{ print: Print; plates: Plate[]; author: Author | null; previewImages: PreviewImage[] } | null> {
-  const print = await prisma.print.findFirst({
-    where: { userId, sourceProvider: source.provider, sourceExternalId: source.externalId },
-    include: { author: true },
-  });
+  return existingPrint({ userId, ...filesFrom(source.provider, source.externalId) });
+}
+
+/** The model that answers for `source` with another page's files (services/mergedSources.ts): one a duplicate imported
+ *  from it was merged into, or one it was made the main source of. Importing the page answers with it as already
+ *  imported, and brings nothing: its files and profiles are the page's they came from. */
+async function findMergedInto(
+  userId: string,
+  source: { provider: string; externalId: string },
+): Promise<ExistingImportedPrint | null> {
+  const merged = (await mergedSourcePrints(userId, source.provider, [source.externalId])).get(source.externalId);
+  return merged ? existingPrint({ id: merged, userId }) : null;
+}
+
+async function existingPrint(
+  where: Prisma.PrintWhereInput,
+): Promise<{ print: Print; plates: Plate[]; author: Author | null; previewImages: PreviewImage[] } | null> {
+  const print = await prisma.print.findFirst({ where, include: { author: true } });
   if (!print) return null;
   const [plates, previewImages] = await Promise.all([
     prisma.plate.findMany({ where: { printId: print.id }, orderBy: { position: "asc" } }),
@@ -629,11 +663,14 @@ export async function findImportedExternalIds(
   externalIds: string[],
 ): Promise<Set<string>> {
   if (!externalIds.length) return new Set();
-  const prints = await prisma.print.findMany({
-    where: { userId, sourceProvider: provider, sourceExternalId: { in: externalIds } },
-    select: { sourceExternalId: true },
-  });
-  return new Set(prints.map((p) => p.sourceExternalId).filter((id): id is string => id !== null));
+  const [prints, merged] = await Promise.all([
+    prisma.print.findMany({
+      where: { userId, ...filesFrom(provider, externalIds) },
+      select: PAGE_SELECT,
+    }),
+    mergedSourcePrints(userId, provider, externalIds),
+  ]);
+  return new Set([...prints.flatMap((p) => filesPageOf(p)?.externalId ?? []), ...merged.keys()]);
 }
 
 export const MULTI_FILE_PLATE_EXTS = LEGACY.multiFilePlate;
@@ -1334,7 +1371,7 @@ async function createSourcedPrint(
     } catch (err) {
       // Race guard: a concurrent import of the same source model won.
       if (isUniqueConstraintError(err)) {
-        const existing = await findExistingImportedPrint(userId, source);
+        const existing = (await findExistingImportedPrint(userId, source)) ?? (await findMergedInto(userId, source));
         if (existing) return { ...existing, alreadyImported: true };
       }
       throw err;
@@ -1499,6 +1536,8 @@ async function importSourced(
   if (source.externalId !== linked.externalId) {
     const existing = await findExistingImportedPrint(userId, source);
     if (existing) return addSourcedProfile(existing, url, body, impl, resolved);
+    const merged = await findMergedInto(userId, source);
+    if (merged) return { ...merged, alreadyImported: true };
   }
   const requested = body.resolved_instance_id ?? requestedProfileOf(source.provider, url);
   // What the site lists beside the model's files, kept up to the admin's limit once the model's own are in.
@@ -1552,20 +1591,20 @@ async function addSourcedProfile(
   impl: SourcedImport,
   resolved: ResolvedModel | null = null,
 ): Promise<ImportResult> {
-  const wanted = body.resolved_instance_id ?? requestedProfileOf(existing.print.sourceProvider!, url);
+  const { provider, externalId } = filesPageOf(existing.print)!;
+  const wanted = body.resolved_instance_id ?? requestedProfileOf(provider, url);
   const profiles = impl.profiles;
   if (!profiles || !wanted || existing.plates.some((plate) => plate.sourceInstanceId === wanted)) {
     return { ...existing, alreadyImported: true };
   }
   const userId = existing.print.userId;
-  const externalId = existing.print.sourceExternalId!;
   const printId = existing.print.id;
   const auth = await impl.requireAuth(userId, externalId);
   // What else the profile brings is kept beside the model, within what's left of the limit beside the site's files
   // it keeps already.
   const limit = await siteFilesLimitOf(body);
   const siteFiles = new SiteFilesSession(limit, {
-    catalogue: SITE_FILES_CATALOGUE.has(existing.print.sourceProvider!),
+    catalogue: SITE_FILES_CATALOGUE.has(provider),
     keeping: await siteFilesKeptBy(printId, limit),
   });
   try {
@@ -1722,10 +1761,9 @@ export async function importPrintFromUrl(
     );
   }
   // However it came in, nothing need wait for Grab to bring it.
-  const provider = result.print.sourceProvider;
-  const backend = isProviderId(provider) ? PROVIDERS[provider] : undefined;
-  const modelId = result.print.sourceExternalId;
-  if (!keepGrabImports && backend && modelId) {
+  for (const { provider, externalId: modelId } of keepGrabImports ? [] : modelPagesOf(result.print)) {
+    const backend = isProviderId(provider) ? PROVIDERS[provider] : undefined;
+    if (!backend) continue;
     await backend.grabQueue?.clear(userId, modelId).catch(() => undefined);
     const profileIds = result.plates.flatMap((plate) => plate.sourceInstanceId ?? []);
     await backend.grabFallback?.clear(userId, modelId, profileIds, result.print.id).catch(() => undefined);
@@ -1743,6 +1781,7 @@ export async function importPrintFromUrl(
 export async function assertCanImportUrl(userId: string, url: string): Promise<void> {
   const source = identifySourceModel(url);
   if (source && !PROFILE_PROVIDERS.has(source.provider) && (await findExistingImportedPrint(userId, source))) return;
+  if (source && (await findMergedInto(userId, source))) return;
   await assertUrlProviderEnabled(url);
 }
 
@@ -1752,6 +1791,8 @@ async function importNewOrExisting(userId: string, url: string, body: ImportRequ
   // A model already in the library is still reported as such; anything that fetches from the provider is refused,
   // also for imports queued, or started by Grab, before it was turned off.
   if (existing && !PROFILE_PROVIDERS.has(source!.provider)) return { ...existing, alreadyImported: true };
+  const merged = !existing && source ? await findMergedInto(userId, source) : null;
+  if (merged) return { ...merged, alreadyImported: true };
   if (!existing && body.site_files_only) {
     throw new HttpError(
       409,
@@ -1882,7 +1923,7 @@ async function importLinkedFile(
     } catch (err) {
       // Race guard: a concurrent import of the same source model won.
       if (source && isUniqueConstraintError(err)) {
-        const winner = await findExistingImportedPrint(userId, source);
+        const winner = (await findExistingImportedPrint(userId, source)) ?? (await findMergedInto(userId, source));
         if (winner) return { ...winner, alreadyImported: true };
       }
       throw err;

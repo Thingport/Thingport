@@ -45,7 +45,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: scripts/build-single-image.sh thingport:test
@@ -54,7 +54,7 @@ jobs:
   build:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    # Up to 90 minutes for the backend's run: on develop its tests alone take 30 to 40 minutes, then its build about 10.
+    # Up to 90 minutes for the backend's run: on develop its tests take 10 to 15 minutes, then its build about 10.
     # Up to 45 more for the frontend's, which is done by then unless only it ran. Then this build.
     timeout-minutes: 160
     permissions:
@@ -64,7 +64,7 @@ jobs:
     env:
       CHANNEL_TAG: ${{ github.ref == 'refs/heads/main' && 'latest' || 'dev' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The release tags, for the version.
           fetch-depth: 0
@@ -83,17 +83,17 @@ jobs:
         run: node .github/scripts/wait-for-job.mjs frontend-image.yml "build / publish" 45
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       # By digest, so the build and its smoke test use the same images whatever is tagged meanwhile. The two images stay
       # under the owner's own account; this one goes under the repository's owner.
@@ -140,7 +140,7 @@ jobs:
 
       - name: Compute image tags
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ steps.images.outputs.name }}
           tags: |
@@ -153,7 +153,7 @@ jobs:
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
       - name: Build for the smoke test
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./docker
           file: docker/Dockerfile
@@ -172,7 +172,7 @@ jobs:
         run: scripts/test-single-image.sh thingport:smoke
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./docker
           file: docker/Dockerfile

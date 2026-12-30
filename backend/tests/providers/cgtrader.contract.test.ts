@@ -20,6 +20,7 @@ import {
   keptSiteFiles,
   type ProviderContractSpec,
 } from "./contract";
+import { removeImports } from "./removeImports";
 import {
   assertThat,
   binary,
@@ -408,7 +409,7 @@ describe("CGTrader specifics", () => {
     const fetched = stub.callsTo(FILE_HOST).map((call) => decodeURIComponent(call.url.pathname).split("/").pop());
     expect(fetched.toSorted()).toEqual(["Lotus.stl", "Lotus_parts.zip"]);
 
-    await prisma.print.deleteMany({ where: { userId: ctx.userId, sourceProvider: "cgtrader" } });
+    await removeImports(ctx.userId, "cgtrader");
     ctx.install(handlerFor("ok", { files: ["Lotus.obj", "Lotus.3dm"] }));
     expectStatus(await ctx.importUrl(), 200);
     const [objOnly] = await ctx.prints();

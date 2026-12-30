@@ -85,6 +85,12 @@ export async function getRedpahAccountName(userId: string): Promise<string | nul
   return connection?.secret ? connection.accountName : null;
 }
 
+/** Whose the stored sign-in is there, by their id, where a check said so. */
+export async function getUserRedpahId(userId: string): Promise<string | null> {
+  const connection = await readConnection(userId, ID);
+  return connection?.secret ? connection.accountId : null;
+}
+
 /** Shown wherever reading the user's likes, or a model they bought, needs a sign-in they haven't given. */
 export const REDPAH_CONNECT =
   "Redpah shows likes and bought models to their owner only: visit redpah.com signed in with Thingport Grab, " +

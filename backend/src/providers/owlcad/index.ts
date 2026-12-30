@@ -37,6 +37,7 @@ import {
 import { fitPartTriangles, glbTriangles, packedMeshTriangles, trianglesToStl } from "./geometry";
 import manifest from "./manifest.generated";
 import { stagingPath } from "../../modelFiles/staging";
+import { filesPageOf } from "../../services/modelPages";
 
 const NAME = manifest.name;
 const NEEDS_GRAB_CODE = manifest.errorCodes.needsGrab;
@@ -130,7 +131,7 @@ export const owlcadImport: CustomImport = {
    *  files are gone, when what comes in puts them back (services/modelRepairService.ts). */
   async addToExisting(existing, body, kit) {
     if (!(await kit.filesMissing(existing))) return { ...existing, alreadyImported: true };
-    const item = await fetchOwlcadItem(existing.print.sourceExternalId!);
+    const item = await fetchOwlcadItem(filesPageOf(existing.print)!.externalId);
     if (!item) throw new HttpError(404, MISSING);
     const plates = await platesFor(item, body.owlcadExportPath ?? null);
     if (!plates) throw new HttpError(409, NEEDS_GRAB, NEEDS_GRAB_CODE);

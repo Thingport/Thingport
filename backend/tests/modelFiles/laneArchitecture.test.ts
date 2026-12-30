@@ -87,11 +87,21 @@ const TIMER_SITES: Record<string, number> = {
   "services/adapted3mfCache.ts": 1,
   "services/aiAnthropicClient.ts": 2,
   "services/aiProviderClient.ts": 4,
+  // Ends an upload whose parts stopped coming.
+  "services/backup/archive.ts": 1,
+  // The process's end after a restore.
+  "services/backup/restore.ts": 1,
+  // Asks whether the disk has room left while pg_dump writes, and stops it when it hasn't.
+  "services/backup/dump.ts": 1,
+  // The minute tick that starts an automatic backup when one is due.
+  "services/backup/schedule.ts": 1,
   "services/collectionSyncRunner.ts": 2,
   "services/consumeService.ts": 1,
   "services/customWidgetGuide.ts": 1,
   "services/databaseSettingsService.ts": 1,
   "services/descriptionImageService.ts": 1,
+  // Waits for a storage move to end before it reads the next file, in no turn.
+  "services/duplicateCheck.ts": 1,
   "services/fileReuseBackfill.ts": 1,
   "services/flaresolverr.ts": 3,
   "services/guardedFetch.ts": 1,

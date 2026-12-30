@@ -1,9 +1,10 @@
 import { LICENSE_ACTIONS, type LicenseAction } from "./licenseCatalog";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
-import { toPrintOut, type PrintOut } from "../dto";
+import { AUTHOR_WITH_MAIN, lookAtPictures, toPrintOut, type PrintOut } from "../dto";
 import type { SortDirection } from "../utils/sortDirection";
 import { getLinkedAuthorIds } from "./authorService";
+import { withJoinedAuthors } from "./authorSites";
 import { systemCollectionKeyForId } from "./collectionService";
 import { rankedPrintIds } from "./searchService";
 import { siteLinkProvidersOf } from "./siteLinkService";
@@ -21,8 +22,10 @@ export type PrintFilters = {
   categoryIds?: string[];
   /** A collection id, or a system collection's (Favourites, Browsing History). */
   collectionId?: string;
-  /** An author id, or SELF_AUTHOR_ID. */
+  /** An author id, or SELF_AUTHOR_ID. Their models on every site they're joined on (services/authorSites.ts). */
   authorId?: string;
+  /** Only the ones from this author's own site, of an author joined on several. */
+  authorSiteId?: string;
   /** Every one of them, case-insensitively. */
   tags?: string[];
   /** Only the models that came with a script they can be generated from again. */
@@ -104,8 +107,9 @@ export async function buildPrintWhere(
   if (authorId === SELF_AUTHOR_ID) {
     andClauses.push(ownDesignsWhere(await getLinkedAuthorIds(userId)));
   } else if (authorId) {
-    where.authorId = authorId;
+    where.authorId = { in: await withJoinedAuthors([authorId]) };
   }
+  if (filters.authorSiteId?.trim()) andClauses.push({ authorId: filters.authorSiteId.trim() });
   if (collectionId) {
     const systemKey = systemCollectionKeyForId(collectionId);
     if (systemKey === "favorites") where.favoritedAt = { not: null };
@@ -169,14 +173,18 @@ export async function listPrints(
 ): Promise<PrintListPage> {
   const { where, rankedIds } = await buildPrintWhere(userId, filters);
   const tagList = filters.tags ?? [];
+  // Every match, but only what it's sorted and filtered by: the models themselves are read for the page alone.
   const allMatching = await prisma.print.findMany({
     where,
-    include: {
-      plates: { orderBy: { position: "asc" } },
-      previewImages: { orderBy: { position: "asc" } },
-      author: true,
-      // A card's menu needs to know a folder from a category, as the detail page does.
-      category: true,
+    select: {
+      id: true,
+      name: true,
+      title: true,
+      tags: true,
+      viewCount: true,
+      createdAt: true,
+      favoritedAt: true,
+      lastViewedAt: true,
     },
   });
   const prints = tagList.length ? allMatching.filter((p) => matchesTagList(p.tags, tagList)) : allMatching;
@@ -206,13 +214,30 @@ export async function listPrints(
   });
 
   const start = options.limit !== undefined ? (options.offset ?? 0) : 0;
-  const paged = options.limit !== undefined ? sorted.slice(start, start + options.limit) : sorted;
-  // Files only for the page: the sort above reads nothing but Print columns.
-  const pagedIds = paged.map((p) => p.id);
-  const [files, sites] = await Promise.all([
+  const page = options.limit !== undefined ? sorted.slice(start, start + options.limit) : sorted;
+  const pagedIds = page.map((p) => p.id);
+  const [models, files, sites] = await Promise.all([
+    pagedIds.length
+      ? prisma.print.findMany({
+          where: { id: { in: pagedIds }, userId },
+          include: {
+            plates: { orderBy: { position: "asc" } },
+            previewImages: { orderBy: { position: "asc" } },
+            author: AUTHOR_WITH_MAIN,
+            // A card's menu needs to know a folder from a category, as the detail page does.
+            category: true,
+          },
+        })
+      : [],
     pagedIds.length ? prisma.printFile.findMany({ where: { printId: { in: pagedIds } } }) : [],
     siteLinkProvidersOf(pagedIds),
   ]);
+  const modelsById = new Map(models.map((model) => [model.id, model]));
+  // One deleted since the sort is left out, and the next page starts that much earlier.
+  const paged = pagedIds.flatMap((id) => modelsById.get(id) ?? []);
+  const seen = await lookAtPictures(
+    paged.map((p) => ({ home: p.assetsPath, plates: p.plates, images: p.previewImages })),
+  );
   const filesByPrint = new Map<string, typeof files>();
   for (const f of files) {
     const list = filesByPrint.get(f.printId) ?? [];
@@ -225,12 +250,23 @@ export async function listPrints(
       const printFiles = filesByPrint.get(p.id) ?? [];
       const preparedFile = p.preparedFileId ? (printFiles.find((f) => f.id === p.preparedFileId) ?? null) : null;
       return {
-        ...toPrintOut(p, p.plates, printFiles, preparedFile, p.author, p.previewImages, p.category),
+        ...toPrintOut(
+          p,
+          p.plates,
+          printFiles,
+          preparedFile,
+          p.author,
+          p.previewImages,
+          p.category,
+          undefined,
+          undefined,
+          seen,
+        ),
         site_link_providers: sites.get(p.id) ?? [],
       };
     }),
     total: sorted.length,
-    hasMore: sorted.length > start + paged.length,
+    hasMore: sorted.length > start + pagedIds.length,
     nextOffset: start + paged.length,
   };
 }

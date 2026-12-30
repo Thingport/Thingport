@@ -34,6 +34,8 @@ export const API_TOKEN_SCOPES: readonly ApiTokenScope[] = [
       "/prints/missing-files",
       "/print/:id",
       "/print/:id/quality",
+      "/print/:id/duplicates",
+      "/prints/duplicates",
       "/print/:id/profiles",
       "/print/:id/license",
       "/print/:id/print-records",
@@ -65,7 +67,7 @@ export const API_TOKEN_SCOPES: readonly ApiTokenScope[] = [
     id: "activity",
     title: "Activity",
     description: "Your activity heatmap and feed, and your achievements.",
-    paths: ["/activity", "/activity/feed", "/me/achievements"],
+    paths: ["/activity", "/activity/feed", "/me/achievements", "/me/new-year/:year"],
   },
   {
     id: "collections",

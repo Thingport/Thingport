@@ -11,6 +11,7 @@ import { assertSavableStorageTemplate, storageTemplateProblems } from "../servic
 import { type NextFunction, type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { requireAdmin, requireAuth } from "../auth";
+import { englishLanguageName } from "../utils/languageName";
 import { HttpError } from "../utils/fileUtils";
 import { parseBody } from "../utils/validate";
 import { asyncHandler } from "../utils/asyncHandler";
@@ -88,7 +89,7 @@ import {
 } from "../services/slicerPreferenceService";
 import { sendTargetSummaries } from "../services/sendTargetService";
 import { CATEGORIES_VIEWS, getCategoriesView, setCategoriesView } from "../services/categoriesViewService";
-import { getToolsView, setToolsView, toolsViewSchema } from "../services/toolsViewService";
+import { getToolsView, setToolsView, toolsViewPatchSchema } from "../services/toolsViewService";
 import {
   DASHBOARD_LAYOUTS,
   DASHBOARD_WIDGETS,
@@ -129,7 +130,10 @@ import {
   DEFAULT_AI_PROVIDER,
   deleteAiConnection,
   getAiConnection,
+  getTextAiConnection,
   listAiConnections,
+  requireKindKept,
+  resolveAiConnection,
   setDefaultAiConnection,
   updateAiConnection,
 } from "../services/aiConnectionService";
@@ -821,7 +825,7 @@ const flaresolverrUrlSchema = z
   .string()
   .trim()
   .url("Enter a full URL, like http://flaresolverr:8191")
-  .refine(isAllowedFlaresolverrUrl, () => ({ message: flaresolverrUrlPolicyError() }));
+  .refine(isAllowedFlaresolverrUrl, { error: () => flaresolverrUrlPolicyError() });
 
 // A changed URL is only saved once FlareSolverr answers; clearing it or saving it unchanged needs no test.
 const flaresolverrSettingsSchema = z.object({ url: flaresolverrUrlSchema.nullable().or(z.literal("")) }).strict();
@@ -1002,8 +1006,6 @@ router.get(
   }),
 );
 
-// Only what changed: switching the layout mustn't forget where the user put a tool.
-const toolsViewPatchSchema = toolsViewSchema.partial();
 router.patch(
   "/settings/tools-view",
   asyncHandler(async (req, res) => {
@@ -1019,7 +1021,7 @@ router.get(
 );
 
 // Only the widgets being changed; the rest keep what's saved.
-const dashboardWidgetsSchema = z.object({ widgets: z.record(z.enum(DASHBOARD_WIDGETS), z.boolean()) });
+const dashboardWidgetsSchema = z.object({ widgets: z.partialRecord(z.enum(DASHBOARD_WIDGETS), z.boolean()) });
 router.patch(
   "/settings/dashboard-widgets",
   asyncHandler(async (req, res) => {
@@ -1206,6 +1208,18 @@ function aiDescriptionPrefsOut(prefs: AiDescriptionPrefs) {
       fix_spelling: prefs.actions.fixSpelling,
       improve_formatting: prefs.actions.improveFormatting,
     },
+    options: {
+      translate_to: prefs.options.translateTo,
+      keep_languages: prefs.options.keepLanguages,
+      promo_author_pages: prefs.options.promoAuthorPages,
+      promo_social: prefs.options.promoSocial,
+      promo_other_models: prefs.options.promoOtherModels,
+      format_lists: prefs.options.formatLists,
+      format_headings: prefs.options.formatHeadings,
+      missing_length: prefs.options.missingLength,
+      use_instructions: prefs.options.useInstructions,
+      instructions: prefs.options.instructions,
+    },
   };
 }
 
@@ -1216,6 +1230,8 @@ router.get(
     res.json(aiDescriptionPrefsOut(await getAiDescriptionPrefs()));
   }),
 );
+
+const languageCode = z.string().refine((code) => englishLanguageName(code) !== null, "Unknown language");
 
 const aiDescriptionPrefsSchema = z
   .object({
@@ -1236,6 +1252,22 @@ const aiDescriptionPrefsSchema = z
       .partial()
       .strict()
       .optional(),
+    options: z
+      .object({
+        translate_to: languageCode,
+        keep_languages: z.array(languageCode).max(50),
+        promo_author_pages: z.boolean(),
+        promo_social: z.boolean(),
+        promo_other_models: z.boolean(),
+        format_lists: z.boolean(),
+        format_headings: z.boolean(),
+        missing_length: z.enum(["short", "detailed"]),
+        use_instructions: z.boolean(),
+        instructions: z.string().trim().max(1000),
+      })
+      .partial()
+      .strict()
+      .optional(),
   })
   .strict();
 router.patch(
@@ -1246,8 +1278,8 @@ router.patch(
     if (body.enabled === false && aiDescriptionRunActive()) {
       throw new HttpError(409, "Improved descriptions is running. Stop the run before turning it off.", "run_active");
     }
-    if (body.ai_connection_id) await getAiConnection(body.ai_connection_id);
-    const actions = body.actions;
+    if (body.ai_connection_id) await getTextAiConnection(body.ai_connection_id);
+    const { actions, options } = body;
     const prefs = await setAiDescriptionPrefs({
       ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
       ...(body.mode !== undefined ? { mode: body.mode } : {}),
@@ -1265,6 +1297,22 @@ router.patch(
               ...(actions.generate_missing !== undefined ? { generateMissing: actions.generate_missing } : {}),
               ...(actions.fix_spelling !== undefined ? { fixSpelling: actions.fix_spelling } : {}),
               ...(actions.improve_formatting !== undefined ? { improveFormatting: actions.improve_formatting } : {}),
+            },
+          }
+        : {}),
+      ...(options
+        ? {
+            options: {
+              ...(options.translate_to !== undefined ? { translateTo: options.translate_to } : {}),
+              ...(options.keep_languages !== undefined ? { keepLanguages: options.keep_languages } : {}),
+              ...(options.promo_author_pages !== undefined ? { promoAuthorPages: options.promo_author_pages } : {}),
+              ...(options.promo_social !== undefined ? { promoSocial: options.promo_social } : {}),
+              ...(options.promo_other_models !== undefined ? { promoOtherModels: options.promo_other_models } : {}),
+              ...(options.format_lists !== undefined ? { formatLists: options.format_lists } : {}),
+              ...(options.format_headings !== undefined ? { formatHeadings: options.format_headings } : {}),
+              ...(options.missing_length !== undefined ? { missingLength: options.missing_length } : {}),
+              ...(options.use_instructions !== undefined ? { useInstructions: options.use_instructions } : {}),
+              ...(options.instructions !== undefined ? { instructions: options.instructions } : {}),
             },
           }
         : {}),
@@ -1305,7 +1353,7 @@ router.patch(
   requireAdmin,
   asyncHandler(async (req, res) => {
     const body = parseBody(studioAssistantPrefsSchema, req.body);
-    for (const id of body.ai_connection_ids ?? []) await getAiConnection(id);
+    for (const id of body.ai_connection_ids ?? []) await getTextAiConnection(id);
     const prefs = await setStudioAssistantPrefs({
       ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
       ...(body.ai_connection_ids !== undefined ? { aiConnectionIds: body.ai_connection_ids } : {}),
@@ -1343,8 +1391,8 @@ router.get(
 
 // api_key: omitted keeps the saved one, null or "" means none.
 const aiConnectionFields = {
-  // OpenAI-compatible, or Claude through Anthropic's own API.
-  kind: z.enum(["openai", "anthropic"]),
+  // OpenAI-compatible, Claude through Anthropic's own API, or a decision model, which can only categorize.
+  kind: z.enum(["openai", "anthropic", "decision"]),
   base_url: z.string().trim().min(1),
   model: z.string().trim().min(1),
   api_key: z.string().nullable().optional(),
@@ -1370,6 +1418,7 @@ async function providerFrom(
 ) {
   const saved = id ? await getAiConnection(id) : null;
   const kind = body.kind ?? saved?.kind ?? DEFAULT_AI_PROVIDER.kind;
+  if (saved) requireKindKept(saved, kind);
   return {
     kind,
     // The saved URL too, so moving an AI to the other kind alone gives it that kind's form: Claude's has no /v1.
@@ -1418,6 +1467,12 @@ router.post(
       concurrency: body.concurrency ?? DEFAULT_AI_PROVIDER.concurrency,
       vision: body.vision,
     });
+    // It's never the default, so with no other AI to use, categorization would have to be pointed at it by hand.
+    if (connection.kind === "decision") {
+      const { aiConnectionId } = await getAiCategorizationPrefs();
+      if (!(await resolveAiConnection(aiConnectionId)))
+        await setAiCategorizationPrefs({ aiConnectionId: connection.id });
+    }
     res.status(201).json(aiConnectionOut(connection));
   }),
 );
@@ -1464,19 +1519,15 @@ router.delete(
       await setStudioAssistantPrefs({
         aiConnectionIds: assistant.aiConnectionIds.filter((id) => id !== req.params.id),
       });
-    // With no model left every feature switches off, so adding one later doesn't quietly start them again.
-    if (!(await listAiConnections()).length) {
-      await setAiCategorizationPrefs({ enabled: false, aiConnectionId: null });
-      await setAiDescriptionPrefs({ enabled: false, aiConnectionId: null });
-    } else {
-      // A feature set to it goes back to the default.
-      if ((await getAiCategorizationPrefs()).aiConnectionId === req.params.id) {
-        await setAiCategorizationPrefs({ aiConnectionId: null });
-      }
-      if ((await getAiDescriptionPrefs()).aiConnectionId === req.params.id) {
-        await setAiDescriptionPrefs({ aiConnectionId: null });
-      }
-    }
+    // A feature set to it goes back to the default. With no model it can use it switches off, so adding one later
+    // doesn't quietly start it again.
+    const categorization = await getAiCategorizationPrefs();
+    const chosen = categorization.aiConnectionId === req.params.id ? null : categorization.aiConnectionId;
+    if (!(await resolveAiConnection(chosen))) await setAiCategorizationPrefs({ enabled: false, aiConnectionId: null });
+    else if (chosen !== categorization.aiConnectionId) await setAiCategorizationPrefs({ aiConnectionId: chosen });
+    const descriptions = await getAiDescriptionPrefs();
+    if (!(await resolveAiConnection(null))) await setAiDescriptionPrefs({ enabled: false, aiConnectionId: null });
+    else if (descriptions.aiConnectionId === req.params.id) await setAiDescriptionPrefs({ aiConnectionId: null });
     res.status(204).end();
   }),
 );

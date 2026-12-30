@@ -1,8 +1,16 @@
 import { createHash } from "node:crypto";
 import { prisma } from "../db";
 import { RENDERABLE_MODEL_EXTS } from "../config";
-import { coverThumbUrl, galleryCover, plateThumbUrl, previewImageUrl, renderUrl } from "../dto";
-import { modelColorImagePath } from "./modelPreviewCache";
+import {
+  coverThumbUrl,
+  galleryCover,
+  hasOwnColors,
+  lookAtPictures,
+  plateThumbUrl,
+  previewImageUrl,
+  renderUrl,
+} from "../dto";
+import type { AssetsSeen } from "./modelAssets";
 
 const TOP_MODELS_PREVIEW = 3;
 const TOP_MODELS_LIST_MAX = 50;
@@ -64,29 +72,42 @@ type PrintForModelSummary = {
 /** By the same rule the model cards follow (frontend components/media/modelPicture.ts): the model's thumbnail unless
  *  that thumbnail is one we drew, and then the cover, which is the model in its own colours wherever the render found
  *  any. */
-function ownPictureUrl(print: PrintForModelSummary): string | null {
-  const cover = galleryCover(print.previewImages, print.assetsPath);
-  const coverThumb = coverThumbUrl(cover, print.assetsPath);
+function ownPictureUrl(print: PrintForModelSummary, seen?: AssetsSeen): string | null {
+  const cover = galleryCover(print.previewImages, print.assetsPath, seen);
+  const coverThumb = coverThumbUrl(cover, print.assetsPath, seen);
   if (coverThumb) return coverThumb;
   const plate = print.plates[0];
   if (!plate) return null;
-  const thumb = plateThumbUrl(plate.id, print.assetsPath);
+  const thumb = plateThumbUrl(plate.id, print.assetsPath, seen);
   if (thumb && !plate.thumbGenerated) return thumb;
-  if (!cover?.generated || !modelColorImagePath(plate.id, print.assetsPath)) return null;
-  return previewImageUrl(cover.id, print.assetsPath);
+  if (!cover?.generated || !hasOwnColors(plate.id, print.assetsPath, seen)) return null;
+  return previewImageUrl(cover.id, print.assetsPath, seen);
 }
 
-export function toModelSummary(print: PrintForModelSummary): DashboardModel {
+/** Many models at once, their pictures looked for together. */
+export async function toModelSummaries(prints: PrintForModelSummary[]): Promise<DashboardModel[]> {
+  // A card goes by its first picture that's there, nearly always the first.
+  const seen = await lookAtPictures(
+    prints.map((print) => ({
+      home: print.assetsPath,
+      plates: print.plates,
+      images: print.previewImages.slice(0, 1),
+    })),
+  );
+  return prints.map((print) => toModelSummary(print, seen));
+}
+
+export function toModelSummary(print: PrintForModelSummary, seen?: AssetsSeen): DashboardModel {
   const first = print.plates[0];
   const plateId = first?.id ?? null;
   return {
     id: print.id,
     name: print.name,
     thumbUrl:
-      coverThumbUrl(galleryCover(print.previewImages, print.assetsPath), print.assetsPath) ??
-      (plateId ? plateThumbUrl(plateId, print.assetsPath) : null),
-    photoUrl: ownPictureUrl(print),
-    renderUrl: first ? renderUrl(first, print.assetsPath) : null,
+      coverThumbUrl(galleryCover(print.previewImages, print.assetsPath, seen), print.assetsPath, seen) ??
+      (plateId ? plateThumbUrl(plateId, print.assetsPath, seen) : null),
+    photoUrl: ownPictureUrl(print, seen),
+    renderUrl: first ? renderUrl(first, print.assetsPath, seen) : null,
     viewCount: print.viewCount,
     printCount: print.printCount,
     createdAt: print.createdAt,
@@ -116,7 +137,7 @@ async function fetchTopViewed(userId: string, limit: number): Promise<DashboardM
     take: limit,
     select: MODEL_SUMMARY_SELECT,
   });
-  return prints.map(toModelSummary);
+  return toModelSummaries(prints);
 }
 
 async function fetchTopPrinted(userId: string, limit: number): Promise<DashboardModel[]> {
@@ -126,7 +147,7 @@ async function fetchTopPrinted(userId: string, limit: number): Promise<Dashboard
     take: limit,
     select: MODEL_SUMMARY_SELECT,
   });
-  return prints.map(toModelSummary);
+  return toModelSummaries(prints);
 }
 
 async function fetchRecentlyAdded(userId: string, limit: number): Promise<DashboardModel[]> {
@@ -136,34 +157,33 @@ async function fetchRecentlyAdded(userId: string, limit: number): Promise<Dashbo
     take: limit,
     select: MODEL_SUMMARY_SELECT,
   });
-  return prints.map(toModelSummary);
+  return toModelSummaries(prints);
 }
 
-// Sorted in JS: groupBy can't reliably order by an aggregate here.
-async function fetchTopAuthors(userId: string, limit: number): Promise<DashboardAuthor[]> {
+/** The authors of the user's models with how many each made, most first. One joined on several sites counts once. */
+async function fetchAuthors(userId: string): Promise<DashboardAuthor[]> {
   const grouped = await prisma.print.groupBy({
     by: ["authorId"],
     where: { userId, authorId: { not: null } },
     _count: true,
   });
-  const top = grouped.toSorted((a, b) => b._count - a._count).slice(0, limit);
-  if (!top.length) return [];
-  const authorIds = top.map((g) => g.authorId as string);
-  const authors = await prisma.author.findMany({ where: { id: { in: authorIds } } });
-  const byId = new Map(authors.map((a) => [a.id, a]));
-  return top
-    .map((g) => {
-      const author = byId.get(g.authorId as string);
-      if (!author) return null;
-      return {
-        id: author.id,
-        name: author.name,
-        handle: author.handle,
-        avatarUrl: author.avatarUrl,
-        modelCount: g._count,
-      };
-    })
-    .filter((a): a is DashboardAuthor => a !== null);
+  const select = { id: true, name: true, handle: true, avatarUrl: true } as const;
+  const authors = await prisma.author.findMany({
+    where: { id: { in: grouped.map((g) => g.authorId as string) } },
+    select: { ...select, main: { select } },
+  });
+  const byId = new Map(authors.map(({ main, ...author }) => [author.id, main ?? author]));
+  const shown = new Map<string, DashboardAuthor>();
+  for (const { authorId, _count: count } of grouped) {
+    const author = byId.get(authorId as string);
+    if (!author) continue;
+    shown.set(author.id, { ...author, modelCount: (shown.get(author.id)?.modelCount ?? 0) + count });
+  }
+  return [...shown.values()].toSorted((a, b) => b.modelCount - a.modelCount);
+}
+
+async function fetchTopAuthors(userId: string, limit: number): Promise<DashboardAuthor[]> {
+  return (await fetchAuthors(userId)).slice(0, limit);
 }
 
 async function fetchTopProviders(userId: string): Promise<DashboardProvider[]> {
@@ -190,36 +210,26 @@ export async function getDashboardSummary(
   userId: string,
   sizes: SummaryListSizes = { models: TOP_MODELS_PREVIEW, authors: TOP_AUTHORS_PREVIEW, recent: RECENTLY_ADDED_LIMIT },
 ): Promise<DashboardSummary> {
-  const [
-    collectionCount,
-    modelCount,
-    authorGroups,
-    categoryCount,
-    topViewed,
-    topPrinted,
-    topAuthors,
-    topProviders,
-    recentlyAdded,
-  ] = await Promise.all([
-    prisma.collection.count({ where: { userId } }),
-    prisma.print.count({ where: { userId } }),
-    prisma.print.groupBy({ by: ["authorId"], where: { userId, authorId: { not: null } } }),
-    prisma.category.count({ where: { userId } }),
-    fetchTopViewed(userId, sizes.models),
-    fetchTopPrinted(userId, sizes.models),
-    fetchTopAuthors(userId, sizes.authors),
-    fetchTopProviders(userId),
-    fetchRecentlyAdded(userId, sizes.recent),
-  ]);
+  const [collectionCount, modelCount, authors, categoryCount, topViewed, topPrinted, topProviders, recentlyAdded] =
+    await Promise.all([
+      prisma.collection.count({ where: { userId } }),
+      prisma.print.count({ where: { userId } }),
+      fetchAuthors(userId),
+      prisma.category.count({ where: { userId } }),
+      fetchTopViewed(userId, sizes.models),
+      fetchTopPrinted(userId, sizes.models),
+      fetchTopProviders(userId),
+      fetchRecentlyAdded(userId, sizes.recent),
+    ]);
 
   return {
     collectionCount,
     modelCount,
-    authorCount: authorGroups.length,
+    authorCount: authors.length,
     categoryCount,
     topViewed,
     topPrinted,
-    topAuthors,
+    topAuthors: authors.slice(0, sizes.authors),
     topProviders,
     recentlyAdded,
   };

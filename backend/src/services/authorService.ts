@@ -4,6 +4,7 @@ import { HttpError } from "../utils/fileUtils";
 import type { ImportedAuthorInfo } from "./importResolvers";
 import type { Author, User } from "@prisma/client";
 import { authorProfileUrl, storedProfilePage } from "./authorProfileUrl";
+import { changeAuthorSites, joinedElsewhere, withJoinedAuthors, type AuthorSitesChange } from "./authorSites";
 
 export function buildAuthorId(provider: string, externalId: string): string {
   return `${provider}:${externalId}`;
@@ -167,12 +168,12 @@ const goesBy = (creator: Prisma.Sql) => Prisma.sql`(
   OR lower(ltrim(trim(a.handle), '@')) = lower(ltrim(trim(${creator}), '@'))
 )`;
 
-/** Models that only know their author by name, paired with the one author of the same provider who goes by it. A name
- *  two authors share matches nobody. */
+/** Models that only know their author by name, paired with the one author of the same provider who goes by it: of its
+ *  main source's, or its files', as the name may be from either. A name two authors share matches nobody. */
 const LINKABLE_PRINTS = Prisma.sql`
   SELECT p2.id AS print_id, min(a.id) AS author_id
   FROM "Print" p2
-  JOIN "Author" a ON a.provider = p2."sourceProvider" AND ${goesBy(Prisma.sql`p2.creator`)}
+  JOIN "Author" a ON a.provider IN (p2."sourceProvider", p2."filesProvider") AND ${goesBy(Prisma.sql`p2.creator`)}
   WHERE p2."authorId" IS NULL AND p2.creator IS NOT NULL AND trim(p2.creator) <> ''
   GROUP BY p2.id
   HAVING count(*) = 1
@@ -199,43 +200,50 @@ export async function authorIdByName(provider: string, creator: string): Promise
   return row?.id ?? null;
 }
 
-/** Authors are shared across users, so this checks every user's prints. One an admin edited stays: the next import of
- *  them would otherwise make them again from the site's values. */
+/** Authors are shared across users, so this checks every user's prints. One an admin edited, or joined with another
+ *  site's, stays: the next import of them would otherwise make them again from the site's values, on their own. */
 export async function deleteAuthorIfOrphaned(authorId: string): Promise<void> {
   const remaining = await prisma.print.count({ where: { authorId } });
   if (remaining > 0) return;
   await prisma.author
-    .deleteMany({ where: { id: authorId, nameEdited: false, bioEdited: false, linksEdited: false } })
+    .deleteMany({
+      where: {
+        id: authorId,
+        nameEdited: false,
+        bioEdited: false,
+        linksEdited: false,
+        mainId: null,
+        sites: { none: {} },
+      },
+    })
     .catch(() => undefined);
 }
 
-/** Doesn't reveal who claimed it. */
+/** Whether someone said they're this author, on any site the author is joined on. Doesn't reveal who. */
 export async function isAuthorLinked(authorId: string): Promise<boolean> {
-  const link = await prisma.authorLink.findUnique({ where: { authorId }, select: { id: true } });
+  const link = await prisma.authorLink.findFirst({
+    where: { authorId: { in: await withJoinedAuthors([authorId]) } },
+    select: { id: true },
+  });
   return Boolean(link);
 }
 
 export async function getLinkedAuthorsForUser(userId: string): Promise<Author[]> {
-  const links = await prisma.authorLink.findMany({ where: { userId }, include: { author: true } });
-  return links.map((l) => l.author);
+  const ids = await getLinkedAuthorIds(userId);
+  const authors = await prisma.author.findMany({ where: { id: { in: ids } } });
+  return authors.toSorted((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
 }
 
+/** The authors the user said they are, with every site each is joined on: saying it on one counts for all. */
 export async function getLinkedAuthorIds(userId: string): Promise<string[]> {
   const links = await prisma.authorLink.findMany({ where: { userId }, select: { authorId: true } });
-  return links.map((l) => l.authorId);
+  return withJoinedAuthors(links.map((l) => l.authorId));
 }
 
 export type AuthorEdit = { name?: string | null; bio?: string | null; links?: string[] };
 
-/** Authors are shared by everyone on the instance, so only an admin edits one (the route checks). Each field sent is
- *  marked edited, and imports keep it from then on. */
-export async function editAuthor(
-  authorId: string,
-  edit: AuthorEdit,
-): Promise<{ author: Author; licenseSyncFailed: boolean }> {
-  const author = await prisma.author.findUnique({ where: { id: authorId } });
-  if (!author) throw new HttpError(404, "Author not found");
-
+/** What an edit writes. `legacyProfileUrl`: their page on the site, to keep now that the links it's read from change. */
+function authorEditData(author: Author, edit: AuthorEdit) {
   const data: Prisma.AuthorUpdateInput = { version: { increment: 1 } };
   let legacyProfileUrl: string | null = null;
   if (edit.name !== undefined) {
@@ -258,6 +266,21 @@ export async function editAuthor(
       legacyProfileUrl = authorProfileUrl(author);
     }
   }
+  return { data, legacyProfileUrl };
+}
+
+/** Authors are shared by everyone on the instance, so only an admin edits one (the route checks). Each field sent is
+ *  marked edited, and imports keep it from then on. */
+export async function editAuthor(
+  authorId: string,
+  edit: AuthorEdit,
+): Promise<{ author: Author; licenseSyncFailed: boolean }> {
+  const author = await prisma.author.findUnique({ where: { id: authorId } });
+  if (!author) throw new HttpError(404, "Author not found");
+  // Its page shows another author's details now: a form opened before that would change ones nobody sees.
+  if (author.mainId) throw joinedElsewhere();
+
+  const { data, legacyProfileUrl } = authorEditData(author, edit);
   // The fill checks the column is still as read, so it keeps a page an import saved since the read above.
   const update = prisma.author.update({ where: { id: authorId }, data });
   const updated = legacyProfileUrl
@@ -276,6 +299,32 @@ export async function editAuthor(
   // one: an import may have renamed them, and rewritten the files, since the read above.
   const licenseSyncFailed = edit.name !== undefined && !(await rewriteLicenseFiles(updated.id));
   return { author: updated, licenseSyncFailed };
+}
+
+/** The editor's save when it changes which sites the author is on. `edit` goes to the one shown from now on, whose
+ *  details the form has. Together or not at all: whoever saved sees one error and nothing changed. */
+export async function editAuthorSites(
+  authorId: string,
+  edit: AuthorEdit,
+  sites: AuthorSitesChange,
+): Promise<{ author: Author; licenseSyncFailed: boolean; claimed: boolean }> {
+  if (!(await prisma.author.findUnique({ where: { id: authorId }, select: { id: true } }))) {
+    throw new HttpError(404, "Author not found");
+  }
+  const saved = await prisma.$transaction(async (tx) => {
+    const { shown, claimed, separated } = await changeAuthorSites(tx, authorId, sites);
+    const before = await tx.author.findUniqueOrThrow({ where: { id: shown } });
+    const { data, legacyProfileUrl } = authorEditData(before, edit);
+    const author = await tx.author.update({
+      where: { id: shown },
+      data: { ...data, ...(legacyProfileUrl && { profileUrl: legacyProfileUrl }) },
+    });
+    return { author, claimed, separated };
+  });
+  // On their own again: one with no models left goes, as it would have.
+  for (const id of saved.separated) await deleteAuthorIfOrphaned(id);
+  const licenseSyncFailed = edit.name !== undefined && !(await rewriteLicenseFiles(saved.author.id));
+  return { author: saved.author, licenseSyncFailed, claimed: saved.claimed };
 }
 
 /** Retry after a save whose LICENSE.txt rewrite failed: rewrites them from the name the author has now, and writes
@@ -311,21 +360,25 @@ async function rewriteLicenseFiles(authorId: string): Promise<boolean> {
 /** Enforces AuthorLink's rules, then copies the author's bio, cover and picture onto the user where they have none of
  *  their own: no avatar they chose, a Gravatar included, as the others saw the author's picture before avatars came. */
 export async function linkAuthorToUser(userId: string, authorId: string): Promise<{ author: Author; user: User }> {
-  const author = await prisma.author.findUnique({ where: { id: authorId } });
-  if (!author) throw new HttpError(404, "Author not found");
+  const found = await prisma.author.findUnique({ where: { id: authorId }, include: { main: true } });
+  if (!found) throw new HttpError(404, "Author not found");
+  const { main, ...own } = found;
+  const author = main ?? own;
 
-  const [existingLinkForAuthor, existingLinkForProvider] = await Promise.all([
-    prisma.authorLink.findUnique({ where: { authorId } }),
-    prisma.authorLink.findUnique({ where: { userId_provider: { userId, provider: author.provider } } }),
-  ]);
-  if (existingLinkForAuthor) {
+  const [claimed, linkedAuthors] = await Promise.all([isAuthorLinked(author.id), getLinkedAuthorsForUser(userId)]);
+  if (claimed) {
     throw new HttpError(409, "This author is already linked to an account", "AUTHOR_ALREADY_LINKED");
   }
-  if (existingLinkForProvider) {
+  // Every site they're joined on, as the claim counts for them all: the order of two claims changes nothing.
+  const sites = await prisma.author.findMany({
+    where: { id: { in: await withJoinedAuthors([author.id]) } },
+    select: { provider: true },
+  });
+  if (linkedAuthors.some((linked) => sites.some((site) => site.provider === linked.provider))) {
     throw new HttpError(409, "You already have a linked author for this provider", "PROVIDER_ALREADY_LINKED");
   }
 
-  await prisma.authorLink.create({ data: { userId, authorId, provider: author.provider } });
+  await prisma.authorLink.create({ data: { userId, authorId: author.id, provider: author.provider } });
 
   const currentUser = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   const bio = author.bio || author.bioTranslated;

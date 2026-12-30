@@ -4,7 +4,14 @@
 // every provider's.
 
 import type { ImportStatus } from "../shared/api";
-import { listen, MAKERWORLD_CAPTCHA_REPLY, send, type ContentMessages } from "../shared/messages";
+import {
+  listen,
+  MAKERWORLD_CAPTCHA_REPLY,
+  MAKERWORLD_DOWNLOAD_LIMIT_REPLY,
+  MAKERWORLD_PRINT_ONLY_REPLY,
+  send,
+  type ContentMessages,
+} from "../shared/messages";
 import { bubbleLookOf } from "../shared/bubble";
 import { localeOf, setLocale, t, type Locale } from "../shared/i18n";
 import { ADAPT_CHANGE_KEYS, CONFIG_CHANGE_KEYS, STORAGE_KEYS } from "../shared/storage";
@@ -14,9 +21,13 @@ import { showKeptSupportingFiles } from "./panels/supportingFiles";
 import {
   isMakerworldBlockingError,
   MakerworldCaptchaError,
+  MakerworldDownloadLimitError,
+  MakerworldPrintOnlyError,
+  refusePrintOnly,
   resolveMakerworldDownloadUrl,
   resolveMakerworldProfileDownload,
 } from "../providers/makerworld/downloadResolver";
+import { readMakerworldDesignForPage } from "../providers/makerworld/pageData";
 import { notePuzzle } from "../providers/makerworld/puzzle";
 import { offerMakerworldWaiting, stopMakerworldWaiting } from "../providers/makerworld/waiting";
 import {
@@ -338,7 +349,7 @@ async function init(): Promise<void> {
         if (isStale()) return;
         // Which of the page's print profiles the library's model lacks, for a model it has.
         const gap =
-          status.already_imported && status.print_id
+          status.already_imported && status.print_id && status.takes_profiles !== false
             ? await profileGap(classification.provider, url, status.imported_profile_ids)
             : "none";
         if (isStale()) return;
@@ -426,11 +437,14 @@ function installNavigationWatcher(): void {
   setInterval(onLocationChange, 1000);
 }
 
-/** A step's resolution on this page that came to nothing: null lets the instance resolve it, but a CAPTCHA or the daily
- *  download limit is thrown, as the instance would only meet it too. A CAPTCHA's puzzle is kept for the paused card. */
+/** A step's resolution on this page that came to nothing: null lets the instance resolve it, but a CAPTCHA, the daily
+ *  download limit or a print-only model is thrown, as the instance would only meet it too. A CAPTCHA's puzzle is kept
+ *  for the paused card. */
 function blockingReply(pageUrl: string, err: unknown): null {
   notePuzzle(pageUrl, err);
   if (err instanceof MakerworldCaptchaError) throw new Error(MAKERWORLD_CAPTCHA_REPLY);
+  if (err instanceof MakerworldDownloadLimitError) throw new Error(MAKERWORLD_DOWNLOAD_LIMIT_REPLY);
+  if (err instanceof MakerworldPrintOnlyError) throw new Error(MAKERWORLD_PRINT_ONLY_REPLY);
   if (isMakerworldBlockingError(err)) throw err;
   return null;
 }
@@ -460,20 +474,23 @@ if (!window.thingportGrabInjected) {
   });
 
   listen<ContentMessages>({
-    // A CAPTCHA or the daily download limit comes back as an error reply so the guided import can
-    // say so.
+    // A CAPTCHA, the daily download limit or a print-only model comes back as an error reply, so the guided import
+    // knows whether to pause, stop or carry on without it.
     RESOLVE_MAKERWORLD_DOWNLOAD_URL: () => {
       const pageUrl = location.href;
-      return resolveMakerworldDownloadUrl(pageUrl, { puzzles: true }).catch((err) => blockingReply(pageUrl, err));
+      return refusePrintOnly(pageUrl)
+        .then(() => resolveMakerworldDownloadUrl(pageUrl, { puzzles: true }))
+        .catch((err) => blockingReply(pageUrl, err));
     },
     READ_MAKERWORLD_PROFILES: async ({ scope }) =>
       (await CONTENT_MODULES.makerworld.loadProfiles?.(location.href))?.(scope) ?? null,
     RESOLVE_MAKERWORLD_PROFILE_DOWNLOAD: ({ instanceId }) => {
       const pageUrl = location.href;
-      return resolveMakerworldProfileDownload(pageUrl, instanceId, { puzzles: true }).catch((err) =>
-        blockingReply(pageUrl, err),
-      );
+      return refusePrintOnly(pageUrl)
+        .then(() => resolveMakerworldProfileDownload(pageUrl, instanceId, { puzzles: true }))
+        .catch((err) => blockingReply(pageUrl, err));
     },
+    READ_MAKERWORLD_TITLE: () => readMakerworldDesignForPage(location.href)?.design.title?.trim() || null,
     MAKERWORLD_JOB_UPDATED: () => {
       reinit();
       return null;

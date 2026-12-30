@@ -77,7 +77,10 @@ const fileOf = (model: KitModel, name: string) => model.files.find((file) => fil
 
 /** Marks the model's file as an import kept it from the model's site. */
 async function fromSite(model: KitModel, name: string) {
-  await prisma.print.update({ where: { id: model.print.id }, data: { sourceProvider: "printables" } });
+  await prisma.print.update({
+    where: { id: model.print.id },
+    data: { sourceProvider: "printables", sourceExternalId: model.print.id },
+  });
   await prisma.printFile.update({ where: { id: fileOf(model, name).id }, data: { importedFrom: name } });
 }
 

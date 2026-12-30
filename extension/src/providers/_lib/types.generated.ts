@@ -127,8 +127,9 @@ export type ProviderManifest = {
   slicers?: readonly string[];
   /** The codes of the errors the API answers with, which clients act on: never change them. `session` when the
    *  sign-in is missing or turned down, `downloadLimit` when the account's daily downloads are used up, `needsGrab`
-   *  when only Grab can fetch the files, or read the model, on the site's own page. */
-  errorCodes: { session?: string; downloadLimit?: string; needsGrab?: string };
+   *  when only Grab can fetch the files, or read the model, on the site's own page, `printOnly` when the model's
+   *  licence leaves it no file to download, for anyone. */
+  errorCodes: { session?: string; downloadLimit?: string; needsGrab?: string; printOnly?: string };
   /** The endpoints it had before the generic /import/<id>/list and /profiles ones, kept as aliases of them for
    *  clients that still call them: never change them. Providers added since have none. */
   legacy?: {
@@ -158,9 +159,16 @@ export type PublishRules = {
   /** What of the model goes: "profiles" its 3MFs, each a print profile on the site (MakerWorld), or "files" its files
    *  as they are, in their folders (Printables). */
   content: "profiles" | "files";
+  /** The kinds of file it takes, by extension in lower case, for "files": the model's others aren't offered. Absent, it
+   *  takes any. */
+  fileTypes?: readonly string[];
   /** Characters a print profile's title may have, and pictures each needs (a photo of it printed), for "profiles". */
   profileTitleMax?: number;
   profilePictures?: number;
+  /** The site asks for no category: the wizard doesn't either. */
+  noCategories?: true;
+  /** The site has no tags: the wizard doesn't ask for them. */
+  noTags?: true;
   /** Tags a model may have, where the site limits them: more and it's refused, none dropped. */
   tagsMax?: number;
   /** Characters a tag may have, where the site takes fewer than the 100 Thingport does: a longer one is refused. */
@@ -170,10 +178,12 @@ export type PublishRules = {
   listedTagsOnly?: true;
   /** The site won't publish a model without a description. */
   descriptionRequired?: true;
+  /** Characters a description needs at least, counted as the site gets it (descriptionAs). */
+  descriptionMin?: number;
   /** Characters a description may have, where the site takes fewer than the 100,000 Thingport does, counted as the site
    *  gets it (descriptionAs): a longer one is refused. */
   descriptionMax?: number;
-  /** How the site gets a description, which descriptionMax counts it as: "html" its text as a browser reads it,
+  /** How the site gets a description, which descriptionMin and descriptionMax count it as: "html" its text as a browser reads it,
    *  "markdown" or "text" (plain, each link's address written out) as written. Absent, it's counted as typed. */
   descriptionAs?: "html" | "markdown" | "text";
   /** Pictures of the model it needs at least and takes at most. */
@@ -189,6 +199,10 @@ export type PublishRules = {
   /** How it's sent: "draft" left on the site to finish there, "private" seen only by its publisher, "public" for
    *  everyone, which the site may review first. */
   visibilities: readonly ("draft" | "private" | "public")[];
+  /** Its "private" is a page out of the site's lists that anyone with its link can open: the wizard calls it unlisted. */
+  privateByLink?: true;
+  /** It shows a public model at once, with no review. */
+  noReview?: true;
 };
 
 /** One field of a credential's connect form, by the name the API takes it under. */

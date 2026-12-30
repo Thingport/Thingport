@@ -1,4 +1,5 @@
 import { printsApi } from "../../api/prints";
+import { withoutReload } from "../pageReload";
 import { canPicture, pictureFilename, type Shot } from "./scenes";
 
 const FULL = { width: 1600, height: 1200 };
@@ -6,11 +7,16 @@ const FULL = { width: 1600, height: 1200 };
 /** Renders `shots` of a saved model and adds them after its pictures: from the 3D file and plate `at` gives (its
  *  place among the model's 3D files, and the plate's number in a 3MF), else its first 3D file. Returns how many were
  *  added; 0 when the model has no file to picture. */
-export async function addScenePictures(
+export function addScenePictures(
   modelId: string,
   shots: Shot[],
   at: { file: number; plate: number } | null = null,
 ): Promise<number> {
+  // Drawing them takes a while too, and it goes on when Studio is left.
+  return withoutReload(() => drawAndAdd(modelId, shots, at));
+}
+
+async function drawAndAdd(modelId: string, shots: Shot[], at: { file: number; plate: number } | null): Promise<number> {
   const model = await printsApi.get(modelId);
   const pictured = model.plates.filter((p) => canPicture(p));
   const plate = (at && pictured[at.file]) || pictured[0];

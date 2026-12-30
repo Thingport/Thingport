@@ -11,6 +11,7 @@ Everything Thingport does, each with its page in the docs. The [README](../READM
 - **[Consume folder](guides/consume-folder.md)**
 - **[Move from another Thingport instance, any release since 1.0.0](guides/migrate.md)**
 - **[Move from Manyfold](guides/migrate-manyfold.md)**
+- **[Backups of every model, picture, account and setting: one file, or daily and weekly, copied to Google Drive or an S3 bucket too, restored in a click](guides/backups.md)**
 - **[3D previews](features/3d-previews.md)**
 - **[Multicolour models in their own colours](features/3d-previews.md)**
 - **[Print quality checks](features/print-quality.md)**
@@ -22,11 +23,11 @@ Everything Thingport does, each with its page in the docs. The [README](../READM
 - **[Sort by name, or flip any sort](features/organize-and-search.md#search)**
 - **[Dashboard](features/dashboard.md)**
 - **[Profile, activity and achievements](features/profile-and-activity.md)**
-- **[Author pages, with details an admin can correct](features/authors.md)**
+- **[Author pages, with details an admin can correct and one page for an author on several sites](features/authors.md)**
 - **[Open in your slicer](features/slicers.md)**
 - **[Send to your printer or a webhook: OctoPrint, Klipper, PrusaLink, Home Assistant, n8n, Node-RED](guides/send-to.md)**
 - **[Adapted 3MFs: a model opens in your slicer as if it had been made there, for your printer](features/adapted-3mf.md)**
-- **[Publish to ten sites: MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline and eufyMake, several at once](features/publishing.md)**
+- **[Publish to fourteen sites: MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline, eufyMake, YouMagine, Redpah, MyMiniFactory and Cults3D, several at once](features/publishing.md)**
 - **[Pictures of a model on real surfaces, for when there's no photo of a print](features/3d-previews.md#pictures-on-real-surfaces)**
 - **[Printed or not: print records, and "Did you print it?" after a download](guides/tools.md#record-a-completed-print)**
 - **[Print profiles on the model page, with their print time, filament and plates](features/importing.md#what-comes-with-a-model)**
@@ -38,9 +39,11 @@ Everything Thingport does, each with its page in the docs. The [README](../READM
 - **[Plain files on your disk](features/storage.md)**
 - **[See what takes the disk, browse and search it, and free up space](features/storage.md#disk-space)**
 - **[Repair models whose files are gone](features/storage.md#when-the-files-are-gone)**
+- **[Duplicate models: found by their files, merged into the one you keep](features/duplicates.md)**
 - **[Multi-user](features/multi-user.md)**
 - **[Social: collections shared with the people you pick or with everyone, public models, Explore, profiles and chats](features/social.md)**
 - **[Search Explore for the models and collections people share, here and on connected instances](features/social.md#explore)**
+- **[Share links: open one model to anyone, without an account](features/share-links.md)**
 - **[Connected instances: pair with other Thingport instances, even from a home network, and share public chat rooms](features/connected-instances.md)**
 - **[Single sign-on, beside email and password or instead of it](guides/single-sign-on.md)**
 - **[Administration](features/administration.md)**

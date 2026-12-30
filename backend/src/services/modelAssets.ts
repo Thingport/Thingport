@@ -143,6 +143,54 @@ export function assetExists(home: AssetHome, file: AssetFile): boolean {
   return fsSync.existsSync(assetPath(home, file));
 }
 
+/** What lookAtAssets found: when each picture it looked for was last changed, null for one that isn't there. */
+export type AssetsSeen = ReadonlyMap<string, number | null>;
+
+const seenKey = (home: AssetHome, file: AssetFile) => assetPlaces(home, file)[0];
+
+function assetPlaces(home: AssetHome, file: AssetFile): string[] {
+  const legacy = legacyAssetPath(file);
+  return home ? [assetTarget(home, file), legacy] : [legacy];
+}
+
+// Of Node's four threads for the disk, so a slow one doesn't hold up everything else that reads it.
+const LOOKS_AT_ONCE = 3;
+
+/** Looks for many pictures at once, for an answer that names them all: the server goes on with other requests
+ *  meanwhile, where assetVersion on its own stops it for every one. */
+export async function lookAtAssets(wanted: { home: AssetHome; file: AssetFile }[]): Promise<AssetsSeen> {
+  const seen = new Map<string, number | null>();
+  const queue = wanted.values();
+  const look = async () => {
+    for (const { home, file } of queue) {
+      let changed: number | null = null;
+      for (const place of assetPlaces(home, file)) {
+        changed = await fs.stat(place).then(
+          (stat) => stat.mtimeMs,
+          () => null,
+        );
+        if (changed !== null) break;
+      }
+      seen.set(seenKey(home, file), changed);
+    }
+  };
+  await Promise.all(Array.from({ length: LOOKS_AT_ONCE }, look));
+  return seen;
+}
+
+/** When the picture was last changed, null where it isn't there: as `seen` has it, else from the disk now. One stat a
+ *  place, as a storage move can take the file away between an existence check and a second look. */
+export function assetVersion(home: AssetHome, file: AssetFile, seen?: AssetsSeen): number | null {
+  const known = seen?.get(seenKey(home, file));
+  if (known !== undefined) return known;
+  for (const place of assetPlaces(home, file)) {
+    try {
+      return fsSync.statSync(place).mtimeMs;
+    } catch {}
+  }
+  return null;
+}
+
 /** Where the picture is as a file, the model's folder first and then the old shared one, for a caller that records or
  *  removes something on the answer, or reads it: only ENOENT and ENOTDIR mean it isn't there, a folder isn't one, and
  *  any other error is thrown. Null when it's in neither. */

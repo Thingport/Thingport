@@ -167,6 +167,11 @@ below, in the same pull request, with the test that pins it.
   file stays; an entry is removed only while its file is missing). Each is logged, and the owner, if it isn't the
   admin, is told of each one done. A search checks the disk only for the files it shows, or, asked for missing ones, for each
   model and supporting file it could match. Pinned by `tests/storageBrowser.test.ts`.
+- **A model's files go back to the page they came from, whatever its main source is.** Its owner can make another of
+  its pages the main source (`services/mainSourceService.ts`), which moves, fetches and removes no file: the page they
+  came from is kept apart (`Print.filesProvider`, `filesExternalId`), and a repair, a restore, a print profile added or
+  read and Grab's visits ask that one (`filesPageOf` in `services/modelPages.ts`). Importing the new main source's page
+  finds the model and brings no file to it (`mergedSourcePrints`). Pinned by `tests/mainSource.test.ts`.
 - **A missing supporting file is marked, and asked for again only by where it was.** A model's supporting file whose
   file is gone (missing by Fs 1, never one the disk can't answer for) is marked `missing` on the model's files
   (`services/siteFilesRestore.ts`, at `missing.look`). A restore fetches only missing entries whose `importedFrom` says
@@ -241,11 +246,26 @@ below, in the same pull request, with the test that pins it.
   model still keeps); copies still read by path. A system that can't reopen a handle by a path (no `/proc/self/fd` or `/dev/fd`: a backend run natively
   on Windows) reads the file by its path just after the row check instead. Pinned by `tests/modelFiles/serveByHandle.test.ts` and `tests/modelFiles/door.zip.test.ts`.
 - **One delete.** Every way a model goes runs `removeModel` (`modelFiles/removeModel.ts`): the owner's delete, an
-  admin's, the discard of a model that couldn't be made, and an account's tool models. It looks at the model's files
+  admin's, the discard of a model that couldn't be made, an account's tool models, and a duplicate merged into another
+  model (`removeModelIn`, in the merge's turn). It looks at the model's files
   first, and again under the model's row lock at any added since, so a disk error stops it with nothing removed; takes
   its rows down in one transaction under that lock, so a failure leaves the model whole; then removes every file and
   picture they named, in its folder and the old shared ones. A file it can't remove is logged and left; a picture is
   still removed quietly, as pictures aren't under these rules yet. Pinned by `tests/modelFiles/removeModel.test.ts`.
+- **Duplicates are told by content, and a merge removes a copy only on a fresh read.** A plate's hash is recorded as
+  it's stored, whatever Identical files is set to, and a model's plates without one are hashed when it's asked about
+  (`services/duplicateModels.ts`); what that finds is only offered. The list of every set reads nothing: plates stored
+  before a hash was kept are read by a check someone starts, never by itself (`services/duplicateCheck.ts`), which only
+  reads each file and records its hash in a turn of its model (Lane 4), and waits for a storage move. An admin merges
+  one person's duplicates through the same `mergeModels`, as that person, who is told. Merging duplicates (`mergeModels` with
+  `duplicates`) hashes the files that could be copies before the turn, and in the turn takes one for a copy only while
+  it and the kept model's file are still the files read, and hashed the same (Fs 3). Any other file of the others comes
+  along, or goes with its model when its owner asked for none; the licence text never comes. The rows that come move
+  in the merge's transaction, and each other model then goes by the one delete in the same turn, so what it still
+  holds is removed by identity (Journal 5), and a copy only while it's still the file that was compared; one that can't
+  be removed stays without what moved, and merging again removes it, or brings what changed. The others' sources become links of the kept model (`addedBy` "merge", `services/mergedSources.ts`):
+  importing such a page again answers with the kept model and fetches nothing. Pinned by
+  `tests/duplicateModels.test.ts`.
 - **A model's files change by one request each.** `services/modelFileEdits.ts` is how the REST API
   (`POST /print/:id/files` and `PATCH /print/:id/files/:fileId`) and the MCP tools add files, rename them and change what
   they are to the model. Each file of an addition takes its own turn of the model's lane, so two additions to one model
@@ -325,6 +345,44 @@ below, in the same pull request, with the test that pins it.
   model's lane. **Lane 6:** a turn that throws frees its models.
 - **Lane 7: lanes first, then the claim.** A lane call inside `claim` throws `LaneNestingError`; a turn may take the
   claim. Pinned by `lane.test.ts`.
+- **Lane 9: a backup holds every model for a moment.** `pauseTurns` waits for the turns running or queued, keeps ones
+  asked for meanwhile until it's released, and holds nothing when they don't end in time. Only a backup and a restore
+  take it, a backup for the database's dump and the last changed files, so the two are of one moment; the copying
+  before it holds nothing.
+  Files that change without a model's turn (profile pictures) are copied both before the dump and after it, and one gone
+  in between is kept, so whichever the dump names is in the backup.
+  Pinned by "holding every model" and "holds a picture replaced while the database was dumped" in
+  `tests/backups.test.ts`.
+- **Backups are storage's own.** With no folder mounted for them they're in `.backups`, an internal folder like
+  `.staging`: no model's path goes there, clean-up and the storage browser skip it, and a backup leaves out all of
+  them, but for the `.migrate` folders of runs whose models couldn't be filed: rows still name the files there
+  (`unfiledRuns`). A backup's files are named by their SHA-256 and shared between backups, so one is deleted only when every
+  backup's manifest could be read and none names it. Pinned by `tests/backups.test.ts` and
+  `tests/modelFiles/staging.test.ts`.
+- **A restore is all or nothing.** Its files are copied to `.restore` and its database built in a schema of its own
+  while people work. Then requests are refused (`backup/gate.ts`), every model is held, the plan of file moves is
+  written down, and one transaction swaps the database in with the plan's marker. That row decides, as a journal's
+  does: with it the moves go forward, at the next start if need be (`settleRestores`, before anything reads the
+  library); without it `.restore` is dropped. Once swapped the process always ends, and no start serves the library
+  while a file isn't in its place. A folder that can't be listed, or a file that can't be compared with the backup's,
+  stops a restore before the swap (one of another size needs no reading: it's replaced), and a file the backup says it
+  couldn't read is left as it is. No SQL from a backup is run, only its rows are read. Pinned by
+  `tests/backupRestore.test.ts`.
+- **A copy of a backup holds nothing up, and is whole or not listed.** Backups are copied to places away from the server
+  (`backup/copies.ts`, an S3 bucket in `s3.ts` or a Google Drive in `drive.ts`) after they're made, beside everything: copying takes neither the place a
+  backup runs in nor a turn, and only reads the backup folder, holding the backup it's at (`holdBackup`). Its failure is
+  the place's, never the backup's. A set's `info.json` goes last and is deleted first, each file is checked against its
+  SHA-256 as it's sent, and what a cut-off copy sent is found and used by the next. Small files go in packs, deleted only
+  when no backup there names anything in them, and, as in the folder, nothing is deleted while a manifest there can't be
+  read or a listing is incomplete. Automatic ones past the number kept go only while automatic backups are on. One instance copies to a place at a time (`owner.json`), checked before a backup is listed and before anything
+  unnamed is deleted. A restore stops the copying, and keeps the places connected now (`swapDatabase`). Pinned by
+  `tests/backupPlaces.test.ts` and `tests/backupDrive.test.ts`.
+- **A backup that isn't kept here is a backup once a place has all of it.** With `keepHere` off (`backup/away.ts`) the files
+  a place lacks are sent straight from storage, each checked against its SHA-256, before the backup is made; it then
+  copies only what changed since, and its set is sent before anything here is dropped. It takes the place a backup runs
+  in and holds the copying off, which would clear files no backup names yet; what a failed one sent stays for the next
+  (`seeding`). A backup here is deleted only when every place that's on has all of it, asked right before. Pinned by "backups not kept on the
+  server" in `tests/backupDrive.test.ts`.
 - **The write guard.** A write the app makes (a request, detached work, boot work) to `Plate`, `PrintFile`,
   `PreviewImage` or `DescriptionImage`, or to a model's paths or rows through `Print`, outside a turn or `bulkImport`
   throws under tests and is logged elsewhere (`modelFiles/writeGuard.ts`, a Prisma middleware on every client). It
@@ -545,7 +603,7 @@ never at a live instance's. It's run at each phase end of a storage change.
 `backend/tests/intake/cases.ts` holds what every way in makes of the same files today: uploads, MCP, the consume
 folder, files added to a model, a site's page, links, zip links, repairs and copies, each fed the same shapes of files
 (model files, documents, a script, CAD sources, sliced files, pictures, zips, a glTF scene, a licence, system files).
-`cases.test.ts` runs each cell through its real way in and checks all of what it made: every model, each file's role
+`cases.test.ts` and `casesMore.test.ts` run each cell through its real way in and check all of what it made: every model, each file's role
 and folder, the photos, and what was refused or left out. The web app's ways (`web-folders`, `web-files`,
 `upload-zip`) send what `useUploadImport` sends: the server's plan, then its requests.
 

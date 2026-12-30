@@ -123,6 +123,7 @@ import { snapmakerChinaConnection, snapmakerConnection } from "./snapmaker/conne
 import { thangsConnection } from "./thangs/connection";
 import { thingiverseConnection } from "./thingiverse/connection";
 import { thingiverseAccountConnection } from "./thingiverse/account";
+import { myminifactoryAccountConnection } from "./myminifactory/account";
 import { makerworldSync } from "./makerworld/sync";
 import { printablesSync } from "./printables/sync";
 import { thingiverseSync } from "./thingiverse/sync";
@@ -462,7 +463,11 @@ export const PROVIDERS = {
   },
   myminifactory: {
     starterCategories: myminifactoryCategories,
-    connection: { default: myminifactorySessionConnection, instance: myminifactoryKeyConnection },
+    connection: {
+      default: myminifactorySessionConnection,
+      instance: myminifactoryKeyConnection,
+      publish: myminifactoryAccountConnection,
+    },
     authStopText: grabSignInStop("myminifactory"),
     sourcedImport: myminifactoryImport,
     lists: myminifactoryLists,
@@ -471,6 +476,7 @@ export const PROVIDERS = {
     trending: myminifactoryTrending,
     details: myminifactoryDetails,
     instanceHealth: myminifactoryInstanceHealth,
+    publish: lazyPublisher(async () => (await import("./myminifactory/publish")).myminifactoryPublisher),
   },
   snapmaker: {
     starterCategories: snapmakerCategories,
@@ -566,6 +572,7 @@ export const PROVIDERS = {
     stopTexts: {
       blocked: `${name("cults3d")}'s Cloudflare turned Thingport away — visit ${siteHost("cults3d")} with Thingport Grab to renew its clearance`,
     },
+    publish: lazyPublisher(async () => (await import("./cults3d/publish")).cults3dPublisher),
   },
   eufymake: {
     starterCategories: eufymakeCategories,
@@ -770,6 +777,7 @@ export const PROVIDERS = {
     browse: youmagineBrowse,
     trending: youmagineTrending,
     details: youmagineDetails,
+    publish: lazyPublisher(async () => (await import("./youmagine/publish")).youmaginePublisher),
   },
   redpah: {
     starterCategories: redpahCategories,
@@ -782,6 +790,7 @@ export const PROVIDERS = {
     browse: redpahBrowse,
     trending: redpahTrending,
     details: redpahDetails,
+    publish: lazyPublisher(async () => (await import("./redpah/publish")).redpahPublisher),
   },
 } satisfies { [K in ProviderId]: Entry<K> } as { readonly [K in ProviderId]: ProviderBackend };
 
@@ -798,4 +807,9 @@ export const SESSION_CODES: ReadonlySet<string> = new Set(PROVIDER_IDS.flatMap((
 /** The codes of the errors that mean the account's daily downloads are used up. */
 export const DOWNLOAD_LIMIT_CODES: ReadonlySet<string> = new Set(
   PROVIDER_IDS.flatMap((id) => errorCodes(id).downloadLimit ?? []),
+);
+
+/** The codes of the errors that mean the model has no file to download, whoever asks. */
+export const PRINT_ONLY_CODES: ReadonlySet<string> = new Set(
+  PROVIDER_IDS.flatMap((id) => errorCodes(id).printOnly ?? []),
 );

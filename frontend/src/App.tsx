@@ -21,52 +21,15 @@ import Alert from "@mui/material/Alert";
 import AppLayout from "./components/Layout/AppLayout";
 import { useImportQueue } from "./components/importQueue/ImportQueueContext";
 import { QUEUE_PARAM, queueLinkPath } from "./components/importQueue/queueView";
-import DashboardPage, { HOMEPAGE_PATH } from "./pages/DashboardPage";
-import HomepageView from "./pages/DashboardPage/HomepageView";
-import ModelsPage from "./pages/ModelsPage";
-import ModelDetailPage from "./pages/ModelDetailPage";
-import CollectionsPage from "./pages/CollectionsPage";
-import CollectionDetailPage from "./pages/CollectionDetailPage";
-import TagsPage from "./pages/TagsPage";
-import TagDetailPage from "./pages/TagDetailPage";
-import SearchResultsPage from "./pages/SearchResultsPage";
-import AuthorPage from "./pages/AuthorPage";
 import AuthPage from "./pages/AuthPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
 import OidcCallbackPage from "./pages/OidcCallbackPage";
-import ConnectGrabPage from "./pages/ConnectGrabPage";
 import { rememberReturnPath } from "./utils/returnPath";
 import { IMPORT_PATH } from "./utils/bookmarklet";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
-import ProfilePage from "./pages/ProfilePage";
-import ChangeEmailPage from "./pages/ProfilePage/ChangeEmailPage";
-import ChangePasswordPage from "./pages/ProfilePage/ChangePasswordPage";
-import DownloadPage from "./pages/DownloadPage";
-import AdminPage from "./pages/AdminPage";
-import ProvidersPage from "./pages/AdminSettingsPage/ProvidersPage";
-import StorageSettingsPage from "./pages/AdminSettingsPage/StoragePage";
-import AuthSettingsPage from "./pages/AdminSettingsPage/AuthPage";
-import DashboardAdminPage from "./pages/DashboardAdminPage";
-import ToolsAdminPage from "./pages/ToolsAdminPage";
-import ToolsPage from "./pages/ToolsPage";
 import { useStudioEnabled } from "./hooks/useStudioEnabled";
 import StudioModelImport, { StudioSplash } from "./pages/StudioPage/StudioModelImport";
 import type { StudioArrival } from "./pages/StudioPage/openModel";
-import UsersPage from "./pages/UsersPage";
-import SocialAdminPage from "./pages/SocialAdminPage";
-import LogsPage from "./pages/LogsPage";
-import NotificationsPage from "./pages/NotificationsPage";
-import ConnectionsPage from "./pages/ConnectionsPage";
-import CaptchaPage from "./pages/CaptchaPage";
-import MigratePage from "./pages/MigratePage";
-import ExplorePage from "./pages/ExplorePage";
-import ExploreUserPage from "./pages/ExplorePage/ExploreUserPage";
-import ElsewhereCollectionPage from "./pages/ExplorePage/elsewhere/ElsewhereCollectionPage";
-import ElsewhereModelPage from "./pages/ExplorePage/elsewhere/ElsewhereModelPage";
-import ElsewherePersonPage from "./pages/ExplorePage/elsewhere/ElsewherePersonPage";
-import ChatsPage from "./pages/ChatsPage";
-import RenderingPage from "./pages/RenderingPage";
-import AiPage from "./pages/AiPage";
 import { healthApi, type HealthInfo } from "./api/health";
 import { authApi, type AuthUser } from "./api/auth";
 import { settingsApi, type PreviewMode } from "./api/settings";
@@ -89,7 +52,7 @@ import { resetCardPreview } from "./hooks/useCardPreview";
 import { resetPrintProfilesView } from "./hooks/usePrintProfilesView";
 import { resetStudioSettings } from "./hooks/useStudioSettings";
 import { resetHoverSlideshowEnabled } from "./hooks/useHoverSlideshowEnabled";
-import { resetCustomWidgets } from "./hooks/useCustomWidgets";
+import { resetCustomWidgets } from "./hooks/resetCustomWidgets";
 import { resetTools } from "./hooks/useTools";
 import { resetToolsView } from "./hooks/useToolsView";
 import { resetBookmarks } from "./hooks/useBookmarks";
@@ -97,9 +60,66 @@ import { resetUserPrinters } from "./hooks/useUserPrinters";
 import { DEFAULT_ACCENT, type ResolvedTheme, type ThemeSelection } from "./constants/settingsOptions";
 import { buildTheme } from "./theme";
 import ScrollReset from "./components/Layout/ScrollReset";
+import { onDemand } from "./components/onDemand";
+import { HOMEPAGE_PATH } from "./utils/homepagePath";
 
-// Heavy (three.js, its gizmos, zod), so only fetched by someone who opens it.
-const StudioPage = React.lazy(() => import("./pages/StudioPage"));
+// Each page's code is fetched when it's opened, so nobody waits for the ones they don't. The sign-in pages stay in: they
+// are small, and the first thing a new visitor sees.
+const DashboardPage = onDemand(() => import("./pages/DashboardPage"));
+const HomepageView = onDemand(() => import("./pages/DashboardPage/HomepageView"), { fallback: null });
+const ModelsPage = onDemand(() => import("./pages/ModelsPage"));
+const ModelDetailPage = onDemand(() => import("./pages/ModelDetailPage"));
+const CollectionsPage = onDemand(() => import("./pages/CollectionsPage"));
+const CollectionDetailPage = onDemand(() => import("./pages/CollectionDetailPage"));
+const TagsPage = onDemand(() => import("./pages/TagsPage"));
+const TagDetailPage = onDemand(() => import("./pages/TagDetailPage"));
+const SearchResultsPage = onDemand(() => import("./pages/SearchResultsPage"));
+const AuthorPage = onDemand(() => import("./pages/AuthorPage"));
+const ConnectGrabPage = onDemand(() => import("./pages/ConnectGrabPage"));
+const ProfilePage = onDemand(() => import("./pages/ProfilePage"));
+const ChangeEmailPage = onDemand(() => import("./pages/ProfilePage/ChangeEmailPage"));
+const ChangePasswordPage = onDemand(() => import("./pages/ProfilePage/ChangePasswordPage"));
+const DownloadPage = onDemand(() => import("./pages/DownloadPage"));
+const AdminPage = onDemand(() => import("./pages/AdminPage"));
+const ProvidersPage = onDemand(() => import("./pages/AdminSettingsPage/ProvidersPage"));
+const StorageSettingsPage = onDemand(() => import("./pages/AdminSettingsPage/StoragePage"));
+const AuthSettingsPage = onDemand(() => import("./pages/AdminSettingsPage/AuthPage"));
+const DashboardAdminPage = onDemand(() => import("./pages/DashboardAdminPage"));
+const ToolsAdminPage = onDemand(() => import("./pages/ToolsAdminPage"));
+const ToolsPage = onDemand(() => import("./pages/ToolsPage"));
+const UsersPage = onDemand(() => import("./pages/UsersPage"));
+const SocialAdminPage = onDemand(() => import("./pages/SocialAdminPage"));
+const LogsPage = onDemand(() => import("./pages/LogsPage"));
+const NotificationsPage = onDemand(() => import("./pages/NotificationsPage"));
+const ConnectionsPage = onDemand(() => import("./pages/ConnectionsPage"));
+const CaptchaPage = onDemand(() => import("./pages/CaptchaPage"));
+const BackupsPage = onDemand(() => import("./pages/BackupsPage"));
+const MigratePage = onDemand(() => import("./pages/MigratePage"));
+const ExplorePage = onDemand(() => import("./pages/ExplorePage"));
+const ExploreUserPage = onDemand(() => import("./pages/ExplorePage/ExploreUserPage"));
+const ElsewhereCollectionPage = onDemand(() => import("./pages/ExplorePage/elsewhere/ElsewhereCollectionPage"));
+const ElsewhereModelPage = onDemand(() => import("./pages/ExplorePage/elsewhere/ElsewhereModelPage"));
+const ElsewherePersonPage = onDemand(() => import("./pages/ExplorePage/elsewhere/ElsewherePersonPage"));
+const ChatsPage = onDemand(() => import("./pages/ChatsPage"));
+const RenderingPage = onDemand(() => import("./pages/RenderingPage"));
+const AiPage = onDemand(() => import("./pages/AiPage"));
+const StudioPage = onDemand(() => import("./pages/StudioPage"), { fallback: <StudioLoading /> });
+
+// Where people go most. Fetched once the page they opened has settled, so going there is instant.
+const COMMON_PAGES = [
+  ModelsPage,
+  ModelDetailPage,
+  DashboardPage,
+  CollectionsPage,
+  CollectionDetailPage,
+  SearchResultsPage,
+];
+const COMMON_PAGES_AFTER_MS = 3000;
+
+function StudioLoading() {
+  const { t } = useTranslation("app");
+  return <StudioSplash label={t("studio.importModel.loadingStudio")} />;
+}
 
 /** A model's page made new for each model, so nothing of one (its state, or an answer still on its way) shows on the
  *  next. */
@@ -116,7 +136,6 @@ function ElsewhereModelRoute(props: React.ComponentProps<typeof ElsewhereModelPa
 
 /** /studio when the backend has Studio; home when it's older than Studio, once that's known. */
 function StudioRoute({ isAdmin, onUnauthorized }: { isAdmin: boolean; onUnauthorized: () => void }) {
-  const { t } = useTranslation("app");
   const enabled = useStudioEnabled();
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -126,13 +145,8 @@ function StudioRoute({ isAdmin, onUnauthorized }: { isAdmin: boolean; onUnauthor
   if (enabled && navigationType === "PUSH" && openModel) {
     return <StudioModelImport key={location.key} request={openModel} onUnauthorized={onUnauthorized} />;
   }
-  const loading = <StudioSplash label={t("studio.importModel.loadingStudio")} />;
-  if (enabled === null) return loading;
-  return (
-    <React.Suspense fallback={loading}>
-      <StudioPage isAdmin={isAdmin} onUnauthorized={onUnauthorized} />
-    </React.Suspense>
-  );
+  if (enabled === null) return <StudioLoading />;
+  return <StudioPage isAdmin={isAdmin} onUnauthorized={onUnauthorized} />;
 }
 
 // Renewed this far into its life, or this long before it runs out, whichever is sooner.
@@ -213,6 +227,16 @@ function AppShell({
 
   const handlePrintsChanged = React.useCallback(() => {
     setNonce((n) => n + 1);
+  }, []);
+
+  React.useEffect(() => {
+    // Someone whose browser asks sites to save data fetches a page only by opening it.
+    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const timer = window.setTimeout(() => {
+      // One after another, so they don't crowd out what the open page is asking for.
+      void COMMON_PAGES.reduce((before, page) => before.then(page.preload), Promise.resolve());
+    }, COMMON_PAGES_AFTER_MS);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // The homepage view: the dashboard alone, without the app's side menu and top bar.
@@ -476,6 +500,10 @@ function AppShell({
         <Route
           path="/admin-captcha"
           element={isAdmin ? <CaptchaPage onUnauthorized={onUnauthorized} /> : <Navigate to="/" replace />}
+        />
+        <Route
+          path="/admin-backups"
+          element={isAdmin ? <BackupsPage onUnauthorized={onUnauthorized} /> : <Navigate to="/" replace />}
         />
         <Route
           path="/admin-migrate"
@@ -910,7 +938,8 @@ export default function App() {
 
   return (
     <>
-      <BrowserRouter>
+      {/* In a transition a page change would wait for the new page, and the filters kept in the address would lag. */}
+      <BrowserRouter useTransitions={false}>
         <ScrollReset />
         <AppShell
           key={sessionKey}

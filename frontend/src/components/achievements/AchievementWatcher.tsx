@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { achievementsApi } from "../../api/achievements";
+import { askBadge } from "../../api/badges";
 import {
   achievementName,
   knownAchievements,
@@ -10,6 +11,7 @@ import {
   type ShownAchievement,
 } from "../../constants/achievements";
 import { useSocialStatus } from "../../hooks/useSocialStatus";
+import { onBadgeRound } from "../../utils/badgeRound";
 import { latestRequests } from "../../utils/latestRequests";
 import { useToast } from "../ToastProvider";
 import AchievementBadge from "./AchievementBadge";
@@ -21,7 +23,6 @@ import { announceAchievementsFound, onAchievementCheck } from "./achievementEven
 // after something that may have earned one (requestAchievementCheck), while achievements are on. Mounted once, in
 // AppLayout. The bell's notification comes from the server either way.
 
-const ROUND_MS = 45_000;
 // The server checks a moment after what earned it, so the first look waits a little longer, and a second makes sure.
 const AFTER_MS = [2500, 7000];
 const REVEALED = new Set<string>(["diamond", "holo"]);
@@ -40,7 +41,8 @@ export function toastFor(
 const myModels = (badge?: string) =>
   badge ? `/authors/self?achievement=${encodeURIComponent(badge)}` : "/authors/self?achievements=all";
 
-export default function AchievementWatcher() {
+/** `hold`: something else has the screen (the New Year greeting), so what's found waits until it's gone. */
+export default function AchievementWatcher({ hold }: { hold: boolean }) {
   const { t } = useTranslation("app");
   const toast = useToast();
   const navigate = useNavigate();
@@ -58,7 +60,7 @@ export default function AchievementWatcher() {
     looking.current = true;
     const current = requests.next();
     try {
-      const unseen = await achievementsApi.unseen();
+      const unseen = await askBadge("achievements");
       if (!unseen.length || !current()) return;
       // Marked first, each at the tier shown: if that fails, they're shown at the next look rather than again and
       // again; one raised meanwhile stays unseen.
@@ -77,9 +79,9 @@ export default function AchievementWatcher() {
     }
   }, [requests]);
 
-  // With no reveal open, what's held is toasted.
+  // With no reveal open or waiting, what's held is toasted.
   useEffect(() => {
-    if (reveals.length) return;
+    if (reveals.length || hold) return;
     const toastNow = toastFor(toastLater);
     if (!toastNow) return;
     setToastLater([]);
@@ -102,12 +104,12 @@ export default function AchievementWatcher() {
       action: { label: t("achievements.view"), onClick: () => navigate(myModels(item.id)) },
       autoHideMs: 8000,
     });
-  }, [navigate, reveals.length, t, toast, toastLater]);
+  }, [hold, navigate, reveals.length, t, toast, toastLater]);
 
   useEffect(() => {
     if (!on) return;
     void look();
-    const round = window.setInterval(() => void look(), ROUND_MS);
+    const stopRounds = onBadgeRound(() => void look());
     const timers = new Set<number>();
     const stop = onAchievementCheck(() => {
       for (const ms of AFTER_MS) {
@@ -118,15 +120,10 @@ export default function AchievementWatcher() {
         timers.add(timer);
       }
     });
-    const onReturn = () => {
-      if (document.visibilityState === "visible") void look();
-    };
-    document.addEventListener("visibilitychange", onReturn);
     return () => {
-      window.clearInterval(round);
+      stopRounds();
       timers.forEach((timer) => window.clearTimeout(timer));
       stop();
-      document.removeEventListener("visibilitychange", onReturn);
     };
   }, [on, look]);
 
@@ -140,7 +137,7 @@ export default function AchievementWatcher() {
 
   return (
     <AchievementReveal
-      achievement={on ? (reveals[0] ?? null) : null}
+      achievement={on && !hold ? (reveals[0] ?? null) : null}
       onClose={() => setReveals((before) => before.slice(1))}
     />
   );

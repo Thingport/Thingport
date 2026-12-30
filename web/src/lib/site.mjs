@@ -27,8 +27,9 @@ export const LINKS = {
 
 /**
  * The directories that list Thingport, in the footer's "Listed on" column (components/Footer.astro). Some check that
- * their badge is on the page, so the link and the pictures' addresses stay as in the snippet they give, never a copy
- * of the picture on this site. `width` and `height` are the picture's own; `dark` is for dark backgrounds, if any.
+ * their badge is on the page, so the link, with any `target` and `rel`, and the pictures' addresses stay as in the
+ * snippet they give, never a copy of the picture on this site. `width` and `height` are the picture's own; `dark` is
+ * for dark backgrounds, if any.
  */
 export const LISTED_ON = [
   {
@@ -38,6 +39,16 @@ export const LISTED_ON = [
     dark: "https://self-hosted.club/badge/dark.svg",
     width: 260,
     height: 70,
+  },
+  {
+    href: "https://self-hosted.directory",
+    target: "_blank",
+    rel: "noopener noreferrer",
+    alt: "Featured on Self-Hosted.Directory",
+    light: "https://self-hosted.directory/badge-light.svg",
+    dark: "https://self-hosted.directory/badge-dark.svg",
+    width: 245,
+    height: 54,
   },
 ];
 
@@ -73,7 +84,7 @@ export const DOCS = [
     group: "Getting started",
     title: "Install on Unraid",
     nav: "Unraid",
-    description: "Run the Thingport stack on Unraid with the built-in Compose support or Compose Manager.",
+    description: "Install Thingport on Unraid from Community Applications, or run it as a Compose stack.",
   },
   {
     slug: "install/truenas",
@@ -81,7 +92,15 @@ export const DOCS = [
     group: "Getting started",
     title: "Install on TrueNAS SCALE",
     nav: "TrueNAS SCALE",
-    description: "Run Thingport on TrueNAS SCALE as a Custom App or over SSH, with dataset-backed storage.",
+    description: "Install Thingport from the TrueNAS community app catalog, or run it as a Custom App or over SSH.",
+  },
+  {
+    slug: "install/synology",
+    source: "docs/install/synology/README.md",
+    group: "Getting started",
+    title: "Install on Synology",
+    nav: "Synology",
+    description: "Run Thingport on a Synology NAS as a Container Manager project, with no secrets to set up.",
   },
   {
     slug: "install/casaos",
@@ -235,6 +254,15 @@ export const DOCS = [
       "Categories, folders, collections, tags, favourites and bookmarks, bulk actions and merges, a filter by site, sorting by name or anything else, plus search across your whole library.",
   },
   {
+    slug: "features/duplicates",
+    source: "docs/features/duplicates.md",
+    group: "Features",
+    title: "Duplicate models",
+    nav: "Duplicates",
+    description:
+      "Finds models you have more than once by the files themselves, whatever they're named, and merges them into the one you keep.",
+  },
+  {
     slug: "features/dashboard",
     source: "docs/features/dashboard.md",
     group: "Features",
@@ -292,7 +320,7 @@ export const DOCS = [
     source: "docs/features/publishing.md",
     group: "Features",
     title:
-      "Publish to MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline and eufyMake",
+      "Publish to MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline, eufyMake, YouMagine, Redpah, MyMiniFactory and Cults3D",
     nav: "Publishing",
     description:
       "Send a model from your library to MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline or eufyMake, or to several at once: its details, pictures and files. For the sites that take print profiles, each 3MF is checked as the site would, with the fixes Thingport can make.",
@@ -360,6 +388,15 @@ export const DOCS = [
       "Collections that are private, shared with the people you pick or public, found on Explore and under Shared with you, profiles to show them on, and chats with models in them, across connected instances too.",
   },
   {
+    slug: "features/share-links",
+    source: "docs/features/share-links.md",
+    group: "Features",
+    title: "Share links",
+    nav: "Share links",
+    description:
+      "Send one model to anyone with a link. It opens a page of its own without an account, for viewing or downloading, until the day you pick.",
+  },
+  {
     slug: "features/connected-instances",
     source: "docs/features/connected-instances.md",
     group: "Features",
@@ -421,6 +458,15 @@ export const DOCS = [
     nav: "Set up connected instances",
     description:
       "Turn connected instances on, connect to another instance, answer requests and look after partners, step by step, a home instance behind its router included.",
+  },
+  {
+    slug: "guides/backups",
+    source: "docs/guides/backups.md",
+    group: "Administration",
+    title: "Back up Thingport",
+    nav: "Backups",
+    description:
+      "Save every model, picture, account and setting in one file, let Thingport back itself up daily or weekly, keep backups on another disk, and restore one from the page.",
   },
   {
     slug: "guides/migrate",

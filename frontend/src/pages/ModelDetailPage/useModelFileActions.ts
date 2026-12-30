@@ -18,13 +18,14 @@ import { isProviderId, MANIFESTS } from "../../providers/index.generated";
 import { useConfirm } from "../../components/ConfirmProvider";
 import { useToast } from "../../components/ToastProvider";
 import { newLocalId } from "../../utils/localId";
+import type { Translate } from "../../i18n/translate";
 
 type Target = { id: string; name: string };
 
 /** The toast after an addition: where each file went, and which weren't added and why. */
 export function addedToastText(
   results: AddedFileResult[],
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: Translate,
   platesAfter: number,
 ): { message: string; severity: "success" | "warning" | "error"; undoPlate: Target | null } {
   const added = results.filter((result) => result.ok);
@@ -71,7 +72,7 @@ const REASON_KEY: Record<SkipReason, string> = {
  *  `site`, and which didn't, grouped by why. */
 export function restoredToastText(
   answer: { restored: readonly string[]; left: readonly { name: string; reason: SkipReason }[]; waiting?: boolean },
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: Translate,
   site: string | null = null,
 ): { message: string; severity: "success" | "info" | "warning" | "error" } {
   const parts: string[] = [];
@@ -475,7 +476,7 @@ export function useModelFileActions(print: Print, onUpdated: (print: Print) => v
       try {
         const answer = await printsApi.restoreMissingFiles(print.id, fileIds);
         // What came back is known even when the model can't be read after it, which is said on its own.
-        const provider = print.source_provider;
+        const provider = print.files_provider ?? print.source_provider;
         const site = provider && isProviderId(provider) ? MANIFESTS[provider].name : null;
         showToast({ ...restoredToastText(answer, t, site), keep: true });
         await modelAfter(print.id, answer).then(onUpdated, failed);
@@ -487,7 +488,7 @@ export function useModelFileActions(print: Print, onUpdated: (print: Print) => v
         setMissingBusy(null);
       }
     },
-    [missingBusy, print.id, print.source_provider, onUpdated, showToast, t, failed],
+    [missingBusy, print.id, print.files_provider, print.source_provider, onUpdated, showToast, t, failed],
   );
 
   /** Removes the entries of the missing files `fileIds` names (one is `name`), else of every missing one, once the

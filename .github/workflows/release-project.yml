@@ -36,12 +36,12 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       ref: ${{ steps.release.outputs.ref }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0 # semantic-release needs the full history and tags
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm

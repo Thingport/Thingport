@@ -1,6 +1,13 @@
 import { prisma } from "../db";
 import { HttpError } from "../utils/fileUtils";
-import { supportingFilesOut, toPrintOut, type PrintOut } from "../dto";
+import {
+  AUTHOR_WITH_MAIN,
+  supportingFilesOut,
+  toPrintOut,
+  type AuthorWithMain,
+  type PrintOut,
+  lookAtPictures,
+} from "../dto";
 import { remoteOriginOut } from "../federation/remoteExplore";
 import { aiCategoryPaths, aiSuggestionOut, aiSuggestionsShown } from "./aiCategorizationService";
 import { aiDescriptionOut } from "./aiDescriptionService";
@@ -8,19 +15,12 @@ import { printProfilesOut, profileFillRunning } from "./printProfileService";
 import { licenseFillRunning, licensePending, licenseReadFailed } from "./licenseService";
 import { siteLinkProvidersOf, siteLinksOf, type SiteLinkOut } from "./siteLinkService";
 import { supportingStateOf } from "./missingFilesService";
-import {
-  Prisma,
-  type Author,
-  type Category,
-  type Plate,
-  type PreviewImage,
-  type Print,
-  type PrintFile,
-} from "@prisma/client";
+import { Prisma, type Category, type Plate, type PreviewImage, type Print, type PrintFile } from "@prisma/client";
 import { checkpoint } from "../modelFiles/checkpoints";
+import { filesPageOf } from "./modelPages";
 
 export type FullPrint = {
-  print: Print & { author: Author | null; category: Category | null };
+  print: Print & { author: AuthorWithMain | null; category: Category | null };
   plates: Plate[];
   files: PrintFile[];
   preparedFile: PrintFile | null;
@@ -41,7 +41,7 @@ export async function loadFullPrint(
     async (tx) => {
       const print = await tx.print.findFirst({
         where: { id: printId, AND: [scope] },
-        include: { author: true, category: true },
+        include: { author: AUTHOR_WITH_MAIN, category: true },
       });
       if (!print) throw new HttpError(404, "Print not found");
       await checkpoint("read:print", { path: printId });
@@ -81,6 +81,7 @@ export async function printOutById(
     full.print.category,
     await aiSuggestionOut(userId, full.print.aiSuggestion, categoryPaths, suggestionsShown),
     await aiDescriptionOut(full.print),
+    await lookAtPictures([{ home: full.print.assetsPath, plates: full.plates, images: full.previewImages }]),
   );
   const profiles = await printProfilesOut(full.print, full.plates, filling);
   const { siteLinks } = full;
@@ -98,7 +99,7 @@ export async function printOutById(
     ...withProfiles,
     supporting_files: supportingFilesOut(
       full.files,
-      await supportingStateOf(full.files, full.plates, full.print.sourceProvider),
+      await supportingStateOf(full.files, full.plates, filesPageOf(full.print)?.provider ?? null),
     ),
     license_pending: licensePending(full.print),
     license_filling: licenseFillRunning(full.print.id),
@@ -130,7 +131,7 @@ export async function printOutsByIds(
   const [prints, plates, files, previewImages, categoryPaths, suggestionsShown, sites] = await Promise.all([
     prisma.print.findMany({
       where: { id: { in: printIds }, AND: [scope] },
-      include: { author: true, category: true },
+      include: { author: AUTHOR_WITH_MAIN, category: true },
     }),
     prisma.plate.findMany({ where: { printId: { in: printIds } }, orderBy: { position: "asc" } }),
     prisma.printFile.findMany({ where: { printId: { in: printIds } } }),
@@ -142,6 +143,13 @@ export async function printOutsByIds(
   const platesByPrint = groupByPrintId(plates);
   const filesByPrint = groupByPrintId(files);
   const previewsByPrint = groupByPrintId(previewImages);
+  const seen = await lookAtPictures(
+    prints.map((print) => ({
+      home: print.assetsPath,
+      plates: platesByPrint.get(print.id) ?? [],
+      images: previewsByPrint.get(print.id) ?? [],
+    })),
+  );
   for (const print of prints) {
     const printFiles = filesByPrint.get(print.id) || [];
     const preparedFile = print.preparedFileId ? (printFiles.find((f) => f.id === print.preparedFileId) ?? null) : null;
@@ -156,6 +164,8 @@ export async function printOutsByIds(
         // The search palette shows it under each model.
         print.category,
         await aiSuggestionOut(userId, print.aiSuggestion, categoryPaths, suggestionsShown),
+        undefined,
+        seen,
       ),
       site_link_providers: sites.get(print.id) ?? [],
     });

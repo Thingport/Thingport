@@ -4,6 +4,7 @@
 
 import type { Collection, CollectionSync } from "@prisma/client";
 import { prisma } from "../db";
+import { mergedSourcePrints } from "./mergedSources";
 import { HttpError } from "../utils/fileUtils";
 import { isProviderId, modelUrl, parseListUrl, type ProviderId, URLS } from "../providers/index.generated";
 import { PROFILE_PROVIDERS, PROVIDERS } from "../providers/registry";
@@ -15,6 +16,7 @@ import {
   providerNames,
   syncLikesUsername,
 } from "../providers/names";
+import { filesFrom, filesPageOf, PAGE_SELECT } from "./modelPages";
 
 export { providerName };
 import { addPrintsToCollection, findOrCreateCollectionByName, isSystemCollectionId } from "./collectionService";
@@ -104,6 +106,25 @@ export async function syncedCollectionFor(userId: string, url: string): Promise<
   return (await findSyncForSource(userId, source))?.collection ?? null;
 }
 
+/** Models a run from this page never got to, for the sync following it to find as new on its next check: turning the
+ *  sync on counted every model on the page as seen, and those would never come in. */
+export async function handBackToSync(userId: string, url: string, externalIds: string[]): Promise<void> {
+  const source = parseSyncSource(url);
+  if (!source || !externalIds.length) return;
+  const unseen = new Set(externalIds);
+  await prisma.$transaction(async (tx) => {
+    const sync = await tx.collectionSync.findUnique({
+      where: { userId_provider_externalId: { userId, provider: source.provider, externalId: source.externalId } },
+      select: { id: true, knownIds: true },
+    });
+    if (!sync) return;
+    await tx.collectionSync.update({
+      where: { id: sync.id },
+      data: { knownIds: sync.knownIds.filter((id) => !unseen.has(id)) },
+    });
+  });
+}
+
 /** Already-imported models among `externalIds`, by provider id. */
 export async function findLibraryPrints(
   userId: string,
@@ -111,11 +132,21 @@ export async function findLibraryPrints(
   externalIds: string[],
 ): Promise<Map<string, string>> {
   if (!externalIds.length) return new Map();
-  const prints = await prisma.print.findMany({
-    where: { userId, sourceProvider: provider, sourceExternalId: { in: externalIds } },
-    select: { id: true, sourceExternalId: true },
-  });
-  return new Map(prints.flatMap((p) => (p.sourceExternalId ? [[p.sourceExternalId, p.id] as const] : [])));
+  const [prints, merged] = await Promise.all([
+    prisma.print.findMany({
+      where: { userId, ...filesFrom(provider, externalIds) },
+      select: { id: true, ...PAGE_SELECT },
+    }),
+    // A duplicate merged into another model is that model, as is one whose main source the page is now.
+    mergedSourcePrints(userId, provider, externalIds),
+  ]);
+  return new Map([
+    ...merged,
+    ...prints.flatMap((p) => {
+      const page = filesPageOf(p);
+      return page ? [[page.externalId, p.id] as const] : [];
+    }),
+  ]);
 }
 
 export type EnableSyncInput = {

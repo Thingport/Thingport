@@ -8,7 +8,7 @@ import { isMakerworldUrl } from "../shared/urls";
 import { getStoredConfig, isConfigured, type ConfiguredConfig } from "./config";
 import { getLiveMakerworldCookie, maybeSyncMakerworldCookie } from "../providers/makerworld/cookie";
 import { backgroundText } from "./localize";
-import { instanceErrorText, proxyErrorText, thingportDetail } from "./instanceErrors";
+import { instanceError, proxyErrorText, thingportDetail } from "./instanceErrors";
 
 const TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000;
 
@@ -28,6 +28,10 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/** An import the instance took on and couldn't finish, with the status it would have answered with: the calls about it
+ *  went through. */
+export class ImportTaskError extends ApiError {}
 
 /** The instance turned the saved email/password down (401/403), as opposed to not answering. */
 export class LoginRejectedError extends Error {
@@ -345,7 +349,10 @@ export async function apiCall<T = unknown>(
   if (account && !account.token) throw new ApiError(await backgroundText("accountNotSignedIn"), 401);
   let res = await doFetch(account ? account.token! : await ensureToken(config));
   if (res.status === 401 && !account) res = await doFetch(await ensureToken(config, { forceRefresh: true }));
-  if (!res.ok) throw new ApiError(await instanceErrorText(res), res.status);
+  if (!res.ok) {
+    const { text, code } = await instanceError(res);
+    throw new ApiError(text, res.status, code);
+  }
   if (res.status === 204) return null as T;
   return (await res.json()) as T;
 }

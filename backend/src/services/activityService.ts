@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
-import { MODEL_SUMMARY_SELECT, toModelSummary } from "./dashboardService";
+import { MODEL_SUMMARY_SELECT, toModelSummaries } from "./dashboardService";
 import { scheduleAchievementCheck } from "./achievementService";
 
 // Kept in sync by hand with the frontend's ActivityKind.
@@ -123,7 +123,7 @@ export async function getActivityMonth(
 
   const printIds = [...new Set(rows.map((row) => row.printId).filter((id): id is string => id !== null))];
   const prints = await prisma.print.findMany({ where: { userId, id: { in: printIds } }, select: MODEL_SUMMARY_SELECT });
-  const byId = new Map(prints.map((print) => [print.id, toModelSummary(print)]));
+  const byId = new Map((await toModelSummaries(prints)).map((model) => [model.id, model]));
 
   const groups = new Map<ActivityKind, ActivityGroup>();
   for (const row of rows) {

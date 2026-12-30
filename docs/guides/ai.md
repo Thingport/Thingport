@@ -7,7 +7,7 @@ brings its own AI, so it needs none of this, in Studio or anywhere else.
 
 The model can run on your own hardware, with [Ollama](https://ollama.com), LM Studio or vLLM, so nothing leaves your
 network. A cloud API such as OpenAI, OpenRouter or Google Gemini works too, and so does Anthropic's Claude, through its
-own API.
+own API. For categorization alone there are also [decision models](#decision-models), which are faster and cheaper.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/20_admin_ai.png">
@@ -23,7 +23,7 @@ from **your own categories**. It never makes up a new one.
 - **Suggest for review** (the default): the AI's pick waits on the model page, marked as an AI suggestion, for you to
   accept or reject. Every pending suggestion is also listed in one place, to accept or reject in bulk.
 - **Apply automatically**: picks the AI is confident enough about are applied straight away, and the rest are left as
-  suggestions. You set how confident it has to be.
+  suggestions. You set how confident it has to be. Not available with a [decision model](#decision-models).
 
 It runs at three moments:
 
@@ -44,12 +44,17 @@ A category you picked yourself is left alone unless you include **Manual** in a 
 Descriptions copied from model sites are often full of links to the designer's other models, requests for boosts, or
 written in another language. Improved descriptions tidies them up. Choose what the AI may do:
 
-- Remove self-promotion, such as links to author pages or other models
-- Remove other unrelated info, such as boost requests
-- Translate descriptions in other languages to English
-- Write a description for models that have none (needs the photo to be sent)
-- Fix obvious spelling mistakes
-- Improve formatting
+- **Translate** into any of Thingport's languages, and pick languages to leave as they are, such as English on a
+  German instance
+- **Remove self-promotion**: author pages and shops, social media and donations, the author's other models, or only some
+- **Remove unrelated requests**, such as for boosts or likes
+- **Fix spelling**, obvious mistakes only
+- **Improve formatting**, with lists and headings or without
+- **Write missing descriptions**, short or detailed (needs the photo to be sent)
+- **Your own instructions**, for anything else
+
+The AI is told only about what's switched on. Whatever you choose, it's told to keep print settings, pictures, assembly
+steps, sizes, licence and credits. The language is one for the whole instance.
 
 As with categorization, a new description is either **suggested for review**, shown next to the current one to keep
 or not, or **applied automatically**. The original is always kept, so a description changed by the AI can be compared
@@ -67,7 +72,8 @@ models with nothing new since their last check.
 ## Set up an AI model
 
 Admins add models under **Administration → AI → Models → Add AI model**. Pick its **Type** first: **OpenAI-compatible**
-for Ollama, LM Studio, OpenAI and the rest, or **Claude** for Anthropic's models.
+for Ollama, LM Studio, OpenAI and the rest, **Claude** for Anthropic's models, or
+**[Decision model](#decision-models)** for one that only picks categories.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../frontend/src/assets/screenshots/dark/37_ai_model.png">
@@ -81,7 +87,8 @@ for Ollama, LM Studio, OpenAI and the rest, or **Claude** for Anthropic's models
   each answer. Raise the timeout for a slow local model.
 - **Reasoning effort**: sent to the provider as `reasoning_effort`. Leave it on the provider's default unless a
   reasoning model is slow or runs out of tokens: **None** stops qwen3 thinking, but gpt-oss can't stop and needs
-  **Low**. A provider that turns the setting down is asked again without it.
+  **Low**. A provider that turns the setting down is asked again without it. OpenAI's newest models, such as
+  `gpt-6.2-sol`, always reason, so **None** does nothing there: pick **Low** for the fastest answers.
 - **Sees pictures**: whether the model takes pictures in a prompt (see [below](#seeing-pictures)).
 
 **Test connection** asks the model to categorize a calibration cube, and saving tests it too, so a wrong URL, key or
@@ -104,6 +111,32 @@ and `claude-opus-5-5`.
   like a weapon, Anthropic answers with another model in the same request, billed as that model. Thingport asks for
   this only at `api.anthropic.com`, not through a proxy. A request no model answers fails with **Claude declined to
   answer**.
+
+### Decision models
+
+A decision model, such as TypeSafe's Jev, doesn't write text. It's given a list of options and answers with how likely
+each one is, which makes it fast and cheap: a good fit for categorizing a whole library. Pick **Decision model** as the
+type, and use one of these services. Both need an **API key**.
+
+| Service                             | API base URL                   | Model, for example  |
+| ----------------------------------- | ------------------------------ | ------------------- |
+| [TypeSafe](https://typesafe.ai)     | `https://api.typesafe.ai/v1`   | `jev-latest`        |
+| [OpenRouter](https://openrouter.ai) | `https://openrouter.ai/api/v1` | `typesafe/jev-1.16` |
+
+It works differently from the other types in a few ways:
+
+- **Only AI categorization can use it.** It can't write descriptions or work in Studio, so it's never the default
+  model. If it's the only one you've added, categorization is set to it. Otherwise choose it under **Use AI** in AI
+  Categorization's settings.
+- **It only suggests.** **Apply automatically** isn't available with one yet: its confidence is worked out in another
+  way than other models', so the same threshold would mean something else.
+- **It gives no reason** for its pick, only the category and its confidence.
+- **It takes up to 255 categories**, subcategories included.
+- **Send the first preview image** works only with a model that takes images. TypeSafe calls its image support an early
+  feature.
+- A model's type can't be changed to or from **Decision model** once it's saved. Add it as a new one instead.
+
+### API addresses
 
 | Provider      | API base URL                                               | API key |
 | ------------- | ---------------------------------------------------------- | ------- |
@@ -169,6 +202,11 @@ A third tile, **Studio assistant**, lets people ask an AI in [Studio](studio.md)
 
 An admin also finds **Add AI model** and **Choose available models** at the bottom of the box's model list.
 
+With OpenAI's own models the assistant uses OpenAI's Responses API, so a reasoning model thinks between steps and
+remembers why it did what it did. A higher **Reasoning effort** gives better designs, slower and at a higher price.
+One request may take up to 10 minutes in all, so lower the effort if a run stops there. A restricted API key needs
+write access to Responses. Thingport asks OpenAI not to store these requests.
+
 The assistant needs a model that can use tools (function calling). Claude and the larger cloud models can; small local
 models often can't, and the box says so. Every prompt is billed to a cloud AI's account, and a request may take several
 steps, each a request of its own.
@@ -203,5 +241,8 @@ Thingport and says what's wrong:
 - **Model missing**: the provider answered but doesn't list the model. Check its name, or pull it first
   (`ollama pull qwen2.5:7b`).
 - **Timed out**: a local model may still be loading. Try again, or raise the request timeout.
+
+**Test connection** says more than System Health, which shows only the HTTP status: when the provider gives a reason,
+such as a model name it doesn't know or a used-up quota, it follows the status.
 
 Every run is recorded in **Administration → Logs**, with how many models were checked, suggested, applied and failed.

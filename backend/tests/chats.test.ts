@@ -51,11 +51,12 @@ let cleo: Account;
 let admin: Account;
 
 beforeAll(async () => {
+  // First, as an empty instance makes its first account the admin.
+  admin = await register("Admin");
+  await prisma.user.update({ where: { id: admin.id }, data: { role: "ADMIN" } });
   ana = await register("Anastasia");
   ben = await register("Benediktas");
   cleo = await register("Cleopatra");
-  admin = await register("Admin");
-  await prisma.user.update({ where: { id: admin.id }, data: { role: "ADMIN" } });
   await setSocialSettings({ enabled: false, chats: false });
 });
 

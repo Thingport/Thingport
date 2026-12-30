@@ -59,7 +59,8 @@ default configuration points at your development database.
 Formatting is checked on every pull request (`npm run format:check`), and so are the files written from `providers/`
 (`npm run providers:check`), from the widget and tool SDK's types in `frontend/src/sdk/types.ts` (`npm run sdk:check`,
 which also type-checks the examples in `docs/developers/examples/`), and Studio's backend copies of
-`frontend/src/studio/` (`npm run studio:check`). The other workflows are path-filtered, so only the
+`frontend/src/studio/` (`npm run studio:check`). So are loops of files importing each other, which may
+not grow or be added to (`npm run cycles:check`). The other workflows are path-filtered, so only the
 parts you touched run:
 
 | You changed            | CI runs                                                                                         |
@@ -79,9 +80,11 @@ changes early, but only for the project it touches: the backend's when it change
 when it changes `frontend/**`, once any running backend build has finished. Only a release, merged into `main`,
 gets a version and `:latest`. It isn't tested again there, since its pull request was, so merge one only once
 that pull request's checks have passed: `main`'s rules don't require it. When a release changes both projects,
-their images go out together, the backend's first, so nobody pulls a new frontend for an old backend. Afterwards
-`main` goes back into `develop` by pull request, with a merge commit; it only brings the versions and changelogs, so
-its title gets `[skip ci]` added (`back-merge-pr.yml`) and merging it runs nothing on `develop`.
+their images go out together, the backend's first, so nobody pulls a new frontend for an old backend. Once the
+one-container image is out too, the [live demo](https://demo.thingport.net) updates itself to it
+(`demo-update.yml`). Afterwards `main` goes back into `develop` by pull request, with a merge commit; it only
+brings the versions and changelogs, so its title gets `[skip ci]` added (`back-merge-pr.yml`) and merging it
+runs nothing on `develop`.
 
 If you're a brand-new GitHub account, your first PR's workflows wait for a maintainer to approve
 them before running. That's a GitHub setting, not something wrong with your PR.

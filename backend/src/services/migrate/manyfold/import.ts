@@ -25,6 +25,7 @@ import {
   type ManyfoldFile,
   type ManyfoldModel,
 } from "./api";
+import { standsFor } from "../../modelPages";
 
 // Bringing Manyfold's models into Thingport's own: a model with at least one 3D file becomes a model here, with its
 // 3D files as its plates in the folders they were in, its pictures as its gallery and its other files beside them. Its
@@ -206,7 +207,7 @@ export class ManyfoldImport {
     const source = sourceLink ? parseModelUrl(sourceLink) : null;
     if (source) {
       const here = await prisma.print.findFirst({
-        where: { userId, sourceProvider: source.provider, sourceExternalId: source.externalId },
+        where: { userId, ...standsFor([source]) },
         select: { id: true },
       });
       if (here) {

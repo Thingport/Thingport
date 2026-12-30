@@ -117,6 +117,15 @@ export async function checkMyminifactoryApiKey(apiKey: string): Promise<"ok" | "
   }
 }
 
+/** Whether anyone may see an object, which its API answers an API key about: a private one, or one still being checked,
+ *  isn't there for it. */
+export async function isMyminifactoryObjectPublic(objectId: string, apiKey: string): Promise<boolean> {
+  const { ok, status, data } = await fetchApi(`/objects/${encodeURIComponent(objectId)}`, apiKey);
+  if (ok) return isRecord(data) && String(data.id) === objectId;
+  if (status === 403 || status === 404) return false;
+  throw new Error(`MyMiniFactory's API answered HTTP ${status}`);
+}
+
 type ApiImage = { url: string; primary: boolean };
 
 function objectImages(object: Record<string, unknown>): ApiImage[] {

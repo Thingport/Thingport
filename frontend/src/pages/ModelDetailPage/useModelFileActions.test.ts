@@ -33,7 +33,7 @@ await i18n.init({
   // As the app's (src/i18n/index.ts): React escapes what it shows.
   interpolation: { escapeValue: false },
 });
-const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options);
+const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(key, options);
 
 const ok = (filename: string, kind: "plate" | "supporting" | "prepared"): AddedFileResult => ({
   name: filename,

@@ -50,6 +50,19 @@ export default {
     categoryIds: "number",
     // Its free models, those most often taken first: its own "Most Purchased" sort with the Free price filter.
     trending: { kind: "popular", moreUrl: "https://redpah.com/?sort=most_purchased&price=free", rank: 24 },
+    // As its own "Sell a File" form asks, free of charge. It has no tags, no drafts and no private models, and no field
+    // for a remix's original, which is credited in the description. Thingport's own caps on the title and pictures.
+    publish: {
+      titleMax: 150,
+      content: "files",
+      fileTypes: ["stl", "txt", "pdf"],
+      noTags: true,
+      minPictures: 1,
+      maxPictures: 20,
+      sources: ["original", "remix"],
+      visibilities: ["public"],
+      noReview: true,
+    },
   },
   examples: {
     model: "https://redpah.com/product/1234/phone-stand",

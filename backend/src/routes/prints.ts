@@ -20,10 +20,12 @@ import { createUploadedModel, type UploadedFile } from "../services/uploadServic
 import { uploadFolders, uploadGroups } from "../intake/upload";
 import { plateStillNames, plateThumbPath, relocatePrintsForToken } from "../services/printService";
 import { assignCategory, setPrintCategory } from "../services/printCategoryService";
+import { currentDuplicateCheck, duplicateCheckOut, startDuplicateCheck } from "../services/duplicateCheck";
+import { dismissDuplicates, duplicateSets, duplicatesOf } from "../services/duplicateModels";
 import { mergeModels } from "../services/modelMergeService";
-import { galleryCardPicture, previewImagePath } from "../services/previewImageService";
+import { galleryCardPicture } from "../services/previewImageService";
 import { galleryCover } from "../dto";
-import { descriptionImagePath } from "../services/descriptionImageService";
+import { sendDescriptionImage, sendPreviewImage, sendPreviewImageThumb } from "../services/sendModelPictures";
 import { deleteAuthorIfOrphaned } from "../services/authorService";
 import { printOutById, printOutsByIds } from "../services/printLoader";
 import { estimateDownloadSize, resolvePrintsForDownload, sendPrintsZip } from "../services/downloadZip";
@@ -32,6 +34,8 @@ import { recordActivity } from "../services/activityService";
 import { notifyUpload, type UploadOrigin } from "../services/modelNotifications";
 import { fillSourceGaps } from "../services/fillGapsService";
 import { linkPrintToSource } from "../services/modelLinkService";
+import { makeMainSource, takeSourceCredit } from "../services/mainSourceService";
+import { PAGE_SELECT } from "../services/modelPages";
 import { addSiteLink, removeSiteLink } from "../services/siteLinkService";
 import { deletePrint, setPrintTags, updatePrintMeta } from "../services/printEditService";
 import { adapt3mfStatus, adapted3mfFor, isAdaptable3mf } from "../services/adapted3mfCache";
@@ -89,6 +93,7 @@ function printFiltersFromQuery(req: Request): PrintFilters {
     categoryIds: splitList(req.query.category_id),
     collectionId: str(req.query.collection_id),
     authorId: str(req.query.author_id),
+    authorSiteId: str(req.query.author_site_id),
     tags: splitList(req.query.tags),
     generative: req.query.generative === "1" || req.query.generative === "true",
     excludeProviders: splitList(req.query.hide_providers),
@@ -435,6 +440,45 @@ router.get(
   }),
 );
 
+// Every set of the user's models that hold the same model files, and the check that reads the files stored before a
+// hash was kept (services/duplicateCheck.ts).
+router.get(
+  "/prints/duplicates",
+  asyncHandler(async (req, res) => {
+    // Read before the list: one that ends meanwhile is still running here, so whoever polls reads what it found.
+    const check = duplicateCheckOut(currentDuplicateCheck(req.userId!));
+    res.json({ ...(await duplicateSets(req.userId!)), check });
+  }),
+);
+
+router.post(
+  "/prints/duplicates/check",
+  asyncHandler(async (req, res) => {
+    res.json({ check: duplicateCheckOut(startDuplicateCheck(req.userId!)) });
+  }),
+);
+
+// The user's other models that hold the same model files as this one.
+router.get(
+  "/print/:id/duplicates",
+  asyncHandler(async (req, res) => {
+    const found = await duplicatesOf(req.userId!, req.params.id);
+    if (!found) throw new HttpError(404, "Print not found");
+    res.json(found);
+  }),
+);
+
+// `ids` aren't duplicates of this model: they aren't offered as such again.
+const dismissDuplicatesSchema = z.object({ ids: z.array(z.string()).min(1).max(100) });
+router.post(
+  "/print/:id/duplicates/dismiss",
+  asyncHandler(async (req, res) => {
+    const body = parseBody(dismissDuplicatesSchema, req.body);
+    await dismissDuplicates(req.userId!, req.params.id, body.ids);
+    res.status(204).end();
+  }),
+);
+
 router.post(
   "/print/:id/quality",
   asyncHandler(async (req, res) => {
@@ -448,7 +492,7 @@ router.post(
 async function readableProfiles(userId: string, printId: string) {
   const print = await prisma.print.findFirst({
     where: { id: printId, AND: [await readablePrintWhere(userId)] },
-    select: { id: true, userId: true, sourceProvider: true },
+    select: { id: true, userId: true, ...PAGE_SELECT },
   });
   if (!print) throw new HttpError(404, "Print not found");
   const plates = await prisma.plate.findMany({
@@ -519,8 +563,7 @@ async function readableLicense(userId: string, printId: string) {
       userId: true,
       license: true,
       licenseReadAt: true,
-      sourceProvider: true,
-      sourceExternalId: true,
+      ...PAGE_SELECT,
       revision: true,
     },
   });
@@ -942,7 +985,7 @@ router.get(
 
 // Polled by "Open adapted in <slicer>" until the copy is ready, so no request outlasts a proxy timeout. "original"
 // when the slicer opens the plate itself as well as it can. `printer`, as in the adapted link, makes it for a printer.
-const adaptBodySchema = z.object({ slicer: z.unknown(), printer: printerAskedSchema.nullable().optional() });
+const adaptBodySchema = z.object({ slicer: z.unknown().optional(), printer: printerAskedSchema.nullable().optional() });
 router.post(
   "/print/:id/plate/:plateId/adapt",
   asyncHandler(async (req, res) => {
@@ -992,56 +1035,17 @@ router.get(
 
 router.get(
   "/description-image/:id",
-  asyncHandler(async (req, res) => {
-    const image = await prisma.descriptionImage.findFirst({
-      where: { id: req.params.id, print: await readablePrintWhere(req.userId!) },
-      include: { print: { select: { assetsPath: true } } },
-    });
-    if (!image) throw new HttpError(404, "Not found");
-    const filePath = descriptionImagePath(image, image.print.assetsPath);
-    if (!fs.existsSync(filePath)) throw new HttpError(404, "Not found");
-    res.setHeader("Content-Type", image.mime);
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
-    res.sendFile(path.resolve(filePath));
-  }),
+  asyncHandler(async (req, res) => sendDescriptionImage(req, res, await readablePrintWhere(req.userId!))),
 );
 
 router.get(
   "/preview-image/:id/file.jpg",
-  asyncHandler(async (req, res) => {
-    const image = await prisma.previewImage.findFirst({
-      where: { id: req.params.id, print: await readablePrintWhere(req.userId!) },
-      include: { print: { select: { assetsPath: true } } },
-    });
-    if (!image) throw new HttpError(404, "Not found");
-    const filePath = previewImagePath(image.id, image.print.assetsPath);
-    if (!fs.existsSync(filePath)) throw new HttpError(404, "Not found");
-    res.setHeader("Content-Type", "image/jpeg");
-    res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
-    res.sendFile(path.resolve(filePath));
-  }),
+  asyncHandler(async (req, res) => sendPreviewImage(req, res, await readablePrintWhere(req.userId!))),
 );
 
-// The image at card size, made on first request (previewImageService galleryCardPicture).
 router.get(
   "/preview-image/:id/thumb.jpg",
-  asyncHandler(async (req, res) => {
-    const image = await prisma.previewImage.findFirst({
-      where: { id: req.params.id, print: await readablePrintWhere(req.userId!) },
-      include: { print: { select: { assetsPath: true } } },
-    });
-    if (!image) throw new HttpError(404, "Not found");
-    const picture = await galleryCardPicture(image.id, image.print.assetsPath);
-    if (!picture) throw new HttpError(404, "Not found");
-    res.setHeader("Content-Type", "image/jpeg");
-    // The full image standing in isn't kept, so the copy is served once it can be written.
-    res.setHeader(
-      "Cache-Control",
-      picture.copy && req.query.v ? "private, max-age=31536000, immutable" : "private, no-cache",
-    );
-    res.sendFile(path.resolve(picture.path));
-  }),
+  asyncHandler(async (req, res) => sendPreviewImageThumb(req, res, await readablePrintWhere(req.userId!))),
 );
 
 const tagsSchema = z.object({ tags: z.array(z.string()) });
@@ -1233,18 +1237,28 @@ router.post(
   }),
 );
 
-// `ids` are merged into `primary_id` and deleted; it may list `primary_id` too.
-const mergeModelsSchema = z.object({ primary_id: z.string(), ids: z.array(z.string()).min(1).max(500) });
+// `ids` are merged into `primary_id` and deleted; it may list `primary_id` too. With `duplicates`, they're the same
+// design kept more than once: their sources become links of the kept model, and of their files and pictures only what
+// it asks for comes along (services/modelMergeService.ts).
+const mergeModelsSchema = z.object({
+  primary_id: z.string(),
+  ids: z.array(z.string()).min(1).max(500),
+  duplicates: z.object({ files: z.boolean(), pictures: z.boolean() }).optional(),
+});
 router.post(
   "/prints/merge",
   asyncHandler(async (req, res) => {
     const body = parseBody(mergeModelsSchema, req.body);
-    const { primary, merged } = await mergeModels(req.userId!, body.primary_id, body.ids);
+    const { primary, merged } = await mergeModels(req.userId!, body.primary_id, body.ids, body.duplicates);
     void createLog({
       userId: req.userId!,
       action: "models_merged",
       targetId: primary.id,
-      details: { name: primary.name, merged: merged.map((print) => print.name) },
+      details: {
+        name: primary.name,
+        merged: merged.map((print) => print.name),
+        ...(body.duplicates ? { duplicates: true } : {}),
+      },
     });
     // The others are gone by now, so an error here would offer a retry that can only answer 404.
     const print = await printOutById(req.userId!, primary.id).catch((error: unknown) => {
@@ -1280,6 +1294,31 @@ router.post(
     const removed = await linkPrintToSource(req.userId!, req.params.id, body.url);
     // The site links it took out, so the model page drops just those from the links it shows.
     res.json({ print: await printOutById(req.userId!, req.params.id), removed_site_links: removed });
+  }),
+);
+
+// One of its links made its main source, which becomes a link in its place (services/mainSourceService.ts).
+const mainSourceSchema = z.object({ link_id: z.string().max(100) });
+
+router.post(
+  "/print/:id/main-source",
+  asyncHandler(async (req, res) => {
+    const body = parseBody(mainSourceSchema, req.body);
+    const change = await makeMainSource(req.userId!, req.params.id, body.link_id);
+    res.json({
+      print: await printOutById(req.userId!, req.params.id),
+      removed_site_links: change.removed,
+      previous_link_id: change.previousLinkId,
+    });
+  }),
+);
+
+// Its main source's author and licence, read and set in place of the model's own.
+router.post(
+  "/print/:id/main-source/credit",
+  asyncHandler(async (req, res) => {
+    const taken = await takeSourceCredit(req.userId!, req.params.id);
+    res.json({ print: await printOutById(req.userId!, req.params.id), ...taken });
   }),
 );
 

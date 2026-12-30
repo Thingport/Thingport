@@ -17,8 +17,9 @@ import AddIcon from "@mui/icons-material/Add";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import LinkOffIcon from "@mui/icons-material/LinkOff";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import { UnauthorizedError } from "../../api/client";
-import { printsApi, type Print, type SiteLink } from "../../api/prints";
+import { printsApi, SiteLinkError, type Print, type SiteLink } from "../../api/prints";
 import { copyText } from "../../utils/clipboard";
 import { useConfirm } from "../ConfirmProvider";
 import { hasProviderLogo, ProviderLogo } from "../Layout/ConfigurationDialog/providerLogos";
@@ -32,6 +33,10 @@ import { siteAccent, siteLabel, siteStack } from "./sites";
 const SOURCE_SIZE = 40;
 const LINK_SIZE = 30;
 const LEAVE_MS = 180;
+/** Long enough to read the change's message and pick one of its two buttons. */
+const CHANGED_MS = 12_000;
+/** Until the page's answer takes over. */
+const READING_MS = 60_000;
 const ADD_CLASS = "tp-site-link-add";
 
 const popIn = keyframes`
@@ -73,6 +78,10 @@ type Props = {
   /** A link's removal went through: the page drops it from the model it shows, rather than take the removal's answer,
    *  which can be older than an addition's. */
   onLinkRemoved: (linkId: string) => void;
+  /** Another page is the main source: the answer, and the links it took out. */
+  onSourceChanged: (print: Print, removedLinks: string[]) => void;
+  /** An answer that changed the model's details only. */
+  onDetailsUpdated: (print: Print) => void;
   onUnauthorized?: () => void;
   sx?: SxProps<Theme>;
 };
@@ -80,8 +89,17 @@ type Props = {
 /** Where the model is on other sites, on its picture: the badge of the site it came from, then one per page it has
  *  elsewhere, and a + for its owner to add one. Past three icons they merge into one ring with how many sites, as a
  *  collection's sources do, which opens them all in a popup. A badge's right-click menu, or a tap's on a touch screen,
- *  opens, copies and removes its link. */
-export default function SiteLinkBadges({ print, canEdit, onUpdated, onLinkRemoved, onUnauthorized, sx }: Props) {
+ *  opens, copies and removes its link, or makes its page the model's main source. */
+export default function SiteLinkBadges({
+  print,
+  canEdit,
+  onUpdated,
+  onLinkRemoved,
+  onSourceChanged,
+  onDetailsUpdated,
+  onUnauthorized,
+  sx,
+}: Props) {
   const { t, i18n } = useTranslation(["models", "common"]);
   const theme = useTheme();
   const confirm = useConfirm();
@@ -89,6 +107,7 @@ export default function SiteLinkBadges({ print, canEdit, onUpdated, onLinkRemove
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   const [adding, setAdding] = useState(false);
   const [leaving, setLeaving] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false);
   const [listAnchor, setListAnchor] = useState<HTMLElement | null>(null);
   const links = print.site_links ?? [];
   const { sites, merged } = siteStack(
@@ -161,9 +180,76 @@ export default function SiteLinkBadges({ print, canEdit, onUpdated, onLinkRemove
     }
   };
 
+  /** The author and licence of the page that's now its main source, in place of the model's own. */
+  const takeCredit = async (site: string) => {
+    const provider = label(site);
+    showToast({
+      message: t("models:siteLinks.takingCredit", { provider }),
+      severity: "info",
+      autoHideMs: READING_MS,
+    });
+    try {
+      const { print: updated, author, license } = await printsApi.takeSourceCredit(print.id);
+      onDetailsUpdated(updated);
+      const said = author
+        ? license
+          ? "models:siteLinks.tookCredit"
+          : "models:siteLinks.tookAuthor"
+        : license
+          ? "models:siteLinks.tookLicense"
+          : "models:siteLinks.tookNothing";
+      showToast({ message: t(said, { provider }), severity: author || license ? "success" : "info" });
+    } catch (err) {
+      if (err instanceof UnauthorizedError) return onUnauthorized?.();
+      const reason = err instanceof Error ? err.message : String(err);
+      showToast({ message: t("models:siteLinks.takeFailed", { provider, reason }), severity: "error" });
+    }
+  };
+
+  /** Swaps the link's page with the main source, at once. `undoes`: puts back the source it had. */
+  const makeMain = async (linkId: string, site: string, undoes = false) => {
+    setMenu(null);
+    setChanging(true);
+    try {
+      const { print: updated, removedSiteLinks, previousLinkId } = await printsApi.makeMainSource(print.id, linkId);
+      onSourceChanged(updated, removedSiteLinks);
+      const before = updated.site_links?.find((link) => link.id === previousLinkId)?.provider;
+      if (undoes) return showToast({ message: t("models:siteLinks.mainBack", { provider: label(site) }) });
+      showToast({
+        message: t("models:siteLinks.mainChanged", { provider: label(site) }),
+        autoHideMs: CHANGED_MS,
+        action: { label: t("models:siteLinks.takeCredit"), onClick: () => void takeCredit(site) },
+        ...(previousLinkId &&
+          before && {
+            secondAction: {
+              label: t("models:siteLinks.undo"),
+              onClick: () => void makeMain(previousLinkId, before, true),
+            },
+          }),
+      });
+    } catch (err) {
+      if (err instanceof UnauthorizedError) return onUnauthorized?.();
+      const taken = err instanceof SiteLinkError && err.code === "MAIN_SOURCE_TAKEN";
+      showToast({
+        message: t(taken ? "models:siteLinks.mainTaken" : "models:siteLinks.mainFailed"),
+        severity: "error",
+      });
+    } finally {
+      setChanging(false);
+    }
+  };
+
   const badges = (inList: boolean) => (
     <>
-      <Box onContextMenu={print.source_url ? openMenu("source") : undefined} sx={{ display: "flex" }}>
+      <Box
+        key={print.source_url ?? "source"}
+        onContextMenu={print.source_url ? openMenu("source") : undefined}
+        sx={{
+          display: "flex",
+          animation: `${popIn} 200ms ease-out`,
+          "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+        }}
+      >
         <ProviderBadge provider={print.source_provider} size={SOURCE_SIZE} />
       </Box>
       {links.map((link) => (
@@ -176,7 +262,11 @@ export default function SiteLinkBadges({ print, canEdit, onUpdated, onLinkRemove
               </Box>
               {link.added_by === "publish"
                 ? t("models:siteLinks.publishedOn", { date: date(link.created_at) })
-                : t("models:siteLinks.addedOn", { date: date(link.created_at) })}
+                : link.added_by === "merge"
+                  ? t("models:siteLinks.mergedFrom", { date: date(link.created_at) })
+                  : link.added_by === "source"
+                    ? t("models:siteLinks.filesFrom", { date: date(link.created_at) })
+                    : t("models:siteLinks.addedOn", { date: date(link.created_at) })}
             </>
           }
         >
@@ -320,6 +410,15 @@ export default function SiteLinkBadges({ print, canEdit, onUpdated, onLinkRemove
         {canEdit &&
           menuLink &&
           menuLink !== "source" && [
+            // An upload has no source to trade places with: linking it to a provider gives it one.
+            print.source_url && (
+              <MenuItem key="main" disabled={changing} onClick={() => void makeMain(menuLink.id, menuLink.provider)}>
+                <ListItemIcon>
+                  <SwapHorizIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText>{t("models:siteLinks.makeMain")}</ListItemText>
+              </MenuItem>
+            ),
             <Divider key="divider" />,
             <MenuItem key="remove" onClick={() => void remove(menuLink)} sx={{ color: "error.main" }}>
               <ListItemIcon sx={{ color: "inherit" }}>

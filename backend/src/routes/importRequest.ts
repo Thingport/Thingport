@@ -32,9 +32,9 @@ export const importRequestSchema = z.object({
   resolved_instance_id: z.string().nullable().optional(),
   // MakerOnline's files, their links signed by Thingport Grab on the site's own page.
   resolved_files: resolvedFilesSchema.nullable().optional(),
-  makerworld_design: z.record(z.unknown()).nullable().optional(),
+  makerworld_design: z.record(z.string(), z.unknown()).nullable().optional(),
   // A Thingiverse Thing Thingport Grab read in the user's tab, where the API won't show it to the instance (NSFW).
-  thingiverse_thing: z.record(z.unknown()).nullable().optional(),
+  thingiverse_thing: z.record(z.string(), z.unknown()).nullable().optional(),
   // False for each model of a run the client drives itself; the run sends one summary at the end.
   notify: z.boolean().optional(),
   // The import's "Include supporting files" switch: false keeps none of a site's other files. Absent, the admin's

@@ -15,6 +15,7 @@ import { buildImportSourceUrl } from "../sources/sourceUrls";
 import { printFileThere } from "./printFileService";
 import { getSiteFilesLimit, siteFilesLimitBytes } from "./settingsService";
 import type { SupportingState } from "../dto";
+import { filesPageOf, PAGE_SELECT, type ModelPage } from "./modelPages";
 
 // Finding the models whose files are gone. An instance moved without its storage volume, or a deleted folder,
 // leaves every row in place with nothing behind it: the library lists models that can't be opened, printed or
@@ -123,7 +124,7 @@ export function filesStoodOn(plates: PlateFile[], files: readonly KeptFile[]): P
 
 export type SiteFilesRestore = "listed" | "zip" | "grab";
 
-/** How a model's site files come back, by where it came from; null for an upload, or a site that keeps none. */
+/** How a model's site files come back, by where they came from; null for an upload, or a site that keeps none. */
 export function siteFilesRestoreOf(provider: string | null): SiteFilesRestore | null {
   return provider && isProviderId(provider) ? (SITE_FILES_RESTORE[provider] ?? null) : null;
 }
@@ -204,9 +205,9 @@ async function plateFileThere(plate: PlateFile): Promise<boolean> {
   return (await fileState(abs, "scan.plate")).state === "file";
 }
 
-function routeOf(print: { sourceProvider: string | null; sourceExternalId: string | null }) {
-  if (!print.sourceProvider || !print.sourceExternalId || !isProviderId(print.sourceProvider)) return "none" as const;
-  return PROVIDERS[print.sourceProvider].grabQueue ? ("grab" as const) : ("server" as const);
+function routeOf(page: ModelPage | null) {
+  if (!page || !isProviderId(page.provider)) return "none" as const;
+  return PROVIDERS[page.provider].grabQueue ? ("grab" as const) : ("server" as const);
 }
 
 /** The rule the scan goes by, for one model: it has files recorded to stand on (filesStoodOn) and not one of them is
@@ -229,8 +230,7 @@ export async function scanMissingFiles(userId: string): Promise<MissingFilesScan
       id: true,
       name: true,
       title: true,
-      sourceProvider: true,
-      sourceExternalId: true,
+      ...PAGE_SELECT,
       plates: { select: { storagePath: true, sourcePath: true, filename: true } },
       files: { select: { ...KEPT_FILE_SELECT, importedFrom: true, size: true } },
     },
@@ -248,13 +248,14 @@ export async function scanMissingFiles(userId: string): Promise<MissingFilesScan
   const broken: BrokenModel[] = [];
   for (const { print, broken: isBroken } of checked) {
     if (!isBroken) continue;
+    const page = filesPageOf(print);
     broken.push({
       id: print.id,
       name: print.title?.trim() || print.name,
-      provider: print.sourceProvider,
-      externalId: print.sourceExternalId,
-      sourceUrl: buildImportSourceUrl(print.sourceProvider, print.sourceExternalId),
-      route: routeOf(print),
+      provider: page?.provider ?? null,
+      externalId: page?.externalId ?? null,
+      sourceUrl: page && buildImportSourceUrl(page.provider, page.externalId),
+      route: routeOf(page),
     });
   }
 
@@ -267,14 +268,15 @@ export async function scanMissingFiles(userId: string): Promise<MissingFilesScan
   for (const print of standing) {
     const gone = print.files.filter((row) => missing.has(row.id));
     if (!gone.length) continue;
-    const restore = siteFilesRestoreOf(print.sourceProvider);
+    const provider = filesPageOf(print)?.provider ?? null;
+    const restore = siteFilesRestoreOf(provider);
     // As a restore would ask: one past the limit can't come back while it holds.
     const { own, fits } = siteFilesAskable(print.files, print.plates, missing, limit);
     const from = (row: (typeof gone)[number]) =>
       row.importedFrom === null || !(fits || own.has(row.id)) ? null : restore;
     supporting.push({
       id: print.id,
-      provider: print.sourceProvider,
+      provider,
       restorable: gone.filter((row) => from(row) === "listed" || from(row) === "grab").map((row) => row.id),
       fromZip: gone.filter((row) => from(row) === "zip").map((row) => row.id),
       lost: gone.filter((row) => from(row) === null).map((row) => row.id),

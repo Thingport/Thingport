@@ -5,6 +5,8 @@ import { modelUrl, parseModelUrl, type ProviderId } from "../providers/index.gen
 import { HttpError } from "../utils/fileUtils";
 import { createLog } from "./auditLog";
 import { assertNotToolModel } from "./printEditService";
+import { MERGED_SOURCE } from "./mergedSources";
+import { FILES_SOURCE } from "./modelPages";
 
 // A model's pages on other sites, beside the source it was imported from. A link is only recorded: nothing is fetched
 // to add one, so it works offline, and the page's details stay there (linking a source is what brings those).
@@ -12,8 +14,13 @@ import { assertNotToolModel } from "./printEditService";
 /** Links a model may have, past which another is refused. */
 export const SITE_LINK_LIMIT = 30;
 
-/** Who added it: the model's owner, or Thingport when it published the model there. */
-export type SiteLinkAddedBy = "owner" | "publish";
+/** Who added it: the model's owner, Thingport when it published the model there, a merge of duplicates, for the page a
+ *  merged model was imported from, or a change of the model's main source, for the page its files came from. */
+export type SiteLinkAddedBy = "owner" | "publish" | typeof MERGED_SOURCE | typeof FILES_SOURCE;
+
+export function siteLinkAddedBy(value: string): SiteLinkAddedBy {
+  return value === "publish" || value === MERGED_SOURCE || value === FILES_SOURCE ? value : "owner";
+}
 
 export type SiteLinkOut = {
   id: string;
@@ -28,7 +35,7 @@ export function siteLinkOut(link: PrintSiteLink): SiteLinkOut {
     id: link.id,
     provider: link.provider,
     url: link.url,
-    added_by: link.addedBy === "publish" ? "publish" : "owner",
+    added_by: siteLinkAddedBy(link.addedBy),
     created_at: link.createdAt.toISOString(),
   };
 }
@@ -77,7 +84,7 @@ export async function siteLinkProvidersOf(printIds: string[]): Promise<Map<strin
 
 /** The user's model's row locked for the rest of the transaction, as a merge locks the models it joins: the links'
  *  count and what's added, removed or copied in by a merge are then decided one at a time. */
-const lockPrint = (tx: Prisma.TransactionClient, userId: string, printId: string) =>
+export const lockPrint = (tx: Prisma.TransactionClient, userId: string, printId: string) =>
   tx.$queryRaw`SELECT id FROM "Print" WHERE id = ${printId} AND "userId" = ${userId} FOR UPDATE`;
 
 /** Adds the page at `rawUrl` to the user's model. A page it has already is answered as added: the link stands, as after

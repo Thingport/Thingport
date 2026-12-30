@@ -63,6 +63,8 @@ theirs goes. Free up space's supporting files dry run has **Show these files** t
   <img src="../../frontend/src/assets/screenshots/light/65_admin_storage_browser.png" alt="Browse files: the storage folder tree with each folder's size, and the biggest folders listed beside it, each split by kind" width="100%">
 </picture>
 
+Its **Duplicates** chip lists every person's [duplicate models](duplicates.md#for-admins) in place of the files.
+
 ## Disk space
 
 The top of **Administration → Storage** shows how much of the disk Thingport's storage takes, split by kind: model
@@ -240,9 +242,11 @@ or can't be written to.
 
 The storage folder is the `thingport_storage` volume, mounted at `/app/storage` in the `thingport` container (`backend` on the two-container setup).
 
-Two hidden folders in it are Thingport's own: `.staging`, where uploads, imports and copies wait to be put in place
-(placed by a rename on the same disk, never copied), and `.migrate`, for migrations. A backup can skip both: what's in
-`.staging` when Thingport stops is cleared at its next start.
+Four hidden folders in it are Thingport's own: `.backups`, for [backups](../guides/backups.md) with no folder of their
+own, `.restore`, while one is restored, `.staging`, where uploads, imports and copies wait to be put in place (placed
+by a rename on the same disk, never copied), and `.migrate`, for migrations. A copy you make yourself can skip
+only `.staging`, which is cleared when Thingport starts. `.migrate` can hold models that weren't filed yet, and
+`.restore` the files of a restore that isn't finished.
 
 Adding, moving and removing a model's files is all or nothing. When Thingport stops or crashes part-way through, its
 next start finishes what was saved and undoes what wasn't: a move of a model's files is put back where its records

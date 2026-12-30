@@ -150,6 +150,7 @@ export async function runCollectionImportJob(
     let alreadyInLibrary = 0;
     let processed = 0;
     let unavailable = 0;
+    let printOnly = 0;
     let providerOff = 0;
     let rateLimited = 0;
     let downloadLimited = 0;
@@ -186,6 +187,7 @@ export async function runCollectionImportJob(
         const reason = classifyImportFailure(err);
         log.warn("model import failed", { job: jobId, url: modelUrl, reason, error: err });
         if (reason === "unavailable") unavailable++;
+        else if (reason === "printOnly") printOnly++;
         else if (reason === "rateLimited") rateLimited++;
         else if (reason === "downloadLimit") downloadLimited++;
         else if (reason === "auth") authFailed++;
@@ -264,8 +266,10 @@ export async function runCollectionImportJob(
     if (authFailed) await noteMakerworldRejected(userId);
     const label = collectionTitle ? `"${collectionTitle}"` : `a ${NAME} collection`;
     const failureParts: string[] = [];
-    const otherFailed = failed.length - unavailable - rateLimited - downloadLimited - authFailed - providerOff;
+    const otherFailed =
+      failed.length - unavailable - printOnly - rateLimited - downloadLimited - authFailed - providerOff;
     if (unavailable) failureParts.push(`${unavailable} unavailable (private, deleted, or hidden)`);
+    if (printOnly) failureParts.push(`${printOnly} print-only (${NAME} has no file to download)`);
     if (providerOff) failureParts.push(`${providerOff} skipped — ${PROVIDER_OFF_TEXT(NAME)}`);
     if (rateLimited) {
       failureParts.push(

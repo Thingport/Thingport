@@ -1,3 +1,4 @@
+import { MIGRATE_FOLDER } from "../../modelFiles/staging";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -5,6 +6,7 @@ import { Prisma, type BookmarkType, type PrismaClient } from "@prisma/client";
 import { AVATARS, COVERS, ICONS, STORAGE, STUDIO_ASSETS } from "../../config";
 import { prisma } from "../../db";
 import { createLogger } from "../../logger";
+import { withJoinedAuthors } from "../authorSites";
 import { seedStarterSiteIdsFor } from "../categorySiteIds";
 import { normalizeCollectionName } from "../collectionService";
 import {
@@ -25,6 +27,7 @@ import { MigrateError } from "./errors";
 import { MERGE_RULES, SECRET_SETTING_KEYS, SETTING_KEYS } from "./rules";
 import type { SourceFiles } from "./sourceFiles";
 import { bulkImport } from "../../modelFiles/lane";
+import { modelPagesOf, standsFor } from "../modelPages";
 
 // Merges the working copy, brought up to this instance's release, into this instance. Rows keep their ids, which are
 // random, so a second run of the same migration finds what the first brought and goes on from there. Someone with an
@@ -35,7 +38,7 @@ import { bulkImport } from "../../modelFiles/lane";
 const log = createLogger("migrate");
 
 /** Where a run keeps the files it copied until they're filed, relative to storage. */
-export const MIGRATE_FOLDER = ".migrate";
+export { MIGRATE_FOLDER };
 
 export type MigrateOptions = {
   /** The old instance's people who come, by their ids there. */
@@ -590,9 +593,10 @@ export class Merge {
 
   /** The model in their library already: imported from the same page, or copied from the same original. */
   private async sameModel(print: SourcePrint, userId: string): Promise<string | null> {
-    if (print.sourceProvider && print.sourceExternalId) {
+    const pages = modelPagesOf(print);
+    if (pages.length) {
       const found = await prisma.print.findFirst({
-        where: { userId, sourceProvider: print.sourceProvider, sourceExternalId: print.sourceExternalId },
+        where: { userId, ...standsFor(pages) },
         select: { id: true },
       });
       if (found) return found.id;
@@ -621,8 +625,18 @@ export class Merge {
     if (await prisma.author.findUnique({ where: { id }, select: { id: true } })) return;
     const row = await this.source.author.findUnique({ where: { id } });
     if (row) {
+      // The one shown for them comes first; if that one is joined with another here, both are shown as that one.
+      if (row.mainId) await this.ensureAuthor(row.mainId);
+      const main = row.mainId
+        ? await prisma.author.findUnique({ where: { id: row.mainId }, select: { id: true, mainId: true } })
+        : null;
       await prisma.author.createMany({
-        data: [rowFor<Prisma.AuthorCreateManyInput>("Author", row)],
+        data: [
+          {
+            ...rowFor<Prisma.AuthorCreateManyInput>("Author", row),
+            mainId: main && (main.mainId ?? main.id) !== id ? (main.mainId ?? main.id) : null,
+          },
+        ],
         skipDuplicates: true,
       });
     }
@@ -820,8 +834,13 @@ export class Merge {
     const links = await this.source.authorLink.findMany({ where: { userId: { in: sourceIds } } });
     for (const link of links) {
       await this.ensureAuthor(link.authorId);
+      const userId = this.users.get(link.userId)!;
+      // Said of any site they're joined on here, too: one person at most has them all.
+      const everySite = await withJoinedAuthors([link.authorId]);
+      const other = { authorId: { in: everySite }, userId: { not: userId } };
+      if (await prisma.authorLink.findFirst({ where: other, select: { authorId: true } })) continue;
       await prisma.authorLink
-        .createMany({ data: [{ ...link, userId: this.users.get(link.userId)! }], skipDuplicates: true })
+        .createMany({ data: [{ ...link, userId }], skipDuplicates: true })
         .catch((err) => this.fail("creator", link.authorId, err));
     }
   }

@@ -198,7 +198,33 @@ export type MakerworldJob = {
   profileScope?: MakerworldProfileScope;
   /** The current model's profiles still to import, each a step of its own after the wait, once its page has said
    *  which it has and the library which it lacks. Null before that. */
-  profiles?: { ids: string[]; done: number; total: number } | null;
+  profiles?: MakerworldJobProfiles | null;
+  /** The models the run went on without, or without some of their profiles, and why. */
+  setAside?: MakerworldSetAside[];
+  /** The latest models in a row nothing came in of, for no reason of their own that's known: MakerWorld may be turning
+   *  the run down, which a few of them stop it for. */
+  failedInRow?: string[];
+};
+
+export type MakerworldJobProfiles = {
+  ids: string[];
+  done: number;
+  total: number;
+  /** The library had the model already, with profiles of its own. */
+  held?: boolean;
+  /** One of them came in on this visit. */
+  brought?: boolean;
+  /** Failures one after another, and what the last of any said. */
+  failedInRow?: number;
+  error?: string | null;
+};
+
+/** `print_only`: its licence leaves it no file. `failed`: nothing of it came in. `profiles`: it's in the library, but not
+ *  with every profile wanted. The instance's words for them (its modelNotifications.ts). */
+export type MakerworldSetAside = {
+  name: string;
+  reason: "print_only" | "failed" | "profiles";
+  error?: string | null;
 };
 
 export type MakerworldJobError = { message: string; imported: number; total: number };
@@ -206,6 +232,11 @@ export type MakerworldJobError = { message: string; imported: number; total: num
 /** RESOLVE_MAKERWORLD_*'s error for a CAPTCHA, in English whatever the language: a reply carries nothing but words, and
  *  the guided run tells a CAPTCHA, which pauses it, from the rest by them. */
 export const MAKERWORLD_CAPTCHA_REPLY = "MakerWorld wants its CAPTCHA puzzle solved.";
+
+/** RESOLVE_MAKERWORLD_*'s errors for the daily download limit, which stops the run, and for a model licensed to be
+ *  printed only through Bambu Handy, which it goes on without. In English for the same reason. */
+export const MAKERWORLD_DOWNLOAD_LIMIT_REPLY = "MakerWorld's daily download limit is reached.";
+export const MAKERWORLD_PRINT_ONLY_REPLY = "This model is print-only.";
 
 /** IMPORT_SINGLE's error for a job that stopped without finishing. A reply carries nothing but words, so the panel goes
  *  by these to show it as paused rather than failed. */
@@ -258,6 +289,8 @@ export type BackgroundMessages = {
   /** The token Thingiverse sent the browser back with, from a sign-in the user started in Thingport with their own
    *  app: handed to the instance, which takes it only for that sign-in, then the tab closes. */
   SAVE_THINGIVERSE_SIGN_IN: { payload: { token: string; state: string }; result: { account: string | null } };
+  /** The code MyMiniFactory sent the browser back with, from such a sign-in there. */
+  SAVE_MYMINIFACTORY_SIGN_IN: { payload: { code: string; state: string }; result: { account: string | null } };
   /** Who the user is signed in as on a provider, read from its pages. */
   REPORT_PROVIDER_ACCOUNT: { payload: { provider: AccountProvider; value: string }; result: null };
   /** On a provider's page: send its sign-in on, if it changed. Says who's signed in there, where its cookies tell.
@@ -334,6 +367,8 @@ export type ContentMessages = {
   READ_MAKERWORLD_PROFILES: { payload: { scope: MakerworldProfileScope }; result: string[] | null };
   /** Selects the profile on the page and downloads it with the page's own button. */
   RESOLVE_MAKERWORLD_PROFILE_DOWNLOAD: { payload: { instanceId: string }; result: ResolvedDownload | null };
+  /** The name of the model on the page, for the run to say which one it went on without. Null when it can't say. */
+  READ_MAKERWORLD_TITLE: { payload: void; result: string | null };
   /** The guided import paused on this page; it re-renders. */
   MAKERWORLD_JOB_UPDATED: { payload: void; result: null };
 };

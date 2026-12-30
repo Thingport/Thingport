@@ -436,9 +436,10 @@ describe("publishing a model to Creality Cloud", () => {
 
   it("publishes publicly once its review is through, and says when it's turned down", async () => {
     const own = await model();
-    reviews = [1, 2];
+    reviews = [1, 7, 2];
     const id = (await start(own.id, await answers(own.id, { visibility: "public" }))).body.id;
     // In review at first: the run gives way, and its page isn't a link yet.
+    expect(await finish(id)).toMatchObject({ status: "reviewing", step: "reviewing" });
     expect(await finish(id)).toMatchObject({ status: "reviewing", step: "reviewing" });
     expect(await prisma.printSiteLink.count({ where: { printId: own.id } })).toBe(0);
     const job = await finish(id);

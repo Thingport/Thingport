@@ -133,6 +133,7 @@ export type Missing =
   | "description"
   | "descriptionPicturesOnly"
   | "descriptionLinksLong"
+  | "descriptionShort"
   | "descriptionLong"
   | "summary"
   | "summaryLong"
@@ -166,6 +167,36 @@ export const LINKS_MAX = 1_000_000;
  *  measured it, else as typed. */
 export const descriptionLengthOf = (description: string, rules: PublishRules, measured: DescriptionLengths | null) =>
   rules.descriptionAs && measured ? measured[rules.descriptionAs] : description.length;
+
+/** Whether a site that needs so many characters of description gets fewer. */
+export const descriptionShortOf = (description: string, rules: PublishRules, measured: DescriptionLengths | null) =>
+  descriptionLengthOf(description, rules, measured) < (rules.descriptionMin ?? 0);
+
+/** What a way of sending is called on the site, under models:publish.send: its "private" may be open to anyone with
+ *  the link (Cults3D). */
+export const visibilityKey = (visibility: PublishInput["visibility"], rules: PublishRules) =>
+  visibility === "private" && rules.privateByLink ? "unlisted" : visibility;
+
+/** The help for a way of sending, under models:publish.send. */
+export const visibilityHelpKey = (visibility: PublishInput["visibility"], rules: PublishRules) =>
+  visibility === "public" && rules.noReview ? "publicNowHelp" : `${visibilityKey(visibility, rules)}Help`;
+
+/** More kinds of file than a line can name go behind a "?". */
+export const MANY_FILE_TYPES = 12;
+
+/** The kinds of file a site takes, as the wizard names them: "STL, TXT and PDF". */
+export const fileTypesText = (types: readonly string[], language: string) =>
+  new Intl.ListFormat(language, { type: "conjunction" }).format(types.map((type) => type.toUpperCase()));
+
+/** The string that says why a model can't go yet, and what it names: a model with no file of the kinds the site takes
+ *  is told which those are. */
+export const problemText = (problem: string, rules: PublishRules, site: string, language: string) =>
+  problem === "no-files" && rules.fileTypes
+    ? ([
+        "models:publish.problems.no-files-of-types",
+        { site, types: fileTypesText(rules.fileTypes, language) },
+      ] as const)
+    : ([`models:publish.problems.${problem}`, { site }] as const);
 
 /** How many tags go, counted as the publish route counts them: trimmed, each once. */
 export const tagCount = (tags: string[]) => new Set(tags.map((tag) => tag.trim())).size;
@@ -287,10 +318,11 @@ export function missingByStep(
   const sentTitle = input.title.trim();
   if (!sentTitle) details.push("title");
   else if (sentTitle.length > rules.titleMax) details.push("titleLong");
-  if (input.tags.some((tag) => tag.trim().length > tagMaxOf(rules))) details.push("tagLong");
-  if (rules.tagsMax && tagCount(input.tags) > rules.tagsMax) details.push("tagCount");
+  if (!rules.noTags && input.tags.some((tag) => tag.trim().length > tagMaxOf(rules))) details.push("tagLong");
+  if (!rules.noTags && rules.tagsMax && tagCount(input.tags) > rules.tagsMax) details.push("tagCount");
   if (rules.descriptionRequired && !input.description.trim()) details.push("description");
   else if (rules.descriptionRequired && showsNothing(input.description)) details.push("descriptionPicturesOnly");
+  else if (descriptionShortOf(input.description, rules, measured)) details.push("descriptionShort");
   else if (measured?.linksTooLong) details.push("descriptionLinksLong");
   else if (descriptionLengthOf(input.description, rules, measured) > descriptionMaxOf(rules)) {
     details.push("descriptionLong");
@@ -300,7 +332,7 @@ export function missingByStep(
     if (!sentSummary) details.push("summary");
     else if (sentSummary.length > rules.summaryMax) details.push("summaryLong");
   }
-  if (!input.category_id) details.push("category");
+  if (!rules.noCategories && !input.category_id) details.push("category");
   if (!rules.sources.includes(input.source)) details.push("source");
   if (!input.license || !licensesFor(form, input).includes(input.license)) details.push("license");
   if (input.source !== "original" && !isWebLink(input.original_url)) details.push("originalUrl");

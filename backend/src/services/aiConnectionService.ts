@@ -25,7 +25,7 @@ export type AiConnectionInput = {
 // Models whose names say they take pictures: Claude, OpenAI's multimodal ones, Gemini, and the open vision models. The
 // migration that brought the setting in starts the AIs already saved on the same guess.
 const VISION_MODELS =
-  /(gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-5|^o[134](?:[-_]|$)|gemini|claude|llava|vision|vl(?:[-_:.]|$)|gemma-?3|minicpm-v|pixtral|llama-?4|mistral-small-?3\.[12]|moondream|internvl|multimodal|omni)/i;
+  /(gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-[5-9]|^o[134](?:[-_]|$)|gemini|claude|llava|vision|vl(?:[-_:.]|$)|gemma-?3|minicpm-v|pixtral|llama-?4|mistral-small-?3\.[12]|moondream|internvl|multimodal|omni)/i;
 
 /** Whether an AI takes pictures, as far as its kind and model name tell: what a new one starts with. */
 export function guessVision(kind: AiProviderKind, model: string): boolean {
@@ -56,6 +56,21 @@ export async function getAiConnection(id: string): Promise<AiConnection> {
   const connection = await prisma.aiConnection.findUnique({ where: { id } });
   if (!connection) throw new HttpError(404, "AI not found", "ai_not_found");
   return connection;
+}
+
+/** An AI for a feature that needs text written, which a decision model can't do. */
+export async function getTextAiConnection(id: string): Promise<AiConnection> {
+  const connection = await getAiConnection(id);
+  if (connection.kind === "decision")
+    throw new HttpError(422, "A decision model can only be used for AI categorization", "ai_decision_only");
+  return connection;
+}
+
+/** A saved AI can't become a decision model or stop being one: the default, or one a feature is set to, would stop
+ *  working, and one moved the other way could leave the instance without a default. */
+export function requireKindKept(saved: AiConnection, kind: AiProviderKind): void {
+  if ((kind === "decision") !== (saved.kind === "decision"))
+    throw new HttpError(409, "Add it as a new AI to change its type", "ai_kind_fixed");
 }
 
 /** The one a feature set to `id` uses: that AI while it exists, otherwise the default. */
@@ -89,7 +104,7 @@ export async function resolveAiProvider(id: string | null | undefined): Promise<
   };
 }
 
-/** The first AI becomes the default, so a feature always has one to use. */
+/** The first AI becomes the default, so a feature always has one to use; never a decision model, which most can't. */
 export async function createAiConnection(input: AiConnectionInput): Promise<AiConnection> {
   return prisma.$transaction(async (tx) => {
     await lockDefault(tx);
@@ -100,7 +115,7 @@ export async function createAiConnection(input: AiConnectionInput): Promise<AiCo
         ...input,
         vision: input.vision ?? guessVision(input.kind ?? DEFAULT_AI_PROVIDER.kind, input.model),
         baseUrl: normalizeAiBaseUrl(input.baseUrl, input.kind) ?? input.baseUrl,
-        isDefault: !hasDefault,
+        isDefault: !hasDefault && input.kind !== "decision",
         position: last ? last.position + 1 : 0,
       },
     });
@@ -120,7 +135,7 @@ export async function updateAiConnection(id: string, patch: Partial<AiConnection
 }
 
 export async function setDefaultAiConnection(id: string): Promise<AiConnection> {
-  await getAiConnection(id);
+  await getTextAiConnection(id);
   return prisma.$transaction(async (tx) => {
     await lockDefault(tx);
     await tx.aiConnection.updateMany({ where: { isDefault: true, NOT: { id } }, data: { isDefault: false } });
@@ -137,7 +152,10 @@ export async function deleteAiConnection(id: string): Promise<void> {
     if (!connection) throw new HttpError(404, "AI not found", "ai_not_found");
     await tx.aiConnection.delete({ where: { id } });
     if (!connection.isDefault) return;
-    const next = await tx.aiConnection.findFirst({ orderBy: [{ position: "asc" }, { createdAt: "asc" }] });
+    const next = await tx.aiConnection.findFirst({
+      where: { kind: { not: "decision" } },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    });
     if (next) await tx.aiConnection.update({ where: { id: next.id }, data: { isDefault: true } });
   });
 }

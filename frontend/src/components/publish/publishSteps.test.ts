@@ -9,12 +9,15 @@ import {
   lostRunOf,
   missingByStep,
   openingStep,
+  problemText,
   profileStatus,
   sharedLicenses,
   sharedSources,
   siteInput,
   sitePrinters,
   stepsFor,
+  visibilityHelpKey,
+  visibilityKey,
 } from "./publishSteps";
 
 const makerworld: PublishRules = {
@@ -118,6 +121,30 @@ describe("the publish wizard's steps", () => {
     expect(missing.profiles).toEqual([]);
     const done = input({ summary: "A coin.", ai_generated: false, files: [{ id: "p1", kind: "plate" }] });
     expect(openingStep(stepsFor(printables), missingByStep(form(), done, printables, {}))).toBe("send");
+  });
+
+  it("asks for no category where the site has none", () => {
+    const uncategorised = input({ category_id: null });
+    expect(missingByStep(form(), uncategorised, printables, {}).details).toContain("category");
+    expect(missingByStep(form(), uncategorised, { ...printables, noCategories: true }, {}).details).not.toContain(
+      "category",
+    );
+  });
+
+  it("asks nothing of the tags where the site has none", () => {
+    const redpah: PublishRules = { ...printables, summaryMax: undefined, noTags: true, tagsMax: 1, tagMax: 3 };
+    expect(missingByStep(form(), input({ tags: ["coins", "carts"] }), redpah, {}).details).not.toEqual(
+      expect.arrayContaining([expect.stringContaining("tag")]),
+    );
+  });
+
+  it("names the kinds of file a site takes where the model has none of them", () => {
+    const redpah: PublishRules = { ...printables, fileTypes: ["stl", "txt", "pdf"] };
+    expect(problemText("no-files", redpah, "Redpah", "en")).toEqual([
+      "models:publish.problems.no-files-of-types",
+      { site: "Redpah", types: "STL, TXT, and PDF" },
+    ]);
+    expect(problemText("no-files", printables, "Printables", "en")[0]).toBe("models:publish.problems.no-files");
   });
 
   it("holds back more tags than the site takes", () => {
@@ -281,6 +308,32 @@ describe("the publish wizard's steps", () => {
     expect(missingByStep(form(), input({ description: "x".repeat(11) }), limited, { p1: ready }, NONE).details).toEqual(
       ["descriptionLong"],
     );
+  });
+
+  it("holds back a description shorter than the site needs, counted as the site gets it", () => {
+    const cults3d: PublishRules = {
+      ...makerworld,
+      descriptionRequired: true,
+      descriptionMin: 10,
+      descriptionAs: "text",
+    };
+    const details = (description: string, text: number) =>
+      missingByStep(form(), input({ description }), cults3d, { p1: ready }, { ...NONE, text }).details;
+    expect(details("**bold** a", 6)).toEqual(["descriptionShort"]);
+    expect(details("x".repeat(10), 10)).toEqual([]);
+    expect(details("", 0)).toEqual(["description"]);
+  });
+
+  it("calls a private model anyone with its link can open unlisted", () => {
+    expect(visibilityKey("private", { ...printables, privateByLink: true })).toBe("unlisted");
+    expect(visibilityKey("private", printables)).toBe("private");
+    expect(visibilityKey("public", { ...printables, privateByLink: true })).toBe("public");
+    expect(visibilityHelpKey("private", { ...printables, privateByLink: true })).toBe("unlistedHelp");
+  });
+
+  it("says a site reviews public models only where it does", () => {
+    expect(visibilityHelpKey("public", printables)).toBe("publicHelp");
+    expect(visibilityHelpKey("public", { ...printables, noReview: true })).toBe("publicNowHelp");
   });
 
   it("holds back, on every site, a description whose links written out come to more than any site takes", () => {

@@ -23,6 +23,7 @@ import type { RemoteModelDetails } from "./remoteIndex";
 import { signedGet } from "./signedFetch";
 import { withModel } from "../modelFiles/lane";
 import { stagingDir } from "../modelFiles/staging";
+import { standsFor } from "../services/modelPages";
 
 /** A partner's model copied into a viewer's library: its files, pictures and description fetched through this instance,
  *  made into a model of the viewer's own, and marked with where it came from (`Print.remoteSource`), so it says so and
@@ -71,14 +72,12 @@ export async function libraryCopyOfRemote(
   userId: string,
   model: Pick<RemoteModel, "apId" | "details">,
 ): Promise<string | null> {
-  const site = detailsOf(model)?.importedFrom;
+  const details = detailsOf(model);
+  const pages = [details?.importedFrom, details?.filesFrom].flatMap((page) => page ?? []);
   const found = await prisma.print.findFirst({
     where: {
       userId,
-      OR: [
-        { remoteSource: { path: ["apId"], equals: model.apId } },
-        ...(site ? [{ sourceProvider: site.provider, sourceExternalId: site.externalId }] : []),
-      ],
+      OR: [{ remoteSource: { path: ["apId"], equals: model.apId } }, ...(pages.length ? [standsFor(pages)] : [])],
     },
     select: { id: true },
   });
@@ -284,6 +283,8 @@ async function makeCopy(
         authorId: author?.id ?? null,
         sourceProvider: site?.provider ?? null,
         sourceExternalId: site?.externalId ?? null,
+        filesProvider: site ? details?.filesFrom?.provider : null,
+        filesExternalId: site ? details?.filesFrom?.externalId : null,
         unfillableGaps: site ? details?.unfillableGaps : [],
         generatorScriptWithheld: details?.generatorScriptWithheld ?? false,
         // As its owner's library had it, none included; from a partner too old to say, or one that hasn't read it

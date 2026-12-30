@@ -149,6 +149,8 @@ const providerKeys = [
   "couldNotGetMakerworldFile",
   "makerworldCaptchaMessage",
   "makerworldDownloadLimit",
+  "makerworldPrintOnly",
+  "makerworldFailedInRow",
   "guidedImportAborted",
   "couldNotReadMakerworldProfiles",
   "makerworldTabClosed",

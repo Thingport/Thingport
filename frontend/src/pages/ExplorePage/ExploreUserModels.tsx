@@ -12,6 +12,7 @@ import type { PreviewMode } from "../../api/settings";
 import { SocialOffError, socialApi } from "../../api/social";
 import { CardSkeletons } from "../../components/media/CardSkeleton";
 import { cardGridSx } from "../../components/media/cardGrid";
+import ModelGrid from "../../components/media/ModelGrid";
 import type { ResolvedTheme } from "../../constants/settingsOptions";
 import { useInfiniteScroll } from "../../hooks/useInfiniteScroll";
 import { useRememberedList } from "../../hooks/useRememberedList";
@@ -222,10 +223,13 @@ export default function ExploreUserModels({
   }
   return (
     <Stack spacing={2}>
-      <Box sx={cardGridSx(5)}>
-        {items.map((item) => (
+      <ModelGrid
+        items={items}
+        maxColumns={5}
+        loadingMore={loadingMore}
+        sentinelRef={hasMore && !failed && !refreshFailed ? sentinelRef : null}
+        renderCard={(item) => (
           <ModelCard
-            key={item.id}
             item={item}
             theme={theme}
             previewMode={previewMode}
@@ -235,10 +239,9 @@ export default function ExploreUserModels({
             onUnauthorized={onUnauthorized}
             viewer={viewer}
           />
-        ))}
-        {loadingMore && <CardSkeletons count={5} />}
-      </Box>
-      {failed || refreshFailed ? (
+        )}
+      />
+      {(failed || refreshFailed) && (
         <Stack direction="row" alignItems="center" justifyContent="center" spacing={1} sx={{ color: "text.secondary" }}>
           <Typography variant="body2">{t("models:explore.modelsLoadFailed")}</Typography>
           <Button
@@ -252,8 +255,6 @@ export default function ExploreUserModels({
             {t("common:retry")}
           </Button>
         </Stack>
-      ) : (
-        hasMore && <Box ref={sentinelRef} sx={{ height: 1 }} />
       )}
     </Stack>
   );

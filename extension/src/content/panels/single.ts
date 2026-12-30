@@ -9,6 +9,7 @@ import { IMPORT_PAUSED, request, type ResolvedDownload } from "../../shared/mess
 import { ctx } from "../context";
 import {
   isMakerworldBlockingError,
+  MakerworldPrintOnlyError,
   resolveMakerworldDownloadUrl,
   resolveMakerworldProfileDownload,
 } from "../../providers/makerworld/downloadResolver";
@@ -31,7 +32,7 @@ import {
   SITE_NAMES,
   zipFilesPhrases,
 } from "./funStatus";
-import { MANIFESTS, manifestOf } from "../../providers/index.generated";
+import { MANIFESTS, manifestOf, type ProviderId } from "../../providers/index.generated";
 
 // Several profile resolutions in a quick burst still look automated to MakerWorld.
 const PROFILE_GAP_MS = 2000;
@@ -322,13 +323,20 @@ function completeHtml(): string {
   `;
 }
 
+/** The site the library's model gets its missing details from: the page's, unless another is its main source. */
+function gapsProvider(): ProviderId {
+  const { library, classification } = ctx();
+  const from = library?.gapsFrom;
+  return from && Object.hasOwn(SITE_NAMES, from) ? (from as ProviderId) : classification.provider;
+}
+
 /** Everything's imported, but the library model has empty details the source can fill. */
 function fillGapsHtml(): string {
-  const { library, classification } = ctx();
+  const { library } = ctx();
   const gaps = library?.gaps ?? [];
   return `
     ${modelHeadHtml(t("inLibrary"))}
-    <div class="tg-hint">${t("fillGapsHint", { gaps: escapeHtml(gapList(gaps)), site: SITE_NAMES[classification.provider] })}</div>
+    <div class="tg-hint">${t("fillGapsHint", { gaps: escapeHtml(gapList(gaps)), site: SITE_NAMES[gapsProvider()] })}</div>
     ${fillGapsButtonHtml()}
     <a class="tg-btn tg-btn--secondary" href="${escapeHtml(libraryModelLink())}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("openModelInThingport"))}</a>
   `;
@@ -337,10 +345,10 @@ function fillGapsHtml(): string {
 /** Fills the library model's empty details and images from its source. Never overwrites anything
  *  and never adds files: which print profiles a model holds is the import's choice. */
 async function runFillGaps(): Promise<void> {
-  const { library, classification } = ctx();
+  const { library } = ctx();
   if (!library?.printId) return;
-  const site = SITE_NAMES[classification.provider];
-  renderFunStatus(fillingGapsPhrases(classification.provider));
+  const site = SITE_NAMES[gapsProvider()];
+  renderFunStatus(fillingGapsPhrases(gapsProvider()));
   try {
     const result = await api<FillGapsResult>("POST", `/print/${library.printId}/fill-gaps`);
     library.gaps = [];
@@ -505,7 +513,8 @@ async function runOwlcadImport(collectionId: string | null): Promise<void> {
  *  lets go. The backend's errors arrive as plain text, hence the message check. */
 function renderBlockedError(err: unknown, scope: ProfileScope, collectionId: string | null): void {
   const blocked =
-    isMakerworldBlockingError(err) || (err instanceof Error && /captcha|download limit/i.test(err.message));
+    (isMakerworldBlockingError(err) && !(err instanceof MakerworldPrintOnlyError)) ||
+    (err instanceof Error && /captcha|download limit/i.test(err.message));
   if (!blocked || !ctx().canQueue) {
     renderPanel(errorHtml(err));
     return;
@@ -526,7 +535,7 @@ function withPuzzle(
   });
 }
 
-/** Null lets the backend resolve it; a CAPTCHA or the download limit would stop it too. */
+/** Null lets the backend resolve it; a CAPTCHA, the download limit or a print-only licence would stop it too. */
 function nullUnlessBlocking(err: unknown): null {
   if (isMakerworldBlockingError(err)) throw err;
   return null;

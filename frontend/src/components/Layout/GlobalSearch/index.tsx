@@ -59,6 +59,7 @@ import { printsApi, type Print } from "../../../api/prints";
 import { socialApi, type RemoteModelCard } from "../../../api/social";
 import { IMPORT_PROVIDER_INFO } from "../../../constants/importProviders";
 import { SUPPORTED_LANGUAGES } from "../../../constants/languages";
+import { useChangeLanguage } from "../../../hooks/useChangeLanguage";
 import LanguageFlag from "../../LanguageFlag";
 import { copyText } from "../../../utils/clipboard";
 import { detectImportProvider } from "../../../utils/importLinkDetection";
@@ -198,7 +199,8 @@ export default function GlobalSearch({
   isAdmin,
   trigger = "button",
 }: Props) {
-  const { t, i18n } = useTranslation(["app", "common", "models"]);
+  const { t } = useTranslation(["app", "common", "models"]);
+  const changeLanguage = useChangeLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -471,7 +473,7 @@ export default function GlobalSearch({
       label: t("app:search.commands.language", { name: label }),
       keywords: ["language", "kalba", ...`${englishName} ${label}`.toLowerCase().split(" ")],
       icon: <LanguageFlag code={code} height={12} />,
-      run: () => void i18n.changeLanguage(code),
+      run: () => changeLanguage(code),
     })),
     {
       id: "configuration",

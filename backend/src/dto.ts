@@ -1,5 +1,4 @@
 import { storedFormat, type ThreeMfFormat } from "./adapter";
-import fs from "node:fs";
 import { readNotificationMessage, type NotificationMessage } from "./services/notificationMessage";
 import { LIKES_ID_PREFIX, PROVIDER_IDS, type ProviderId } from "./providers/index.generated";
 import { syncLikesUsername } from "./providers/names";
@@ -20,20 +19,25 @@ import type {
   PrintFile,
   User,
 } from "@prisma/client";
-import type { AssetHome } from "./services/modelAssets";
+import {
+  assetVersion,
+  COLOR_RENDER_FILE_TAG,
+  galleryImageFile,
+  lookAtAssets,
+  plateGlbFile,
+  plateRenderFile,
+  plateThumbFile,
+  type AssetFile,
+  type AssetHome,
+  type AssetsSeen,
+} from "./services/modelAssets";
 import type { SiteFilesRestore } from "./services/missingFilesService";
 import type { PrintProfileOut } from "./services/printProfileService";
 import type { SiteLinkOut } from "./services/siteLinkService";
 import { plateThumbPath } from "./services/printService";
-import { previewImageExists, previewImagePath } from "./services/previewImageService";
+import { previewImagePath } from "./services/previewImageService";
 import { preparedFilename } from "./services/preparedPrint";
-import {
-  canRenderModelImage,
-  modelColorImagePath,
-  modelImagePath,
-  modelPreviewGlbExists,
-  modelPreviewGlbPath,
-} from "./services/modelPreviewCache";
+import { canRenderModelImage } from "./services/modelPreviewCache";
 import { buildImportSourceUrl } from "./sources/sourceUrls";
 import { openSourceGaps, type SourceGap } from "./services/sourceGaps";
 import { licenseOut, type LicenseOut } from "./services/licenseService";
@@ -45,8 +49,9 @@ import type { LineOut, OwnQueue, QueueJobRow, QueueJobView } from "./services/im
 import type { ImportOutcome } from "./services/modelNotifications";
 import { capsOf, kindOfStored, type Caps, type FileRole, type Kind } from "./files/kinds";
 import { withPlace } from "./modelFiles/pending";
-import { authorProfileUrl, storedProfilePage } from "./services/authorProfileUrl";
+import { authorPage } from "./services/authorProfileUrl";
 import { primaryFile } from "./modelFiles/standAlone";
+import { filesPageOf } from "./services/modelPages";
 
 export type UserOut = {
   id: string;
@@ -92,7 +97,22 @@ export type AuthorOut = {
   /** When the row was made. An author deleted with their last model and imported again is a new row whose version
    *  starts over, so copies are ordered by this first. */
   created_at: string;
+  /** On the author's own endpoints: them on each site they're joined on (services/authorSites.ts), this one first. */
+  sites?: AuthorSiteOut[];
 };
+
+/** One of the sites an author is on, with what that site says of them. */
+export type AuthorSiteOut = Pick<
+  AuthorOut,
+  "id" | "provider" | "name" | "handle" | "bio" | "bio_translated" | "links" | "profile_url" | "avatar_url"
+> & {
+  /** How many of the user's models are from them there. */
+  model_count: number;
+};
+
+/** A model's author as read for toPrintOut: with the one shown for them, if they're joined with another site's. */
+export type AuthorWithMain = Author & { main: Author | null };
+export const AUTHOR_WITH_MAIN = { include: { main: true } } as const;
 
 export function toAuthorOut(author: Author, isLinked = false): AuthorOut {
   return {
@@ -107,12 +127,7 @@ export function toAuthorOut(author: Author, isLinked = false): AuthorOut {
     avatar_url: author.avatarUrl,
     background_url: author.backgroundUrl,
     is_linked: isLinked,
-    // Never from links an admin edited: those aren't the site's, and the page the provider builds from the id stays.
-    // A stored one only if it's a creator's page on the site: the migration copied an old import's first link, which
-    // wasn't always one.
-    profile_url:
-      storedProfilePage(author.provider, author.profileUrl) ??
-      authorProfileUrl({ ...author, links: author.linksEdited ? [] : author.links }),
+    profile_url: authorPage(author),
     version: author.version,
     created_at: author.createdAt.toISOString(),
   };
@@ -299,6 +314,8 @@ export type PrintOut = {
   // source_url is the reconstructed original model page.
   source_provider: string | null;
   source_url: string | null;
+  /** The site its files came from: source_provider, unless its owner made another page its main source since. */
+  files_provider: string | null;
   /** What "Fetch missing details" could still fill. Null where the preview images weren't
    *  loaded (list endpoints), since an images gap can't be told without them. */
   source_gaps: SourceGap[] | null;
@@ -362,40 +379,55 @@ export type CategoryOut = {
   [K in ProviderId as `${K}_cat_ids`]: string;
 };
 
-/** `url` versioned by the file's mtime; null when it isn't there. One stat, as a storage move can take the file
- *  away between an existence check and a second look. */
-function versionedUrl(file: string, url: string): string | null {
-  try {
-    return `${url}?v=${fs.statSync(file).mtimeMs}`;
-  } catch {
-    return null;
-  }
+/** `url` versioned by when the picture was last changed; null when it isn't there. */
+function versionedUrl(home: AssetHome, file: AssetFile, url: string, seen?: AssetsSeen): string | null {
+  const version = assetVersion(home, file, seen);
+  return version === null ? null : `${url}?v=${version}`;
 }
 
-/** `home`, here and below, is the model's Print.assetsPath. */
-export function plateThumbUrl(plateId: string, home: AssetHome): string | null {
-  return versionedUrl(plateThumbPath(plateId, home), `/plate/${plateId}/thumb.jpg`);
+/** `home`, here and below, is the model's Print.assetsPath, and `seen` what a look at the pictures of everything in the
+ *  answer found (lookAtPictures): without it each is looked for on the disk there and then. */
+export function plateThumbUrl(plateId: string, home: AssetHome, seen?: AssetsSeen): string | null {
+  return versionedUrl(home, plateThumbFile(plateId), `/plate/${plateId}/thumb.jpg`, seen);
 }
 
-function previewGlbUrl(plate: Plate, home: AssetHome): string | null {
+function previewGlbUrl(plate: Plate, home: AssetHome, seen?: AssetsSeen): string | null {
   const url = `/plate/${plate.id}/preview.glb`;
-  if (!modelPreviewGlbExists(plate.id, home)) {
-    // Hand out the URL even with no cache yet: requesting it is what triggers generation.
-    return plate.filename.toLowerCase().endsWith(".3mf") ? url : null;
-  }
-  // Packing it smaller changes it in place, so the version follows the file; one gone since (moved with its model,
-  // say) is handed out unversioned, as before it was drawn.
-  return versionedUrl(modelPreviewGlbPath(plate.id, home), url) ?? url;
+  // Packing it smaller changes it in place, so the version follows the file. A 3MF's is handed out even with no cache
+  // yet: requesting it is what triggers generation.
+  const made = versionedUrl(home, plateGlbFile(plate.id), url, seen);
+  return made ?? (plate.filename.toLowerCase().endsWith(".3mf") ? url : null);
 }
 
 /** The plate's grey render for the browser to tint; unversioned until it exists, as asking for it queues it. */
-export function renderUrl(plate: { id: string; filename: string }, home: AssetHome): string | null {
+export function renderUrl(plate: { id: string; filename: string }, home: AssetHome, seen?: AssetsSeen): string | null {
   if (!canRenderModelImage(plate.filename)) return null;
   const url = `/plate/${plate.id}/render.png`;
-  return versionedUrl(modelImagePath(plate.id, home, "render"), url) ?? url;
+  return versionedUrl(home, plateRenderFile(plate.id), url, seen) ?? url;
 }
 
-export function toPlateOut(printId: string, plate: Plate, home: AssetHome): PlateOut {
+/** Whether the plate was drawn in colours of its own. */
+export function hasOwnColors(plateId: string, home: AssetHome, seen?: AssetsSeen): boolean {
+  return assetVersion(home, plateRenderFile(plateId, COLOR_RENDER_FILE_TAG), seen) !== null;
+}
+
+/** Looks for every picture toPrintOut names of these models at once. */
+export function lookAtPictures(
+  models: { home: AssetHome; plates: { id: string }[]; images: { id: string }[] }[],
+): Promise<AssetsSeen> {
+  return lookAtAssets(
+    models.flatMap(({ home, plates, images }) => [
+      ...images.map((image) => ({ home, file: galleryImageFile(image.id) })),
+      ...plates.flatMap(({ id }) =>
+        [plateThumbFile(id), plateGlbFile(id), plateRenderFile(id), plateRenderFile(id, COLOR_RENDER_FILE_TAG)].map(
+          (file) => ({ home, file }),
+        ),
+      ),
+    ]),
+  );
+}
+
+export function toPlateOut(printId: string, plate: Plate, home: AssetHome, seen?: AssetsSeen): PlateOut {
   const kind = kindOfStored(plate.filename);
   return {
     id: plate.id,
@@ -406,11 +438,11 @@ export function toPlateOut(printId: string, plate: Plate, home: AssetHome): Plat
     mime: plate.mime,
     size: plate.size,
     url: `/print/${printId}/plate/${plate.id}/file/${encodeURIComponent(plate.filename)}`,
-    thumb_url: plateThumbUrl(plate.id, home),
+    thumb_url: plateThumbUrl(plate.id, home, seen),
     thumb_generated: plate.thumbGenerated,
-    preview_glb_url: previewGlbUrl(plate, home),
-    render_url: renderUrl(plate, home),
-    own_colors: modelColorImagePath(plate.id, home) !== null,
+    preview_glb_url: previewGlbUrl(plate, home, seen),
+    render_url: renderUrl(plate, home, seen),
+    own_colors: hasOwnColors(plate.id, home, seen),
     profile_id: plate.sourceInstanceId ?? null,
     format: storedFormat(plate.format),
     content_kind: kind,
@@ -432,13 +464,13 @@ export function printCover(
   return null;
 }
 
-export function previewImageUrl(id: string, home: AssetHome): string | null {
-  return versionedUrl(previewImagePath(id, home), `/preview-image/${id}/file.jpg`);
+export function previewImageUrl(id: string, home: AssetHome, seen?: AssetsSeen): string | null {
+  return versionedUrl(home, galleryImageFile(id), `/preview-image/${id}/file.jpg`, seen);
 }
 
 /** The image at card size, which asking for makes. Versioned by the image it's made from: an id's image never changes. */
-export function galleryThumbUrl(id: string, home: AssetHome): string | null {
-  return versionedUrl(previewImagePath(id, home), `/preview-image/${id}/thumb.jpg`);
+export function galleryThumbUrl(id: string, home: AssetHome, seen?: AssetsSeen): string | null {
+  return versionedUrl(home, galleryImageFile(id), `/preview-image/${id}/thumb.jpg`, seen);
 }
 
 /**
@@ -446,18 +478,22 @@ export function galleryThumbUrl(id: string, home: AssetHome): string | null {
  * so putting another first changes what its card shows. Null where the gallery is empty or holds only our own render;
  * the first plate's thumbnail is the model's then. `cover` is the gallery's first image.
  */
-export function coverThumbUrl(cover: { id: string; generated: boolean } | undefined, home: AssetHome): string | null {
-  return cover && !cover.generated ? galleryThumbUrl(cover.id, home) : null;
+export function coverThumbUrl(
+  cover: { id: string; generated: boolean } | undefined,
+  home: AssetHome,
+  seen?: AssetsSeen,
+): string | null {
+  return cover && !cover.generated ? galleryThumbUrl(cover.id, home, seen) : null;
 }
 
 /** The gallery's first image that's there, of `images` in their order: the one a card goes by, as toPrintOut leaves
  *  out an image whose file is gone. */
-export function galleryCover<T extends { id: string }>(images: T[], home: AssetHome): T | undefined {
-  return images.find((image) => previewImageExists(image.id, home));
+export function galleryCover<T extends { id: string }>(images: T[], home: AssetHome, seen?: AssetsSeen): T | undefined {
+  return images.find((image) => assetVersion(home, galleryImageFile(image.id), seen) !== null);
 }
 
-export function toPreviewImageOut(image: PreviewImage, home: AssetHome): PreviewImageOut | null {
-  const url = previewImageUrl(image.id, home);
+export function toPreviewImageOut(image: PreviewImage, home: AssetHome, seen?: AssetsSeen): PreviewImageOut | null {
+  const url = previewImageUrl(image.id, home, seen);
   if (!url) return null;
   return { id: image.id, position: image.position, url, generated: image.generated };
 }
@@ -507,14 +543,15 @@ export function toPrintOut(
   plates: Plate[],
   files: PrintFile[],
   preparedFile: PrintFile | null,
-  author?: Author | null,
+  author?: AuthorWithMain | null,
   previewImages?: PreviewImage[],
   category?: Category | null,
   aiSuggestion?: PrintOut["ai_suggestion"],
   aiDescription?: Pick<PrintOut, "ai_description_suggestion" | "ai_description_original">,
+  seen?: AssetsSeen,
 ): PrintOut {
   const sortedPlates = plates.toSorted((a, b) => a.position - b.position);
-  const plateOuts = sortedPlates.map((p) => toPlateOut(print.id, p, print.assetsPath));
+  const plateOuts = sortedPlates.map((p) => toPlateOut(print.id, p, print.assetsPath, seen));
   // One still "pending" is a save under way, with no file yet.
   const placed = withPlace(files);
   const supporting = placed.filter((f) => f.role === "SUPPORTING");
@@ -536,10 +573,10 @@ export function toPrintOut(
     placed.reduce((sum, f) => sum + (f.role === "LICENSE" ? 0 : f.size), 0);
   const previewImageOuts = (previewImages ?? [])
     .toSorted((a, b) => a.position - b.position)
-    .map((image) => toPreviewImageOut(image, print.assetsPath))
+    .map((image) => toPreviewImageOut(image, print.assetsPath, seen))
     .filter((img): img is PreviewImageOut => img !== null);
 
-  const coverThumb = coverThumbUrl(previewImageOuts[0], print.assetsPath);
+  const coverThumb = coverThumbUrl(previewImageOuts[0], print.assetsPath, seen);
 
   let prepared: PreparedPrintOut | null = null;
   let slicerUrl: string | null = null;
@@ -592,7 +629,7 @@ export function toPrintOut(
     title: print.title,
     notes: print.notes,
     creator: print.creator,
-    author: author ? toAuthorOut(author) : null,
+    author: author ? toAuthorOut(author.main ?? author) : null,
     tags: print.tags,
     category_id: print.categoryId,
     category_name: category?.name ?? null,
@@ -643,6 +680,7 @@ export function toPrintOut(
     is_favorite: print.favoritedAt !== null,
     source_provider: print.sourceProvider,
     source_url: buildImportSourceUrl(print.sourceProvider, print.sourceExternalId),
+    files_provider: filesPageOf(print)?.provider ?? null,
     source_gaps: previewImages ? openSourceGaps(print, previewImages) : null,
     owner: null,
     library_copy_id: null,

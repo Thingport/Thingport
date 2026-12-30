@@ -45,6 +45,7 @@ import { formatFileSize } from "../../utils/fileSize";
 import SupportingFilesPanel from "./SupportingFilesPanel";
 import type { CleanupChoices } from "./useStorageCleanup";
 import { useSupportingCleanup } from "./useSupportingCleanup";
+import type { Translate } from "../../i18n/translate";
 
 type Props = {
   /** null where storage couldn't be measured: then there's nothing to free from here, only a run's progress to show. */
@@ -354,7 +355,7 @@ export default function FreeUpSpaceDialog({
   );
 }
 
-function taskSummary(task: StorageCleanupTask, t: (key: string, options?: Record<string, unknown>) => string): string {
+function taskSummary(task: StorageCleanupTask, t: Translate): string {
   if (task.status === "queued") return t("adminSettings.freeSpace.queued");
   const parts = [t("adminSettings.freeSpace.freed", { size: formatFileSize(task.freed) })];
   if (task.status === "running" && task.total)

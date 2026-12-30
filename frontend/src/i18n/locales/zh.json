@@ -8,7 +8,9 @@
       "apiUnreachable": "无法连接 API。请确认 API 容器正在运行且可以访问。",
       "backToLibrary": "返回模型库",
       "backToTop": "返回顶部",
-      "sessionExpired": "你的会话已过期。请重新登录。"
+      "sessionExpired": "你的会话已过期。请重新登录。",
+      "loadFailed": "无法加载 Thingport 的这一部分。",
+      "reload": "重新加载"
     },
     "auth": {
       "subtitle": "登录以继续",
@@ -254,6 +256,10 @@
               "title": "模型库统计",
               "description": "你的各项总数，以及浏览最多、打印最多和最新的模型。"
             },
+            "find_duplicate_models": {
+              "title": "查找重复模型",
+              "description": "查找包含相同文件的模型。"
+            },
             "list_model_files": {
               "title": "列出模型的文件",
               "description": "查看某个模型的文件，以便获取其中一个。"
@@ -305,6 +311,14 @@
             "delete_model": {
               "title": "删除模型",
               "description": "永久删除模型及其文件和图片。"
+            },
+            "merge_duplicate_models": {
+              "title": "合并重复模型",
+              "description": "把重复模型合并到保留的模型中并删除它们。"
+            },
+            "dismiss_duplicate_models": {
+              "title": "标记为不是重复模型",
+              "description": "记住这些模型不是重复模型。"
             },
             "create_category": {
               "title": "创建分类",
@@ -447,7 +461,8 @@
         "subtitle": "选择 Thingport 各处使用的语言。",
         "search": "搜索语言",
         "noMatch": "没有匹配的语言",
-        "translated": "已翻译 {{percent}}%"
+        "translated": "已翻译 {{percent}}%",
+        "loadFailed": "无法加载该语言。请检查网络连接后重试。"
       },
       "slicer": {
         "failed": "保存失败，请重试。",
@@ -548,6 +563,7 @@
       "clearUnreadConfirm": "删除所有未读通知？此操作无法撤销。",
       "clearSystemConfirm": "删除所有系统通知？它们不会再次发送。此操作无法撤销。",
       "messages": {
+        "newYear": "{{year}} 年新年快乐！",
         "importFailed": "一个模型导入失败",
         "alreadyInLibrary": "“{{name}}”已在你的模型库中",
         "imported": "已导入“{{name}}”",
@@ -556,6 +572,11 @@
         "importRun_other": "已导入 {{done}}/{{count}} 个模型",
         "importRunFrom_other": "已从 {{site}} 导入 {{done}}/{{count}} 个模型",
         "bridgeUpdate": "Thingport Bridge {{version}} 已发布",
+        "backupDone_other": "备份完成：{{count}} 个模型已安全保存",
+        "backupIncomplete_other": "备份完成：{{count}} 个文件无法读取，未包含在内",
+        "restoreFailed": "恢复失败，未做任何更改",
+        "backupFailed": "备份失败",
+        "backupCopyFailed": "有备份未能复制到其他位置",
         "migrateDone_other": "迁移完成：迁入了 {{count}} 个模型",
         "published": "已在 {{site}} 发布：{{title}}",
         "publishDrafted": "{{title}} 的草稿已在 {{site}}",
@@ -568,7 +589,9 @@
         "supportingFilesRemoved_other": "管理员从你的模型中删除了 {{count}} 个附加文件（{{size}}）",
         "storedFileDeleted": "管理员从“{{model}}”删除了 {{name}}",
         "storedEntryRemoved": "管理员从“{{model}}”移除了缺失文件 {{name}} 的条目",
-        "storedFileRestored": "管理员向“{{model}}”恢复了 {{name}}"
+        "storedFileRestored": "管理员向“{{model}}”恢复了 {{name}}",
+        "duplicatesFound_other": "发现 {{count}} 组重复模型",
+        "duplicatesMergedByAdmin_other": "管理员已将 {{count}} 个重复模型合并到“{{name}}”"
       }
     },
     "search": {
@@ -1917,7 +1940,7 @@
         "heading": "AI",
         "connection": {
           "heading": "模型",
-          "subtitle": "Thingport 各项功能使用的 AI：兼容 OpenAI 的服务，或 Claude。",
+          "subtitle": "Thingport 各项功能使用的 AI：兼容 OpenAI 的服务、Claude，或决策模型。",
           "gridHint": "单击 AI 可将其设为默认。双击可编辑或测试，右键单击可查看更多操作。",
           "add": "添加 AI 模型",
           "addTitle": "添加 AI 模型",
@@ -1930,6 +1953,7 @@
           "deleteDefaultMessage": "这是默认 AI。下一个 AI 将成为默认，设置为使用此 AI 的功能也会改用它。",
           "defaultTooltip": "默认 AI · {{host}}",
           "tileTooltip": "{{host}} · 单击设为默认",
+          "decisionTooltip": "{{host}} · 仅用于分类",
           "defaultAria": "{{model}}，{{host}}，默认 AI",
           "defaultStatus": "默认 · {{host}}",
           "emptyTitle": "还没有 AI",
@@ -1963,12 +1987,16 @@
           "saving": "正在检查连接…",
           "failed": "加载或保存 AI 失败。",
           "kind": "类型",
+          "decisionHelp": "决策模型（例如 TypeSafe 的 Jev）不生成文本，而是从列表中选择，并给出其确定程度。它速度快、价格低，但只能用于 AI 分类，也不会说明选择的理由。之后无法将 AI 的类型改为决策模型，也无法从决策模型改为其他类型。",
           "kinds": {
             "openai": "兼容 OpenAI",
-            "anthropic": "Claude"
+            "anthropic": "Claude",
+            "decision": "决策模型"
           },
           "baseUrlHintClaude": "除非你通过代理访问 Claude，否则保持不变。",
+          "baseUrlHintDecision": "TypeSafe: https://api.typesafe.ai/v1 · OpenRouter: https://openrouter.ai/api/v1",
           "keyRequiredClaude": "必填：Anthropic API 密钥，可在 console.anthropic.com 的 API keys 中获取。",
+          "keyRequiredDecision": "必填：TypeSafe 或 OpenRouter 的 API 密钥，取决于所填地址。",
           "modelsNeedKey": "输入 API 密钥后才能列出它可以使用的模型。",
           "effortClaude": "思考强度",
           "effortClaudeHint": "Claude 回答前思考的程度。越低越快、越便宜，这些任务很少需要高于“低”的强度。",
@@ -2006,6 +2034,7 @@
         "suggest": "给出建议供审核",
         "auto": "自动应用",
         "threshold": "自动应用的置信度阈值",
+        "suggestOnly": "决策模型目前只给出建议：其置信度无法与其他 AI 的相比较。",
         "onImport": "为新导入的模型分类",
         "sendImage": "发送第一张预览图片",
         "save": "保存设置",
@@ -2018,14 +2047,50 @@
         "autoHint": "原始描述会被保留，因此已应用的描述可以在“管理”中还原。",
         "onImport": "为每个新导入的模型优化描述",
         "whatAiDoes": "AI 会做什么",
-        "needsImage": "（需要发送预览图片）",
+        "needsImage": "需要发送预览图片",
         "actions": {
-          "remove_self_promotion": "移除自我推广内容（指向作者页面或其他模型的链接）",
-          "remove_unrelated": "移除其他无关信息（例如求助力的请求）",
-          "translate": "将其他语言的描述翻译成英文",
-          "generate_missing": "尝试为没有描述的模型撰写描述",
-          "fix_spelling": "修正明显的拼写错误",
-          "improve_formatting": "改进排版"
+          "translate": {
+            "title": "翻译",
+            "hint": "统一翻译成一种语言，对所有人生效"
+          },
+          "remove_self_promotion": {
+            "title": "移除自我推广",
+            "hint": "推广性的链接和提及"
+          },
+          "remove_unrelated": {
+            "title": "移除无关请求",
+            "hint": "点赞、助力、关注、评论"
+          },
+          "fix_spelling": {
+            "title": "修正拼写",
+            "hint": "仅限明显错误"
+          },
+          "improve_formatting": {
+            "title": "改进排版",
+            "hint": "段落清晰"
+          },
+          "generate_missing": {
+            "title": "撰写缺失的描述",
+            "hint": "根据标题、标签和图片"
+          },
+          "instructions": {
+            "title": "自定义指令",
+            "hint": "希望 AI 做的其他事情"
+          }
+        },
+        "options": {
+          "to": "翻译成",
+          "toLabel": "翻译成",
+          "keep": "保持原样",
+          "promo_author_pages": "作者主页和店铺",
+          "promo_social": "社交媒体和打赏",
+          "promo_other_models": "作者的其他模型",
+          "format_lists": "列表",
+          "format_headings": "标题",
+          "length": "长度",
+          "short": "简短",
+          "detailed": "详细",
+          "instructionsPlaceholder": "例如：把打印设置放在最前面"
         },
         "runTitle": "优化描述",
         "runHint": "检查每个模型的描述。自上次检查以来没有新内容的模型会被跳过。",
@@ -2245,6 +2310,7 @@
           "model_edited": "编辑模型",
           "model_reimported": "获取缺失的详情",
           "model_linked": "将模型关联到模型网站",
+          "main_source_changed": "已更改主要来源",
           "site_link_added": "已添加其他网站的链接",
           "site_link_removed": "已移除其他网站的链接",
           "model_published": "已发布到网站",
@@ -2302,12 +2368,24 @@
           "migration_started": "开始迁移",
           "migration_export_created": "创建迁移令牌",
           "migration_export_revoked": "撤销迁移令牌",
+          "backup_created": "创建了备份",
+          "backup_downloaded": "下载了备份",
+          "backup_deleted": "删除了备份",
+          "backup_uploaded": "找回了备份文件",
+          "backup_restored": "恢复了备份",
+          "backup_settings_changed": "更改了备份设置",
+          "backup_place_added": "添加了备份位置",
+          "backup_place_changed": "更改了备份位置",
+          "backup_place_removed": "断开了备份位置",
           "migration_export_read": "被另一个实例复制",
           "achievement_settings_changed": "更改成就设置",
           "storage_cleanup_started": "开始释放空间",
           "photos_per_model_changed": "更改每个模型保留的图片数",
           "import_supporting_files_changed": "更改每个模型保留的网站文件量",
-          "storage_file_changed": "更改了存储的文件"
+          "storage_file_changed": "更改了存储的文件",
+          "share_link_settings_changed": "更改分享链接设置",
+          "share_link_created": "创建分享链接",
+          "share_link_deleted": "删除分享链接"
         },
         "authorsLinked": "已关联 {{count}} 个模型",
         "descriptionsRefetched": "{{email}}：{{total}} 条描述中有 {{updated}} 条已更改",
@@ -2345,7 +2423,9 @@
           "forget": "从“{{model}}”移除了 {{name}} 的条目",
           "restoreWaiting": "“{{model}}”的 {{name}} 等待 Thingport Grab 下次访问",
           "restoreLeft": "{{name}} 没有取回到“{{model}}”。{{reason}}"
-        }
+        },
+        "shareLinksOn": "分享链接已开启",
+        "shareLinksOff": "分享链接已关闭"
       },
       "rendering": {
         "heading": "渲染",
@@ -2463,6 +2543,8 @@
         "groupSize": "{{group}} {{size}}",
         "missing": "缺失",
         "missingCount": "缺失：{{files}}",
+        "duplicates": "重复模型",
+        "duplicatesCount": "重复模型：{{sets}}",
         "missingFromStorage": "存储中缺失",
         "origin": {
           "import": "来自 {{site}}",
@@ -3056,6 +3138,237 @@
           "infoOff": "开启后，每个人都会获得自己已经达成的成就。关闭后，成就会被隐藏并保留。",
           "saveFailed": "无法保存成就设置。",
           "loadFailed": "无法加载成就设置。"
+        },
+        "shareLinks": {
+          "label": "分享链接",
+          "summary": "允许用户创建链接，让任何人无需账号即可打开他们的某个模型。",
+          "infoTitle": "分享链接",
+          "infoPage": "链接会打开仅含该模型的页面，无法由此访问此 Thingport 实例上的其他内容。",
+          "infoChoices": "创建链接的人可选择是否允许下载以及何时到期。",
+          "infoAddress": "如果设置了实例的公开地址，链接会使用它，否则使用创建者当前所用的地址。你网络之外的人需要一个他们能访问的地址。",
+          "infoIndependent": "独立开关：关闭社交功能时也能使用。",
+          "infoOff": "关闭后，所有链接立即失效。链接会保留，重新开启后恢复。",
+          "saveFailed": "无法保存分享链接设置。",
+          "loadFailed": "无法加载分享链接设置。",
+          "listHeading": "所有人的分享链接"
+        }
+      },
+      "backups": {
+        "heading": "备份",
+        "loadFailed": "无法加载备份。",
+        "failed": "{{time}} 的备份失败了。",
+        "ready": "备份已就绪",
+        "file": {
+          "title": "单个备份文件",
+          "help": "第一次备份会复制全部内容，之后只添加新增和更改的文件，但每个备份都是完整的。",
+          "text": "所有模型、照片、账户和设置都在一个文件中，可存放在安全的地方。",
+          "about": "约 {{size}}",
+          "create": "创建文件"
+        },
+        "auto": {
+          "title": "自动备份",
+          "text": "将新增和更改的模型复制到此服务器上的文件夹。",
+          "on": "开启",
+          "off": "关闭",
+          "dailyAt": "每天 {{time}}",
+          "weeklyAt": "每周：{{day}} {{time}}",
+          "keeps": "保留 {{number}} 个",
+          "settings": "设置",
+          "setUp": "开始设置",
+          "textPlaces": "将新增和更改的模型复制到您选择的每个位置。"
+        },
+        "settings": {
+          "schedule": "计划",
+          "scheduleHelp": "备份进行时可以照常使用。",
+          "off": "关闭",
+          "daily": "每天",
+          "weekly": "每周",
+          "day": "星期",
+          "time": "时间",
+          "keep": "保留的备份数",
+          "keepHelp": "较旧的自动备份会被删除。您手动创建的备份会一直保留，直到您删除。",
+          "folderHelp": "备份包含账户和模型网站的登录信息，请妥善保管。",
+          "free": "剩余 {{size}}。"
+        },
+        "sameDisk": {
+          "text": "备份与模型库在同一块磁盘上，磁盘损坏时两者都会丢失。",
+          "action": "使用其他磁盘",
+          "add": "添加其他位置"
+        },
+        "running": {
+          "looking": "正在查找新增和更改的文件…",
+          "files": "正在备份…",
+          "database": "正在保存账户和设置…",
+          "count": "{{done}} / {{total}} 个文件",
+          "bytes": "{{done}} / {{total}}。",
+          "leave": "您可以离开此页面。",
+          "sending": "正在发送到保存位置…"
+        },
+        "list": {
+          "models_other": "{{count}} 个模型",
+          "unreadable_other": "{{count}} 个文件无法读取，未包含在内",
+          "manual": "手动创建",
+          "auto": "自动",
+          "complete": "完整",
+          "added": "新增 {{size}}",
+          "used": "已用 {{size}}",
+          "empty": "还没有备份",
+          "download": "下载",
+          "actions": "备份操作",
+          "delete": "删除",
+          "deleteTitle": "删除此备份？",
+          "deleteConfirm": "您的模型库和其他备份不受影响。",
+          "restore": "恢复",
+          "deleteEverywhere": "它也会从已复制到的所有位置删除。您的模型库和其他备份不受影响。"
+        },
+        "errors": {
+          "no_database": "数据库尚未设置。",
+          "no_dump_tool": "服务器上没有用于保存数据库的 pg_dump。",
+          "dump_failed": "无法保存数据库，原因请查看服务器日志。",
+          "no_space": "存放备份的磁盘已满。",
+          "not_writable": "Thingport 无法写入备份文件夹。",
+          "models_busy": "模型一直在更改，请在空闲时重试。",
+          "migrating": "迁移正在进行，请在完成后重试。",
+          "busy": "已有备份正在进行。",
+          "in_use": "此备份正在使用中，请稍后重试。",
+          "damaged": "此备份已损坏：缺少部分文件。",
+          "unexpected": "出了点问题，详情请查看服务器日志。",
+          "not_a_backup": "这不是 Thingport 备份文件。",
+          "already_here": "此备份已在列表中。",
+          "newer": "此备份来自更新版本的 Thingport，请先更新本实例。",
+          "restore_failed": "无法恢复数据库，因此未做任何更改。原因请查看服务器日志。",
+          "safety_failed": "无法先备份当前模型库，因此未做任何更改。",
+          "storage_unreadable": "存储文件夹的一部分无法读取，因此未做任何更改。具体位置请查看服务器日志。",
+          "upload_gone": "上传已中断，请重新选择文件。",
+          "place_unreachable": "无法访问。请检查地址以及服务是否在线。",
+          "place_denied": "密钥被拒绝。请检查密钥，并确认其具有读取、写入、列出和删除权限。",
+          "place_no_bucket": "没有此名称的存储桶。",
+          "place_region": "该存储桶位于其他区域。",
+          "place_clock": "此服务器的时钟不准确，因此服务拒绝了请求。",
+          "place_full": "该位置空间已满。",
+          "place_failed": "服务返回错误，详情请查看服务器日志。",
+          "place_changed": "此文件夹不是之前连接的那个。",
+          "place_already": "此文件夹已连接。",
+          "place_taken": "另一个 Thingport 实例正在将备份复制到此文件夹。如果在此使用，它将停止复制。",
+          "place_password_needed": "其中的备份已加密，请输入密码。",
+          "place_password": "这不是其中备份的密码。",
+          "place_not_encrypted": "其中的备份未加密。请关闭加密或选择其他文件夹。",
+          "place_address": "这不是有效的地址。",
+          "drive_signed_out": "Google 已让 Thingport 退出登录。请重新登录。",
+          "drive_project": "Google 不接受该项目的 ID 或密钥。请重新下载其文件。",
+          "drive_off": "您的项目未启用 Google Drive。请启用后等待一分钟再试。",
+          "drive_refused": "Google 未授予 Drive 访问权限。请重新打开 Google 并允许访问。",
+          "drive_address": "这不是登录结束时的地址。该地址以 http://localhost 开头。",
+          "drive_expired": "此次登录已过期。请重新打开 Google 并粘贴新地址。",
+          "drive_folder_gone": "此 Google Drive 中没有该文件夹。它可能在回收站中，或由其他账号或项目创建。",
+          "nowhere": "备份必须有保存位置。请先开启另一个位置。"
+        },
+        "restore": {
+          "title": "恢复全部内容？",
+          "goesBack": "所有内容将回到 {{time}}，共 {{models}}。此后新增或更改的内容将丢失。",
+          "signsOut": "Thingport 会重新启动，所有人需要重新登录。",
+          "safety": "先备份当前模型库",
+          "safetyHelp": "以便撤销此操作。",
+          "confirm": "恢复",
+          "fileTitle": "从文件恢复",
+          "fileHelp": "从此页面下载的 .tar 文件，可来自本实例或其他 Thingport 实例。它会加入列表，在您恢复之前不会有任何更改。",
+          "fileText": "找回您下载的备份。",
+          "uploading": "{{done}} / {{total}}。请保持此页面打开。",
+          "checkingFile": "正在检查文件…",
+          "choose": "选择文件",
+          "added": "备份已在列表中，可以恢复"
+        },
+        "restoring": {
+          "title": "正在恢复备份",
+          "text": "接近完成时 Thingport 会短暂无法访问，此页面会自动继续。",
+          "safety": "正在备份当前模型库",
+          "checking": "正在检查备份",
+          "files": "正在复制文件",
+          "database": "正在准备账户和设置",
+          "restarting": "正在就位",
+          "bytes": "{{done}} / {{total}}"
+        },
+        "copying": {
+          "title": "正在复制到 {{place}}",
+          "safe": "备份已安全保存在此服务器上。",
+          "stop": "停止",
+          "stopped": "已停止复制，将在下次备份时继续。",
+          "again": "重试",
+          "failed": "备份未能复制到 {{place}}。"
+        },
+        "places": {
+          "title": "保存到",
+          "help": "每个备份都会复制到已开启的位置，包括您手动创建的备份。关闭某个位置后，其中的备份仍会保留。",
+          "server": "此服务器",
+          "bucket": "S3 存储桶",
+          "in": "位于：{{places}}",
+          "add": "添加位置",
+          "actions": "位置操作",
+          "copyNow": "立即复制",
+          "change": "更改",
+          "disconnect": "断开连接",
+          "disconnectTitle": "断开 {{place}}？",
+          "disconnectConfirm": "其中的备份会保留。重新连接后即可查看和恢复。",
+          "disconnectEncrypted": "其中的备份会保留。要查看和恢复，请使用其密码重新连接。",
+          "encrypted": "已加密",
+          "addTitle": "添加 S3 存储桶",
+          "changeTitle": "更改 S3 存储桶",
+          "service": "服务",
+          "other": "其他",
+          "address": "地址",
+          "bucketName": "存储桶名称",
+          "region": "区域",
+          "regionHelp": "仅当您的服务器使用其他区域时填写。",
+          "folder": "文件夹",
+          "access_key": "访问密钥",
+          "secret_key": "私有密钥",
+          "unchanged": "未更改",
+          "encrypt": "使用密码加密",
+          "encryptHelp": "只有知道密码的人才能打开这些副本。",
+          "encryptWarning": "没有密码，任何人都无法在其他服务器上恢复，包括您自己。",
+          "password": "密码",
+          "passwordHelp": "至少 8 个字符。请勿只保存在此服务器上。",
+          "show": "显示密码",
+          "hide": "隐藏密码",
+          "guide": "设置指南",
+          "connect": "测试并连接",
+          "testSave": "测试并保存",
+          "takeOver": "在此使用",
+          "connected": "已连接。今后备份会复制到 {{place}}。",
+          "connectedFound_other": "已连接，在其中找到 {{count}} 个备份",
+          "driveText": "您自己的 Drive。Thingport 只能看到它创建的文件。",
+          "bucketText": "Amazon、Cloudflare R2、Backblaze B2 或您自己的服务器。",
+          "kindTitle": "备份保存到哪里？",
+          "notHere": "新备份不会留在此服务器上；现有备份在每个位置都有后会从这里删除。恢复时会重新下载。"
+        },
+        "drive": {
+          "again": "重新登录",
+          "step": "第 {{step}} 步，共 {{steps}} 步",
+          "projectTitle": "创建您的 Google 项目",
+          "project1": "打开 Google 的快速设置，并用要使用其 Drive 的账号登录。",
+          "project2": "选择 <b>Desktop app</b>，接受条款并点击 <b>Continue</b>。",
+          "project3": "点击 <b>Download JSON</b>。",
+          "projectOpen": "打开快速设置",
+          "fileTitle": "将文件交给 Thingport",
+          "fileText": "就是您刚下载的文件。此服务器用它向 Google 请求访问权限，文件只保存在这里。",
+          "drop": "将文件拖放到此处",
+          "choose": "选择文件，或拖放到此处",
+          "fileWrong": "这不是 Google 的文件。其文件名以 client_secret 开头。",
+          "webWrong": "此文件属于 Web 应用。请创建 Desktop app 类型的客户端。",
+          "client_id": "客户端 ID",
+          "client_secret": "客户端密钥",
+          "paste": "改为粘贴 ID 和密钥",
+          "enableTitle": "启用 Google Drive",
+          "enableText": "在打开的页面上点击 <b>Enable</b>。不点击也能登录，但无法完成连接。页面已选中您的项目。",
+          "enableOpen": "打开 Google Drive API",
+          "signInTitle": "登录",
+          "signIn1": "打开 Google 并允许访问。",
+          "signIn2": "最后一个页面无法加载。复制其地址并粘贴到这里。",
+          "signInOpen": "打开 Google",
+          "noPage": "无法访问此网站",
+          "noPageText": "这是正常的。请复制上方的地址。",
+          "address": "复制的地址",
+          "next": "下一步"
         }
       },
       "migrate": {
@@ -3271,6 +3584,7 @@
         "errors": {
           "outside": "请提供 {{root}} 内的路径：只会从那里读取旧实例的文件。",
           "busy": "已有一个迁移正在进行。",
+          "backing_up": "备份正在进行，请在完成后重试。",
           "storage_move": "模型文件正在移动中。完成后再开始迁移。",
           "settling": "服务器仍在处理重启前运行的迁移。请过一分钟再试。",
           "plain_dump": "这是纯 SQL 转储。请用 pg_dump 的自定义格式制作：pg_dump -Fc。",
@@ -5487,6 +5801,22 @@
         "done": "完成"
       }
     },
+    "newYear": {
+      "title": "{{name}}，新年快乐！",
+      "titleNoName": "新年快乐！",
+      "wish": "愿你平安，也愿你坚韧，从容迎接 {{year}} 年的一切。",
+      "yours": "你在 Thingport 的 {{year}} 年",
+      "imported": "已导入",
+      "uploaded": "已上传",
+      "created": "已创建",
+      "topDownload": "你下载最多的模型",
+      "downloads_other": "{{count}} 次下载",
+      "empty": "{{year}} 年你的模型库没有新增内容。今年正好来充实它。",
+      "badge": "新徽章：{{name}}",
+      "start": "开启 {{year}} 年",
+      "reopen": "查看你在 Thingport 的 {{year}} 年",
+      "loadFailed": "无法打开新年祝福。"
+    },
     "achievements": {
       "title": "成就",
       "help": "表彰其在 Thingport 中所做之事的徽章。只显示已获得的徽章。",
@@ -5512,16 +5842,22 @@
         "platinum": "铂金",
         "diamond": "钻石",
         "holo": "全息",
-        "secret": "隐藏"
+        "secret": "隐藏",
+        "festive": "节日"
       },
       "groups": {
         "milestones": "里程碑",
         "sites": "网站",
         "tools": "工具",
         "making": "Studio 与同步",
+        "celebrations": "庆典",
         "secrets": "隐藏成就"
       },
       "badges": {
+        "newYear": {
+          "name": "{{year}} 新年",
+          "rule": "在 {{year}} 年 1 月访问 Thingport"
+        },
         "downloads": {
           "name": "下载达人",
           "rule_other": "下载模型 {{count}} 次",
@@ -6359,11 +6695,26 @@
       "badge": "{{provider}}：打开模型页面",
       "addedOn": "添加于 {{date}}",
       "publishedOn": "发布于 {{date}}",
+      "mergedFrom": "来自已合并的重复模型，导入于 {{date}}",
+      "filesFrom": "文件来自此处，{{date}}",
       "menu": "{{provider}} 链接",
       "open": "在 {{provider}} 中打开",
       "copy": "复制链接",
       "copied": "链接已复制",
       "copyFailed": "无法复制链接",
+      "makeMain": "设为主要来源",
+      "mainChanged": "{{provider}} 现在是主要来源。",
+      "mainBack": "{{provider}} 已恢复为主要来源。",
+      "mainFailed": "无法更改主要来源，请重试。",
+      "mainTaken": "您的另一个模型已从该页面导入。",
+      "takeCredit": "采用其作者和许可协议",
+      "takingCredit": "正在读取 {{provider}} 上的模型页面…",
+      "tookCredit": "作者和许可协议现已采用 {{provider}} 的信息。",
+      "tookAuthor": "作者现已采用 {{provider}} 的信息。该网站未注明许可协议，因此保持不变。",
+      "tookLicense": "许可协议现已采用 {{provider}} 的信息。该网站未注明作者，因此保持不变。",
+      "tookNothing": "{{provider}} 未注明作者和许可协议，因此两者均保持不变。",
+      "takeFailed": "无法从 {{provider}} 采用作者和许可协议：{{reason}}",
+      "undo": "撤销",
       "remove": "移除链接",
       "removeTitle": "移除这个链接？",
       "removeMessage": "{{provider}} 上的模型页面保持不变，只移除这里的链接。",
@@ -6489,7 +6840,11 @@
         "public": "公开",
         "draftHelp": "以草稿形式留在 {{site}}，包含第一个打印配置，供你在那里完成。",
         "privateHelp": "{{site}} 检查后只对你发布。准备好后在那里设为公开。",
+        "unlisted": "不公开列出",
+        "unlistedHelp": "不会出现在 {{site}} 的列表和搜索中，但任何拥有链接的人都能打开。准备好后，可在该网站上将其公开。届时其链接会改变。",
         "publicHelp": "{{site}} 会先审核公开模型再让其他人看到：需要更长时间，并要求每个打印件的真实照片。",
+        "publicNowHelp": "{{site}} 不会事先审核模型：所有人都能立即看到。",
+        "files_other": "{{count}} 个文件",
         "measuring": "正在为 {{site}} 检查描述…",
         "before": "发送前还需",
         "summary": "{{title}}: {{profiles}}, {{pictures}}",
@@ -6502,6 +6857,7 @@
         "tagLong": "请缩短超过 {{tagMax}} 个字符的标签",
         "tagCount": "标签最多 {{max}} 个",
         "description": "请填写描述",
+        "descriptionShort": "描述至少需要 {{descriptionMin}} 个字符",
         "descriptionLong": "请将描述缩短至 {{descriptionMax, number}} 个字符以内",
         "descriptionPicturesOnly": "请在描述中添加文字：此 Thingport 实例中的图片和 HTML 标签不会发送到那里",
         "descriptionLinksLong": "请减少或缩短链接和图片：写出每个地址后，描述超过 {{linksMax, number}} 个字符",
@@ -6526,7 +6882,8 @@
         "no-profiles": "{{site}} 只接受带 Bambu Studio 3MF 的模型，而这个模型没有。",
         "license-forbids": "其来源的许可证不允许发布改编作品。",
         "already-there": "它来自 {{site}}。",
-        "no-files": "没有可发布的模型文件或打印件。"
+        "no-files": "没有可发布的模型文件或打印件。",
+        "no-files-of-types": "{{site}} 只接受 {{types}} 文件，而此模型没有这类模型文件或打印件。"
       },
       "refused": {
         "failed": "无法开始发布。请重试。",
@@ -6601,6 +6958,7 @@
       },
       "files": {
         "count": "{{count}} / {{total}} 个文件",
+        "types": "{{site}} 只接受 {{types}} 文件。",
         "include": "发布 {{name}}",
         "role": {
           "MODEL": "模型",
@@ -7188,6 +7546,28 @@
         "saved": "用户名已更改",
         "saveFailed": "无法更改用户名"
       },
+      "sites": {
+        "label": "网站",
+        "help": "同一作者在其他模型网站上的账号。其所有模型会显示在同一页面，归在所显示的作者名下。其在各网站上的页面和你的文件都不会改变。",
+        "shown": "当前显示",
+        "show": "显示此账号",
+        "separate": "与此作者分开",
+        "add": "添加其他网站的作者",
+        "find": "作者名称",
+        "searching": "正在搜索…",
+        "noneFound": "未找到作者",
+        "typeName": "输入名称以查找作者",
+        "reasonLinked": "他们的页面互有链接",
+        "reasonName": "名称相同",
+        "showOnly": "只显示来自 {{provider}} 的模型",
+        "showAll": "显示来自所有网站的模型",
+        "alsoOn": "这也是 {{provider}} 上的 {{name}} 吗？",
+        "join": "合并",
+        "no": "不是",
+        "joined": "作者已合并",
+        "joinedElsewhere": "此作者刚刚已与另一位作者合并。请重新加载页面。",
+        "claimedApart": "无法合并这些作者：这里有不同的人表示自己是他们。"
+      },
       "editAuthor": {
         "edit": "编辑作者",
         "name": "作者名称",
@@ -7580,7 +7960,8 @@
     },
     "manager": {
       "title": "管理分类和文件夹",
-      "repair": "修复"
+      "repair": "修复",
+      "duplicates": "重复模型"
     },
     "categoryPicker": {
       "filter": "筛选分类",
@@ -7977,6 +8358,110 @@
       "filamentChip": "{{name}}，颜色 {{color}}",
       "tooLong": "最多 {{max}} 个字符。",
       "clearPrinter": "清除打印机"
+    },
+    "duplicates": {
+      "badge_other": "此模型你还有 {{count}} 份",
+      "toast": "此模型你有不止一份。请查看“3D 预览”旁的标记。",
+      "review": "查看",
+      "title": "合并重复模型",
+      "keep": "保留",
+      "keepHelp": "点击要保留的模型：它保留自己的名称、描述、分类、许可协议和来源。勾选的模型会合并到它里面，然后被删除。",
+      "include": "合并到保留的模型",
+      "stays": "保持不变",
+      "printed": "已打印 {{n}} 次",
+      "match": {
+        "all": "所有文件相同",
+        "some": "{{total}} 个文件中有 {{identical}} 个相同",
+        "none": "没有相同的文件",
+        "onlyHere": "仅此处有 {{n}} 个"
+      },
+      "bring": "同时带入",
+      "files": "它没有的文件",
+      "filesCount": "它没有的文件（{{n}}）",
+      "filesHelp": "其他模型中，保留的模型没有副本的模型文件和附加文件。关闭后，它们会随所属模型一起删除。",
+      "pictures": "它们的图片",
+      "picturesCount": "它们的图片（{{n}}）",
+      "picturesHelp": "保留的模型已有的图片不会重复添加。关闭后，它们的图片会随所属模型一起删除。",
+      "always": "标签、合集、收藏和打印历史始终会带入。",
+      "nothingTicked": "请至少勾选一个要合并的其他模型。",
+      "after": {
+        "removed": "删除：{{what}}。",
+        "freed": "可释放约 {{size}}。",
+        "links": "添加链接：{{sites}}。",
+        "keeps": "“{{name}}”保留自己的名称、描述、分类、许可协议和来源。",
+        "shareLink_other": "{{names}}有分享链接，合并后将失效。"
+      },
+      "notDuplicates": "不是重复模型",
+      "notDuplicatesHelp": "它们不会再被当作此模型的重复模型提示。",
+      "dismissed": "它们不会再被当作此模型的重复模型提示。",
+      "dismissFailed": "无法保存，请重试。",
+      "list": {
+        "summary_other": "{{count}} 组重复模型",
+        "help": "你的模型中包含相同模型文件的那些：按文件内容识别，而不是按名称。查看一组，选择要保留的模型，并把其余的合并进去。",
+        "adminHelp": "同一个人的模型中包含相同模型文件的那些。在这里合并的方式与其所有者自己合并相同，所有者会收到通知。",
+        "freesAll": "全部合并可释放约 {{size}}",
+        "frees": "可释放 {{size}}",
+        "check": "重新检查",
+        "checkHelp": "读取 Thingport 能识别重复模型之前保存的模型文件，找出其中的重复模型。只读取文件；模型库较大时需要一些时间。",
+        "checking": "正在检查文件：{{done}} / {{total}}",
+        "checkingAny": "正在检查文件…",
+        "unchecked_other": "{{count}} 个较早的文件尚未检查",
+        "unreadable_other": "{{count}} 个文件无法读取",
+        "checkFailed": "检查提前停止了。请重试。",
+        "loadFailed": "无法查找重复模型。",
+        "empty": "未发现重复模型",
+        "emptyDetail": "包含相同文件的模型会显示在这里。",
+        "more": "显示 {{count}} 组中的前 {{shown}} 组。",
+        "notDuplicatesHelp": "它们都不是同一个设计：不会再被当作彼此的重复模型提示。",
+        "dismissed": "它们不会再被当作重复模型提示。"
+      }
+    },
+    "shareLinks": {
+      "action": "分享链接…",
+      "title": "分享链接",
+      "help": "任何拿到此链接的人无需账号即可打开这个模型，但看不到你模型库中的其他内容。如果关闭前没有复制新链接，它会被移除。",
+      "address": "链接地址",
+      "copy": "复制",
+      "copied": "已复制",
+      "access": "对方可以",
+      "view": "查看",
+      "viewDownload": "查看和下载",
+      "expires": "有效期",
+      "days7": "7 天",
+      "days30": "30 天",
+      "never": "永久",
+      "expiresOn": "{{date}} 到期",
+      "neverExpires": "永久有效",
+      "expired": "已过期",
+      "expiredHint": "此链接已过期。选择新的有效期即可恢复使用。",
+      "licenceWarning": "此模型的许可证不允许分享其文件。是否仍要分享由你决定。",
+      "delete": "删除链接",
+      "confirmDelete": "删除“{{name}}”的链接？所有拿到它的人都将无法再使用。",
+      "loadFailed": "无法加载分享链接",
+      "saveFailed": "无法保存更改",
+      "deleteFailed": "无法删除链接",
+      "copyFailed": "无法复制链接。请选中它并手动复制。",
+      "listTitle": "分享的链接",
+      "listHelp": "任何拿到链接的人无需账号即可打开的模型。",
+      "columns": {
+        "model": "模型",
+        "by": "分享者",
+        "created": "创建时间",
+        "opened": "打开次数"
+      },
+      "change": "更改链接",
+      "open": "打开链接",
+      "empty": "还没有分享链接。在模型的菜单中选择“分享链接…”即可创建。",
+      "page": {
+        "by": "作者：{{name}}",
+        "downloadAll": "全部下载（{{size}}）",
+        "download": "下载（{{size}}）",
+        "viewOnly": "仅供查看",
+        "gone": "此链接已失效",
+        "goneHint": "请向发送者索取新的链接。",
+        "loadFailed": "无法加载此页面",
+        "files_other": "{{count}} 个文件"
+      }
     }
   },
   "providers": {
@@ -8145,6 +8630,47 @@
       }
     },
     "myminifactory": {
+      "account": {
+        "menu": "你的 MyMiniFactory 账号",
+        "title": "连接你的 MyMiniFactory 账号",
+        "guide": "设置指南",
+        "side": "选择要连接的内容",
+        "publish": "发布",
+        "imports": "已购模型",
+        "steps": {
+          "app": "你的应用",
+          "allow": "授权"
+        },
+        "createApp": "在以下页面按这些设置创建应用：",
+        "name": "名称",
+        "nameValue": "任意，例如 Thingport",
+        "callback": "Redirect URL",
+        "copy": "复制 Redirect URL",
+        "copied": "已复制 Redirect URL",
+        "emailed": "随后 MyMiniFactory 会将以下两项通过电子邮件发送给你：",
+        "clientId": "Client key",
+        "clientIdPlaceholder": "见邮件",
+        "clientSecret": "Client secret",
+        "next": "下一步",
+        "allow": "在 MyMiniFactory 上授权",
+        "allowHint": "MyMiniFactory 会请你授权你的应用。",
+        "waiting": "正在等待 Thingport Grab…",
+        "timedOut": "此次登录未及时得到响应，请重新开始。",
+        "noGrab": "没有 Grab？粘贴你跳转到的地址",
+        "pastePlaceholder": "https://www.myminifactory.com/?code=…&state=…",
+        "save": "保存",
+        "back": "返回",
+        "connectedAs": "已连接：{{account}}",
+        "connectedNote": "用于发布到 MyMiniFactory。",
+        "importsNote": "用于导入你购买的模型。",
+        "expired": "MyMiniFactory 拒绝了你的登录信息",
+        "expiredNote": "请在 MyMiniFactory 上重新允许您的应用，以继续发布。",
+        "reconnect": "重新连接",
+        "disconnect": "断开连接",
+        "disconnectTitle": "要断开你的 MyMiniFactory 账号吗？",
+        "disconnectMessage": "Thingport 会忘记你的 MyMiniFactory 登录信息。你也可以在 myminifactory.com 上移除应用的访问权限。",
+        "done": "完成"
+      },
       "connect": {
         "steps": [
           "最简单的方法：装好 Thingport Grab 后，在已登录状态下打开 myminifactory.com 即可，它会为你连接账号。",

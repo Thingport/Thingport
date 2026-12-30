@@ -1,5 +1,8 @@
 # Thingport for TrueNAS SCALE
 #
+# On SCALE 24.10+ the simplest way is the Thingport app in the TrueNAS community catalog (Apps -> Discover Apps).
+# This file is for a Custom App or plain docker compose instead, e.g. to keep FlareSolverr in the same stack.
+#
 # Install via Apps -> Discover Apps -> Custom App -> "Install via YAML" (SCALE 24.10+),
 # or by SSH'ing in and running `docker compose` directly from a dataset -- see
 # docs/install/truenas/README.md in the Thingport repo for both walkthroughs.
@@ -81,6 +84,8 @@ services:
       # - ${APPDATA_PATH}/consume:/app/consume
       # Optional: another Thingport instance's database dump and storage folder, read by Administration -> Migrate.
       # - ${APPDATA_PATH}/migrate:/app/migrate:ro
+      # Optional: a folder for backups (Administration -> Backups), best on another disk than the library.
+      # - ${APPDATA_PATH}/backups:/app/backups
     networks:
       - app-net
 

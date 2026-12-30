@@ -2,6 +2,7 @@
 // from the model, its answers checked against the site's rules, and the jobs that send it, one at a time, going on
 // after a restart from what the site already has. A provider sends it (ProviderBackend.publish); this decides what.
 
+import path from "node:path";
 import { Prisma, type PublishJob } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../../db";
@@ -41,6 +42,7 @@ import {
   type PublishStatus,
 } from "./types";
 import { plateFileToPublish } from "./files";
+import { modelPagesOf } from "../modelPages";
 
 const log = createLogger("publish");
 
@@ -132,7 +134,7 @@ export async function preparePublish(userId: string, printId: string, provider: 
   const print = await ownModel(userId, printId);
   const options = await publisher.options(userId);
   const profiles = rules.content === "profiles" ? print.plates.filter((plate) => isThreeMf(plate.filename)) : [];
-  const files = rules.content === "files" ? modelFilesOf(print) : [];
+  const files = rules.content === "files" ? modelFilesOf(print, rules) : [];
   const sourceLicenses = sourceLicensesOf(print, rules, options);
   const own = storedLicense(print.license)?.id ?? null;
   const sourceUrl = buildImportSourceUrl(print.sourceProvider, print.sourceExternalId);
@@ -146,7 +148,7 @@ export async function preparePublish(userId: string, printId: string, provider: 
   if (rules.content === "files" && !files.some((f) => f.kind === "plate" || f.role === "PREPARED")) {
     problems.push("no-files");
   }
-  if (print.sourceProvider === id) problems.push("already-there");
+  if (modelPagesOf(print).some((page) => page.provider === id)) problems.push("already-there");
   if (sourceLicenses && !fromSource) problems.push("license-forbids");
 
   // Its own pictures before Thingport's renders, as many as the site takes; one whose file is gone isn't offered.
@@ -171,7 +173,7 @@ export async function preparePublish(userId: string, printId: string, provider: 
       title: (print.title?.trim() || print.name).slice(0, rules.titleMax),
       summary: rules.summaryMax ? summaryOf(print.notes, rules.summaryMax) : "",
       description: print.notes ?? "",
-      tags: print.tags,
+      tags: rules.noTags ? [] : print.tags,
       categoryId: options.categories.some((c) => c.id === categoryId) ? categoryId : null,
       license: sourceLicenses ? (sourceLicenses[source]?.[0] ?? "") : own && options.licenses.includes(own) ? own : "",
       source,
@@ -191,8 +193,11 @@ export async function preparePublish(userId: string, printId: string, provider: 
   };
 }
 
-/** The model's files a site that takes files can have: its model files, then its other files, each with its folder. */
-function modelFilesOf(print: OwnModel): PublishPrepared["files"] {
+/** The model's files a site that takes files can have: its model files, then its other files, each with its folder.
+ *  Only those of the kinds it takes, where it says (PublishRules.fileTypes). */
+function modelFilesOf(print: OwnModel, rules: PublishRules): PublishPrepared["files"] {
+  const taken = (filename: string) =>
+    !rules.fileTypes || rules.fileTypes.includes(path.extname(filename).slice(1).toLowerCase());
   return [
     ...print.plates.map((plate) => ({
       id: plate.id,
@@ -211,7 +216,7 @@ function modelFilesOf(print: OwnModel): PublishPrepared["files"] {
         folder: file.folder,
         role: file.role,
       })),
-  ];
+  ].filter((file) => taken(file.filename));
 }
 
 function profileTitle(plate: OwnModel["plates"][number]): string {
@@ -281,9 +286,11 @@ function checkedInput(body: unknown, prepared: PublishPrepared, rules: PublishRu
   };
   if (prepared.problems.length) throw new HttpError(409, "This model can't be published yet", prepared.problems[0]);
   if (raw.title.length > rules.titleMax) refuse(`A title takes up to ${rules.titleMax} characters`, "TITLE_LONG");
-  if (rules.tagsMax && new Set(raw.tags).size > rules.tagsMax) refuse(`Up to ${rules.tagsMax} tags`, "TAG_COUNT");
+  if (!rules.noTags && rules.tagsMax && new Set(raw.tags).size > rules.tagsMax)
+    refuse(`Up to ${rules.tagsMax} tags`, "TAG_COUNT");
   const tagMax = rules.tagMax ?? TAG_MAX;
-  if (raw.tags.some((tag) => tag.length > tagMax)) refuse(`A tag takes up to ${tagMax} characters`, "TAG_LONG");
+  if (!rules.noTags && raw.tags.some((tag) => tag.length > tagMax))
+    refuse(`A tag takes up to ${tagMax} characters`, "TAG_LONG");
   if (rules.descriptionRequired && !raw.description.trim()) refuse("Give it a description", "DESCRIPTION");
   // A link defined once and used thousands of times makes a short description huge once each use has its address.
   if (descriptionLinksTooLong(raw.description)) {
@@ -298,6 +305,9 @@ function checkedInput(body: unknown, prepared: PublishPrepared, rules: PublishRu
       "Give it words in the description: pictures from this instance and HTML's tags don't go there",
       "DESCRIPTION_PICTURES_ONLY",
     );
+  }
+  if (rules.descriptionMin && descriptionLength(raw.description, rules.descriptionAs) < rules.descriptionMin) {
+    refuse(`A description needs at least ${rules.descriptionMin} characters`, "DESCRIPTION_SHORT");
   }
   // Counted as the site gets it: as plain text, a link's address written out makes it longer than the Markdown.
   if (rules.descriptionMax && descriptionLength(raw.description, rules.descriptionAs) > rules.descriptionMax) {
@@ -337,7 +347,10 @@ function checkedInput(body: unknown, prepared: PublishPrepared, rules: PublishRu
     const printable = picked.some((f) => f.kind === "plate" || files.get(`file:${f.id}`)?.role === "PREPARED");
     if (!printable) refuse("Pick a model file or a print", "NO_MODEL_FILE");
   }
-  if (raw.category_id === null || !prepared.options.categories.some((c) => c.id === raw.category_id)) {
+  if (
+    !rules.noCategories &&
+    (raw.category_id === null || !prepared.options.categories.some((c) => c.id === raw.category_id))
+  ) {
     refuse("Pick one of the site's categories", "CATEGORY");
   }
   if (!prepared.options.licenses.includes(raw.license)) refuse("Pick one of the site's licences", "LICENSE");
@@ -367,8 +380,8 @@ function checkedInput(body: unknown, prepared: PublishPrepared, rules: PublishRu
     title: raw.title,
     summary: rules.summaryMax ? raw.summary : "",
     description: raw.description,
-    tags: [...new Set(raw.tags)],
-    categoryId: raw.category_id,
+    tags: rules.noTags ? [] : [...new Set(raw.tags)],
+    categoryId: rules.noCategories ? null : raw.category_id,
     license: raw.license,
     source: raw.source,
     originalUrl,
@@ -558,7 +571,7 @@ async function drain(): Promise<void> {
         where: { id: job.id, status: job.status },
         data: { status: "running", nextRunAt: null },
       });
-      if (count) await runJob({ ...job, status: "running" });
+      if (count) await runJob(job);
     } finally {
       inFlight.delete(job.id);
       cancelling.delete(job.id);
@@ -594,6 +607,10 @@ async function runJob(job: PublishJob): Promise<void> {
   // Set once a save finds its row no longer going: cancelled, or gone with its model.
   let stopped = false;
   const halted = () => stopped || cancelling.has(job.id);
+  // Whether it waits on a review, from an earlier look too, one that failed among them (queued again, its step kept):
+  // that wait ends once another run is due, which it would hold up.
+  let reviewing = job.status === "reviewing" || job.step === "reviewing";
+  const givesWay = async () => reviewing && Boolean(await nextDue(inFlight).catch(() => null));
   const linkPage = (url: string) => addSiteLink(job.userId, job.printId, url, "publish");
   // A cancelled run's end: what it knew of the site, and its page there if it had one, kept on its row again first, in
   // case the write that tried failed.
@@ -612,6 +629,7 @@ async function runJob(job: PublishJob): Promise<void> {
       state,
       save: async ({ state: next, step, status }) => {
         if (next) state = next as typeof state;
+        if (status) reviewing = status === "reviewing";
         const written = halted()
           ? 0
           : (
@@ -643,7 +661,7 @@ async function runJob(job: PublishJob): Promise<void> {
       wait: async (ms) => {
         const until = Date.now() + ms;
         while (Date.now() < until) {
-          if (halted()) return false;
+          if (halted() || (await givesWay())) return false;
           await new Promise((resolve) => setTimeout(resolve, Math.min(1000, until - Date.now())));
         }
         return !halted();

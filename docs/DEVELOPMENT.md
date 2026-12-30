@@ -159,9 +159,9 @@ DATABASE_URL="$TEST_DB" npx prisma migrate deploy
 DATABASE_URL="$TEST_DB" npm test
 ```
 
-The suite takes about 30 seconds. It runs test files sequentially on purpose -- several files
-mutate the same global `Setting` rows, and parallel workers race each other. See the comment in
-`backend/vitest.config.ts`.
+Test files run one at a time, as several of them change the same instance-wide rows. `TEST_WORKERS=2` runs two at once,
+as CI does: each worker gets a copy of `DATABASE_URL`'s database (made before the run and dropped after it) and folders
+of its own under `FILE_STORAGE`. More workers need more memory. See `backend/tests/workers.ts`.
 
 ### Frontend
 

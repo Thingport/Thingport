@@ -178,7 +178,7 @@ export default function EditModelFiles({
           </Typography>
           <MissingFilesBand
             items={supporting}
-            provider={print.source_provider}
+            provider={print.files_provider ?? print.source_provider}
             busy={actions.missingBusy}
             onRestore={() => void actions.restoreMissing()}
             onRemove={() => void actions.removeMissing()}

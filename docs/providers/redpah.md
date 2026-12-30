@@ -6,7 +6,7 @@ and their files are anyone's; your likes, and the paid models you bought, need y
 
 | At a glance    |                                                                                                                                 |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in        | None for free models; your own sign-in, per user, for your likes and the models you bought                                      |
+| Sign-in        | None for free models; your own sign-in, per user, for your likes, the models you bought and publishing                          |
 | Thingport Grab | Recommended -- it sends your sign-in as you visit redpah.com, and marks the paid models you haven't bought                      |
 | FlareSolverr   | Not used                                                                                                                        |
 | Imports        | Free models and the ones you bought, with their category and licence; your likes, [synced](../guides/synced-collections.md) too |
@@ -32,20 +32,27 @@ Thingport reads the same API the site's pages do.
   but never resell it or pass the file on -- a Creative Commons licence or the public domain, as its seller chose.
 - **Trending.** The dashboard's panel shows its free models, those most often taken first.
 
+## Publishing
+
+With your sign-in, [**Publish to… → Redpah**](../features/publishing.md) puts your model there for free, public at
+once: Redpah has no drafts, private models or tags. It takes STL, TXT and PDF files and at least one picture. A remix's
+original is credited at the end of the description. Change or delete the model from your Redpah account.
+
 ## What needs a sign-in
 
-| To import                     | Sign-in |
+| To do                         | Sign-in |
 | ----------------------------- | ------- |
-| A free model                  | None    |
-| A paid model you bought       | Yours   |
+| Import a free model           | None    |
+| Import a paid one you bought  | Yours   |
 | Your likes, once or as a sync | Yours   |
+| Publish a model               | Yours   |
 
 A paid model you haven't bought is refused, with its price. If Redpah turns your stored sign-in down, Thingport says
 so in **Configuration → Providers** and goes on importing free models without it.
 
 ## Setup: your sign-in
 
-Per-user (**Configuration → Providers → Redpah**), only for your likes and the models you bought. Redpah keeps your
+Per-user (**Configuration → Providers → Redpah**), only for your likes, the models you bought and publishing. Redpah keeps your
 sign-in in the page's storage rather than a cookie.
 
 ### Easiest: Thingport Grab

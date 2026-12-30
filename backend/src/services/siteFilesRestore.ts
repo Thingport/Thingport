@@ -19,6 +19,7 @@ import {
 import { printFileThere, refillFileRowIn, removeMissingPrintFilesIn } from "./printFileService";
 import { assertUrlProviderEnabled } from "./providerSettingsService";
 import { getSiteFilesLimit, siteFilesLimitBytes } from "./settingsService";
+import { filesPageOf, PAGE_SELECT } from "./modelPages";
 
 // A model's supporting files whose files are gone -- a folder deleted, storage restored without them -- while the model
 // still stands on its own. The model page marks each, and offers to fetch the ones its site gave again, or to remove
@@ -67,16 +68,17 @@ export async function restoreMissingSiteFiles(
   const print = await prisma.print.findFirst({
     where: { id: printId, userId },
     select: {
-      sourceProvider: true,
-      sourceExternalId: true,
+      ...PAGE_SELECT,
       files: true,
       plates: { select: { filename: true, sourceInstanceId: true }, orderBy: { position: "asc" } },
     },
   });
   if (!print) throw new HttpError(404, "Print not found");
-  const restore = siteFilesRestoreOf(print.sourceProvider);
-  const url = buildImportSourceUrl(print.sourceProvider, print.sourceExternalId);
-  if (!restore || !url || !print.sourceExternalId || !isProviderId(print.sourceProvider!)) {
+  const page = filesPageOf(print);
+  const provider = page?.provider ?? null;
+  const restore = siteFilesRestoreOf(provider);
+  const url = page && buildImportSourceUrl(page.provider, page.externalId);
+  if (!restore || !url || !isProviderId(provider)) {
     throw new HttpError(409, "This model's site can't give its files back", "no_site_files_restore");
   }
   if (restoring.has(printId)) {
@@ -91,8 +93,7 @@ export async function restoreMissingSiteFiles(
     );
     if (!wanted.length) return { restored: [], left: [] };
     await assertUrlProviderEnabled(url);
-    const provider = print.sourceProvider;
-    const externalId = print.sourceExternalId;
+    const { externalId } = page;
     // A site whose links only Grab can get: the model waits for its next visit there, which brings these files.
     const grab = PROVIDERS[provider].grabQueue;
     const fetch: SiteFilesFetch =

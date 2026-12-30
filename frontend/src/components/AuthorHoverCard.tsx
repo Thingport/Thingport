@@ -1,3 +1,4 @@
+import { siteList } from "./siteLinks/sites";
 import { type ReactElement, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -58,7 +59,7 @@ type CardProps = {
 };
 
 function AuthorPreviewCard({ authorId, viewer }: CardProps) {
-  const { t } = useTranslation(["models"]);
+  const { t, i18n } = useTranslation(["models"]);
   const navigate = useNavigate();
   const isSelf = authorId === SELF_AUTHOR_ID;
   const [preview, setPreview] = useState<AuthorPreview | null>(null);
@@ -91,7 +92,13 @@ function AuthorPreviewCard({ authorId, viewer }: CardProps) {
   const countLabel = preview
     ? isSelf
       ? t("models:author.popup.selfModelCount", { count: preview.total })
-      : t("models:author.popup.modelCount", { count: preview.total, provider: providerInfo!.label })
+      : t("models:author.popup.modelCount", {
+          count: preview.total,
+          provider: siteList(
+            (author?.sites ?? [author!]).map((site) => site.provider),
+            i18n.language,
+          ),
+        })
     : null;
 
   return (

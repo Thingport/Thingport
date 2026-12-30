@@ -8,7 +8,9 @@
       "apiUnreachable": "API unreachable. Ensure the API container is running and reachable.",
       "backToLibrary": "Back to library",
       "backToTop": "Back to top",
-      "sessionExpired": "Your session has expired. Please sign in again."
+      "sessionExpired": "Your session has expired. Please sign in again.",
+      "loadFailed": "Couldn't load this part of Thingport.",
+      "reload": "Reload"
     },
     "auth": {
       "subtitle": "Sign in to continue",
@@ -266,6 +268,10 @@
               "title": "Library stats",
               "description": "Your totals, most viewed, most printed and newest models."
             },
+            "find_duplicate_models": {
+              "title": "Find duplicate models",
+              "description": "Find models that hold the same files."
+            },
             "list_model_files": {
               "title": "List a model's files",
               "description": "See a model's files, so one can be fetched."
@@ -317,6 +323,14 @@
             "delete_model": {
               "title": "Delete a model",
               "description": "Delete a model with its files and pictures, for good."
+            },
+            "merge_duplicate_models": {
+              "title": "Merge duplicate models",
+              "description": "Merge duplicates into the model you keep, and delete them."
+            },
+            "dismiss_duplicate_models": {
+              "title": "Mark as not duplicates",
+              "description": "Remember that models aren't duplicates."
             },
             "create_category": {
               "title": "Create a category",
@@ -459,7 +473,8 @@
         "subtitle": "Choose the language used throughout Thingport.",
         "search": "Search languages",
         "noMatch": "No language matches",
-        "translated": "{{percent}}% translated"
+        "translated": "{{percent}}% translated",
+        "loadFailed": "Couldn't load that language. Check your connection and try again."
       },
       "slicer": {
         "failed": "Failed to save -- try again.",
@@ -563,6 +578,7 @@
       "clearUnreadConfirm": "Delete all unread notifications? This can't be undone.",
       "clearSystemConfirm": "Delete all system notifications? They won't be sent again. This can't be undone.",
       "messages": {
+        "newYear": "Happy New Year {{year}}!",
         "importFailed": "Couldn't import a model",
         "alreadyInLibrary": "“{{name}}” is already in your library",
         "imported": "Imported “{{name}}”",
@@ -574,6 +590,13 @@
         "importRunFrom_one": "Imported {{done}} of {{count}} model from {{site}}",
         "importRunFrom_other": "Imported {{done}} of {{count}} models from {{site}}",
         "bridgeUpdate": "Thingport Bridge {{version}} is available",
+        "backupDone_one": "Backup finished: {{count}} model is safe",
+        "backupDone_other": "Backup finished: {{count}} models are safe",
+        "backupIncomplete_one": "Backup finished: {{count}} file couldn't be read and isn't in it",
+        "backupIncomplete_other": "Backup finished: {{count}} files couldn't be read and aren't in it",
+        "restoreFailed": "A restore failed. Nothing was changed",
+        "backupFailed": "A backup failed",
+        "backupCopyFailed": "A backup couldn't be copied to another place",
         "migrateDone_one": "Migration finished: {{count}} model came over",
         "migrateDone_other": "Migration finished: {{count}} models came over",
         "published": "Published on {{site}}: {{title}}",
@@ -590,7 +613,11 @@
         "supportingFilesRemoved_other": "An admin deleted {{count}} supporting files ({{size}}) from your models",
         "storedFileDeleted": "An admin deleted {{name}} from \"{{model}}\"",
         "storedEntryRemoved": "An admin removed the entry of the missing file {{name}} from \"{{model}}\"",
-        "storedFileRestored": "An admin restored {{name}} to \"{{model}}\""
+        "storedFileRestored": "An admin restored {{name}} to \"{{model}}\"",
+        "duplicatesFound_one": "{{count}} set of duplicate models found",
+        "duplicatesFound_other": "{{count}} sets of duplicate models found",
+        "duplicatesMergedByAdmin_one": "An administrator merged a duplicate into “{{name}}”",
+        "duplicatesMergedByAdmin_other": "An administrator merged {{count}} duplicates into “{{name}}”"
       }
     },
     "search": {
@@ -2003,7 +2030,7 @@
         "heading": "AI",
         "connection": {
           "heading": "Models",
-          "subtitle": "The AIs Thingport's features use: OpenAI-compatible services, or Claude.",
+          "subtitle": "The AIs Thingport's features use: OpenAI-compatible services, Claude, or decision models.",
           "gridHint": "Click an AI to make it the default. Double-click to edit or test it, or right-click for more.",
           "add": "Add AI model",
           "addTitle": "Add AI model",
@@ -2016,6 +2043,7 @@
           "deleteDefaultMessage": "This is the default AI. The next one becomes the default, and features set to this AI will use it.",
           "defaultTooltip": "Default AI · {{host}}",
           "tileTooltip": "{{host}} · Click to make it the default",
+          "decisionTooltip": "{{host}} · Only for categorization",
           "defaultAria": "{{model}}, {{host}}, default AI",
           "defaultStatus": "Default · {{host}}",
           "emptyTitle": "No AI yet",
@@ -2050,12 +2078,16 @@
           "saving": "Checking connection…",
           "failed": "Failed to load or save the AI.",
           "kind": "Type",
+          "decisionHelp": "A decision model, such as TypeSafe's Jev, picks from a list and says how sure it is instead of writing text. It's fast and cheap, but only AI categorization can use it, and it gives no reason for its pick. An AI's type can't be changed to or from it later.",
           "kinds": {
             "openai": "OpenAI-compatible",
-            "anthropic": "Claude"
+            "anthropic": "Claude",
+            "decision": "Decision model"
           },
           "baseUrlHintClaude": "Leave it as it is unless you reach Claude through a proxy.",
+          "baseUrlHintDecision": "TypeSafe: https://api.typesafe.ai/v1 · OpenRouter: https://openrouter.ai/api/v1",
           "keyRequiredClaude": "Required: an Anthropic API key, from console.anthropic.com under API keys.",
+          "keyRequiredDecision": "Required: an API key from TypeSafe or OpenRouter, whichever the address is.",
           "modelsNeedKey": "Enter the API key to list the models it may use.",
           "effortClaude": "Effort",
           "effortClaudeHint": "How much Claude thinks before it answers. Lower is faster and cheaper, and these tasks rarely need more than Low.",
@@ -2093,6 +2125,7 @@
         "suggest": "Suggest for review",
         "auto": "Apply automatically",
         "threshold": "Auto-apply confidence threshold",
+        "suggestOnly": "Decision models only suggest for now: their confidence isn't comparable to other AIs'.",
         "onImport": "Categorize new imports",
         "sendImage": "Send the first preview image",
         "save": "Save settings",
@@ -2105,14 +2138,50 @@
         "autoHint": "The original description is kept, so an applied one can be reverted from Manage.",
         "onImport": "Improve descriptions for every new import",
         "whatAiDoes": "What AI does",
-        "needsImage": "(needs the preview image to be sent)",
+        "needsImage": "Needs the preview image to be sent",
         "actions": {
-          "remove_self_promotion": "Removes self-promotion (links to author pages or other models)",
-          "remove_unrelated": "Removes other unrelated info (e.g. boost requests)",
-          "translate": "Translates descriptions in other languages to English",
-          "generate_missing": "Tries to write a description for models without one",
-          "fix_spelling": "Fixes obvious spelling mistakes",
-          "improve_formatting": "Improves formatting"
+          "translate": {
+            "title": "Translate",
+            "hint": "Into one language, for everyone"
+          },
+          "remove_self_promotion": {
+            "title": "Remove self-promotion",
+            "hint": "Links and mentions that advertise"
+          },
+          "remove_unrelated": {
+            "title": "Remove unrelated requests",
+            "hint": "Likes, boosts, follows, comments"
+          },
+          "fix_spelling": {
+            "title": "Fix spelling",
+            "hint": "Obvious mistakes only"
+          },
+          "improve_formatting": {
+            "title": "Improve formatting",
+            "hint": "Clear paragraphs"
+          },
+          "generate_missing": {
+            "title": "Write missing descriptions",
+            "hint": "From the title, tags and picture"
+          },
+          "instructions": {
+            "title": "Your own instructions",
+            "hint": "Anything else the AI should do"
+          }
+        },
+        "options": {
+          "to": "To",
+          "toLabel": "Translate to",
+          "keep": "Leave as they are",
+          "promo_author_pages": "Author pages and shops",
+          "promo_social": "Social media and donations",
+          "promo_other_models": "Their other models",
+          "format_lists": "Lists",
+          "format_headings": "Headings",
+          "length": "Length",
+          "short": "Short",
+          "detailed": "Detailed",
+          "instructionsPlaceholder": "e.g. Put the print settings first"
         },
         "runTitle": "Improve descriptions",
         "runHint": "Checks every model's description. Models with nothing new since their last check are skipped.",
@@ -2343,6 +2412,7 @@
           "model_edited": "Model edited",
           "model_reimported": "Missing details fetched",
           "model_linked": "Model linked to a provider",
+          "main_source_changed": "Main source changed",
           "site_link_added": "Link to another site added",
           "site_link_removed": "Link to another site removed",
           "model_published": "Published to a site",
@@ -2400,12 +2470,24 @@
           "migration_started": "Migration started",
           "migration_export_created": "Migration token created",
           "migration_export_revoked": "Migration token revoked",
+          "backup_created": "Made a backup",
+          "backup_downloaded": "Downloaded a backup",
+          "backup_deleted": "Deleted a backup",
+          "backup_uploaded": "Brought back a backup file",
+          "backup_restored": "Restored a backup",
+          "backup_settings_changed": "Changed the backup settings",
+          "backup_place_added": "Added a place for backups",
+          "backup_place_changed": "Changed a place for backups",
+          "backup_place_removed": "Disconnected a place for backups",
           "migration_export_read": "Copied by another instance",
           "achievement_settings_changed": "Achievements changed",
           "storage_cleanup_started": "Started freeing space",
           "photos_per_model_changed": "Changed how many photos are kept per model",
           "import_supporting_files_changed": "Changed how much of a site's files imports keep",
-          "storage_file_changed": "Changed a stored file"
+          "storage_file_changed": "Changed a stored file",
+          "share_link_settings_changed": "Share links changed",
+          "share_link_created": "Share link created",
+          "share_link_deleted": "Share link deleted"
         },
         "authorsLinked": "{{count}} model(s) linked",
         "descriptionsRefetched": "{{email}} — {{updated}} of {{total}} description(s) changed",
@@ -2449,7 +2531,9 @@
           "forget": "Removed the entry of {{name}} from \"{{model}}\"",
           "restoreWaiting": "{{name}} of \"{{model}}\" waits for Thingport Grab's next visit",
           "restoreLeft": "{{name}} didn't come back to \"{{model}}\". {{reason}}"
-        }
+        },
+        "shareLinksOn": "Share links on",
+        "shareLinksOff": "Share links off"
       },
       "rendering": {
         "heading": "Rendering",
@@ -2569,6 +2653,8 @@
         "groupSize": "{{group}} {{size}}",
         "missing": "Missing",
         "missingCount": "Missing: {{files}}",
+        "duplicates": "Duplicates",
+        "duplicatesCount": "Duplicates: {{sets}}",
         "missingFromStorage": "Missing from storage",
         "origin": {
           "import": "from {{site}}",
@@ -3179,6 +3265,240 @@
           "infoOff": "Turned on, everyone gets what they'd earned already. Turned off, they're hidden and kept.",
           "saveFailed": "Couldn't save the achievements setting.",
           "loadFailed": "Couldn't load the achievements setting."
+        },
+        "shareLinks": {
+          "label": "Share links",
+          "summary": "Let users make a link that opens one of their models to anyone, without an account.",
+          "infoTitle": "Share links",
+          "infoPage": "A link opens a page with that one model. Nothing else on this Thingport instance can be reached from it.",
+          "infoChoices": "Whoever makes a link chooses whether it allows downloads and when it expires.",
+          "infoAddress": "Links use the instance's public address when one is set, otherwise the address the person is using. People outside your network need one they can reach.",
+          "infoIndependent": "Their own switch: they work with social features off.",
+          "infoOff": "Turned off, every link stops working at once. They're kept for when it's back on.",
+          "saveFailed": "Couldn't save the share links setting.",
+          "loadFailed": "Couldn't load the share links setting.",
+          "listHeading": "Everyone's shared links"
+        }
+      },
+      "backups": {
+        "heading": "Backups",
+        "loadFailed": "Couldn't load the backups.",
+        "failed": "The backup of {{time}} failed.",
+        "ready": "Your backup is ready",
+        "file": {
+          "title": "One backup file",
+          "help": "The first backup copies everything. Later ones add only new and changed files, yet each is complete on its own.",
+          "text": "Every model, photo, account and setting in a file to keep somewhere safe.",
+          "about": "About {{size}}",
+          "create": "Create file"
+        },
+        "auto": {
+          "title": "Automatic backups",
+          "text": "Copies new and changed models to a folder on this server.",
+          "on": "On",
+          "off": "Off",
+          "dailyAt": "Daily at {{time}}",
+          "weeklyAt": "Weekly: {{day}}, {{time}}",
+          "keeps": "Keeps {{number}}",
+          "settings": "Settings",
+          "setUp": "Set up",
+          "textPlaces": "Copies new and changed models to every place you choose."
+        },
+        "settings": {
+          "schedule": "Schedule",
+          "scheduleHelp": "People can keep working while a backup runs.",
+          "off": "Off",
+          "daily": "Daily",
+          "weekly": "Weekly",
+          "day": "Day",
+          "time": "Time",
+          "keep": "Backups to keep",
+          "keepHelp": "Older automatic backups are deleted. The ones you make yourself stay until you delete them.",
+          "folderHelp": "Backups hold accounts and provider sign-ins, so keep them private.",
+          "free": "{{size}} free."
+        },
+        "sameDisk": {
+          "text": "Backups are on the same disk as your library, so a failed disk takes both.",
+          "action": "Use another disk",
+          "add": "Add another place"
+        },
+        "running": {
+          "looking": "Looking for new and changed files…",
+          "files": "Backing up…",
+          "database": "Saving accounts and settings…",
+          "count": "{{done}} of {{total}} files",
+          "bytes": "{{done}} of {{total}}.",
+          "leave": "You can leave this page.",
+          "sending": "Sending to where backups are saved…"
+        },
+        "list": {
+          "models_one": "{{count}} model",
+          "models_other": "{{count}} models",
+          "unreadable_one": "{{count}} file couldn't be read and isn't in it",
+          "unreadable_other": "{{count}} files couldn't be read and aren't in it",
+          "manual": "Made by hand",
+          "auto": "Automatic",
+          "complete": "Complete",
+          "added": "{{size}} added",
+          "used": "{{size}} used",
+          "empty": "No backups yet",
+          "download": "Download",
+          "actions": "Backup actions",
+          "delete": "Delete",
+          "deleteTitle": "Delete this backup?",
+          "deleteConfirm": "Your library and the other backups stay as they are.",
+          "restore": "Restore",
+          "deleteEverywhere": "It's also deleted from every place it was copied to. Your library and the other backups stay as they are."
+        },
+        "errors": {
+          "no_database": "The database isn't set up yet.",
+          "no_dump_tool": "The server has no pg_dump, which saves the database.",
+          "dump_failed": "The database couldn't be saved. The server's log says why.",
+          "no_space": "The disk with the backups is full.",
+          "not_writable": "Thingport can't write to the backup folder.",
+          "models_busy": "Models were being changed the whole time. Try again when it's quieter.",
+          "migrating": "A migration is running. Try again once it's done.",
+          "busy": "A backup is already running.",
+          "in_use": "This backup is being used. Try again in a moment.",
+          "damaged": "This backup is damaged: some of its files are missing.",
+          "unexpected": "Something went wrong. The server's log says more.",
+          "not_a_backup": "This isn't a Thingport backup file.",
+          "already_here": "This backup is in the list already.",
+          "newer": "This backup is from a newer Thingport. Update this instance first.",
+          "restore_failed": "The database couldn't be restored, so nothing was changed. The server's log says why.",
+          "safety_failed": "The current library couldn't be backed up first, so nothing was changed.",
+          "storage_unreadable": "Part of the storage folder can't be read, so nothing was changed. The server's log says which.",
+          "upload_gone": "The upload was interrupted. Choose the file again.",
+          "place_unreachable": "It can't be reached. Check the address and that it's online.",
+          "place_denied": "It refused the keys. Check them, and that they may read, write, list and delete.",
+          "place_no_bucket": "There's no bucket with this name.",
+          "place_region": "The bucket is in another region.",
+          "place_clock": "This server's clock is wrong, so the service refuses it.",
+          "place_full": "There's no room left there.",
+          "place_failed": "The service answered with an error. The server's log says which.",
+          "place_changed": "The folder isn't the one that was connected.",
+          "place_already": "This folder is already connected.",
+          "place_taken": "Another Thingport instance copies its backups to this folder. If you use it here, that one stops.",
+          "place_password_needed": "The backups there are encrypted. Enter their password.",
+          "place_password": "That isn't the password of the backups there.",
+          "place_not_encrypted": "The backups there aren't encrypted. Turn encryption off, or choose another folder.",
+          "place_address": "That isn't an address.",
+          "drive_signed_out": "Google signed Thingport out. Sign in again.",
+          "drive_project": "Google doesn't accept the project's ID or secret. Download its file again.",
+          "drive_off": "Google Drive isn't turned on for your project. Turn it on, wait a minute and try again.",
+          "drive_refused": "Google didn't give access to Drive. Open Google again and allow it.",
+          "drive_address": "That isn't the address the sign-in ended at. It starts with http://localhost.",
+          "drive_expired": "This sign-in has expired. Open Google again and paste the new address.",
+          "drive_folder_gone": "The folder isn't in this Google Drive. It may be in the trash, or made with another account or project.",
+          "nowhere": "Backups have to be kept somewhere. Turn on another place first."
+        },
+        "restore": {
+          "title": "Restore everything?",
+          "goesBack": "Everything goes back to {{time}}, with {{models}}. What was added or changed since is gone.",
+          "signsOut": "Thingport restarts, and everyone signs in again.",
+          "safety": "Back up the current library first",
+          "safetyHelp": "So you can undo this.",
+          "confirm": "Restore",
+          "fileTitle": "Restore from a file",
+          "fileHelp": "A .tar downloaded from this page, here or on another Thingport instance. It joins the list, and nothing changes until you restore it.",
+          "fileText": "Bring back a backup you downloaded.",
+          "uploading": "{{done}} of {{total}}. Keep this page open.",
+          "checkingFile": "Checking the file…",
+          "choose": "Choose file",
+          "added": "The backup is in the list, ready to restore"
+        },
+        "restoring": {
+          "title": "Restoring your backup",
+          "text": "Thingport is out of reach for a moment near the end. This page carries on by itself.",
+          "safety": "Backing up the current library",
+          "checking": "Checking the backup",
+          "files": "Copying files",
+          "database": "Preparing accounts and settings",
+          "restarting": "Putting it all in place",
+          "bytes": "{{done}} of {{total}}"
+        },
+        "copying": {
+          "title": "Copying to {{place}}",
+          "safe": "The backup is already safe on this server.",
+          "stop": "Stop",
+          "stopped": "Copying stopped. It goes on with the next backup.",
+          "again": "Try again",
+          "failed": "Backups aren't being copied to {{place}}."
+        },
+        "places": {
+          "title": "Save to",
+          "help": "Every backup is copied to the places that are on, also the ones you make yourself. Turn one off and its backups stay there.",
+          "server": "This server",
+          "bucket": "S3 bucket",
+          "in": "In: {{places}}",
+          "add": "Add a place",
+          "actions": "Place actions",
+          "copyNow": "Copy now",
+          "change": "Change",
+          "disconnect": "Disconnect",
+          "disconnectTitle": "Disconnect {{place}}?",
+          "disconnectConfirm": "Its backups stay there. Connect it again to see and restore them.",
+          "disconnectEncrypted": "Its backups stay there. To see and restore them, connect it again with its password.",
+          "encrypted": "Encrypted",
+          "addTitle": "Add an S3 bucket",
+          "changeTitle": "Change the S3 bucket",
+          "service": "Service",
+          "other": "Other",
+          "address": "Address",
+          "bucketName": "Bucket",
+          "region": "Region",
+          "regionHelp": "Only if your server uses another one.",
+          "folder": "Folder",
+          "access_key": "Access key",
+          "secret_key": "Secret key",
+          "unchanged": "Unchanged",
+          "encrypt": "Encrypt with a password",
+          "encryptHelp": "Only someone with the password can open the copies.",
+          "encryptWarning": "Without the password they can't be restored on another server, not even by you.",
+          "password": "Password",
+          "passwordHelp": "At least 8 characters. Keep it somewhere other than this server.",
+          "show": "Show the password",
+          "hide": "Hide the password",
+          "guide": "Setup guide",
+          "connect": "Test and connect",
+          "testSave": "Test and save",
+          "takeOver": "Use it here",
+          "connected": "Connected. Backups are copied to {{place}} from now on.",
+          "connectedFound_one": "Connected, with {{count}} backup found there",
+          "connectedFound_other": "Connected, with {{count}} backups found there",
+          "driveText": "Your own Drive. Thingport sees only the files it makes.",
+          "bucketText": "Amazon, Cloudflare R2, Backblaze B2, or your own server.",
+          "kindTitle": "Where should backups go?",
+          "notHere": "New backups skip this server, and the ones here go once every place has them. Restoring downloads them."
+        },
+        "drive": {
+          "again": "Sign in again",
+          "step": "Step {{step}} of {{steps}}",
+          "projectTitle": "Create your Google project",
+          "project1": "Open Google's quick setup and sign in with the account whose Drive you want to use.",
+          "project2": "Choose <b>Desktop app</b>, accept the terms and click <b>Continue</b>.",
+          "project3": "Click <b>Download JSON</b>.",
+          "projectOpen": "Open quick setup",
+          "fileTitle": "Give Thingport the file",
+          "fileText": "It's the file you just downloaded. It lets this server ask Google for access, and stays here.",
+          "drop": "Drop the file here",
+          "choose": "Choose the file, or drop it here",
+          "fileWrong": "This isn't the file from Google. Its name starts with client_secret.",
+          "webWrong": "This file is for a web application. Create a client of the type Desktop app.",
+          "client_id": "Client ID",
+          "client_secret": "Client secret",
+          "paste": "Paste the ID and secret instead",
+          "enableTitle": "Turn on Google Drive",
+          "enableText": "On the page that opens, click <b>Enable</b>. Signing in works without it, but connecting fails. Your project is already chosen.",
+          "enableOpen": "Open Google Drive API",
+          "signInTitle": "Sign in",
+          "signIn1": "Open Google and allow access.",
+          "signIn2": "The last page won't load. Copy its address and paste it here.",
+          "signInOpen": "Open Google",
+          "noPage": "This site can't be reached",
+          "noPageText": "That's expected. Copy the address above.",
+          "address": "Address you copied",
+          "next": "Next"
         }
       },
       "migrate": {
@@ -3437,6 +3757,7 @@
         "errors": {
           "outside": "Give a path inside {{root}}: the old instance's files are read only from there.",
           "busy": "A migration is under way already.",
+          "backing_up": "A backup is running. Try again once it's done.",
           "storage_move": "Model files are being moved. Start the migration once that's done.",
           "settling": "The server is still settling the migrations it ran before it restarted. Try again in a minute.",
           "plain_dump": "This is a plain SQL dump. Make one in pg_dump's custom format: pg_dump -Fc.",
@@ -5732,6 +6053,23 @@
         "done": "Done"
       }
     },
+    "newYear": {
+      "title": "Happy New Year, {{name}}!",
+      "titleNoName": "Happy New Year!",
+      "wish": "Wishing you peace, and toughness for whatever {{year}} brings.",
+      "yours": "Your {{year}} in Thingport",
+      "imported": "Imported",
+      "uploaded": "Uploaded",
+      "created": "Created",
+      "topDownload": "Your most downloaded model",
+      "downloads_one": "{{count}} download",
+      "downloads_other": "{{count}} downloads",
+      "empty": "Nothing new in your library in {{year}}. This is a good year to fill it.",
+      "badge": "New badge: {{name}}",
+      "start": "Start {{year}}",
+      "reopen": "See your {{year}} in Thingport",
+      "loadFailed": "Couldn't open the New Year greeting."
+    },
     "achievements": {
       "title": "Achievements",
       "help": "Badges for what they've done in Thingport. Only the ones earned are shown.",
@@ -5759,16 +6097,22 @@
         "platinum": "Platinum",
         "diamond": "Diamond",
         "holo": "Holographic",
-        "secret": "Secret"
+        "secret": "Secret",
+        "festive": "Festive"
       },
       "groups": {
         "milestones": "Milestones",
         "sites": "Sites",
         "tools": "Tools",
         "making": "Studio & sync",
+        "celebrations": "Celebrations",
         "secrets": "Secrets"
       },
       "badges": {
+        "newYear": {
+          "name": "New Year {{year}}",
+          "rule": "Visit Thingport in January {{year}}"
+        },
         "downloads": {
           "name": "Downloader",
           "rule_one": "Download a model",
@@ -6620,11 +6964,26 @@
       "badge": "{{provider}}: open the model's page",
       "addedOn": "Added {{date}}",
       "publishedOn": "Published {{date}}",
+      "mergedFrom": "From a merged duplicate, imported {{date}}",
+      "filesFrom": "Its files came from here, {{date}}",
       "menu": "{{provider}} link",
       "open": "Open on {{provider}}",
       "copy": "Copy link",
       "copied": "Link copied",
       "copyFailed": "Couldn't copy the link",
+      "makeMain": "Make main source",
+      "mainChanged": "{{provider}} is the main source now.",
+      "mainBack": "{{provider}} is the main source again.",
+      "mainFailed": "Couldn't change the main source. Please try again.",
+      "mainTaken": "Another of your models was already imported from that page.",
+      "takeCredit": "Take its author and licence",
+      "takingCredit": "Reading the model's page on {{provider}}…",
+      "tookCredit": "The author and licence now come from {{provider}}.",
+      "tookAuthor": "The author now comes from {{provider}}. It states no licence, so that stays.",
+      "tookLicense": "The licence now comes from {{provider}}. It names no author, so that stays.",
+      "tookNothing": "{{provider}} names no author or licence, so both stay.",
+      "takeFailed": "Couldn't take the author and licence from {{provider}}: {{reason}}",
+      "undo": "Undo",
       "remove": "Remove link",
       "removeTitle": "Remove this link?",
       "removeMessage": "The model's page on {{provider}} stays as it is. Only the link here is removed.",
@@ -6752,7 +7111,12 @@
         "public": "Public",
         "draftHelp": "Left on {{site}} as a draft with the first print profile, for you to finish there.",
         "privateHelp": "Published for you only, once {{site}} has checked it. Make it public there when you're ready.",
+        "unlisted": "Unlisted",
+        "unlistedHelp": "Out of {{site}}'s listings and search, but anyone with its link can open it. Make it public there when you're ready. Its link changes then.",
         "publicHelp": "{{site}} reviews public models before anyone sees them: it takes longer, and wants real photos of each print.",
+        "publicNowHelp": "{{site}} doesn't review models first: everyone can see it at once.",
+        "files_one": "{{count}} file",
+        "files_other": "{{count}} files",
         "measuring": "Checking the description for {{site}}…",
         "before": "Before it can go",
         "summary": "{{title}}: {{profiles}}, {{pictures}}",
@@ -6767,6 +7131,7 @@
         "tagLong": "Shorten the tags past {{tagMax}} characters",
         "tagCount": "Use up to {{max}} tags",
         "description": "Give it a description",
+        "descriptionShort": "Write at least {{descriptionMin}} characters of description",
         "descriptionLong": "Shorten the description to {{descriptionMax, number}} characters",
         "descriptionPicturesOnly": "Add words to the description: pictures from this Thingport instance and HTML tags don't go there",
         "descriptionLinksLong": "Use fewer or shorter links and pictures: with each one's address written out, the description comes to over {{linksMax, number}} characters",
@@ -6791,7 +7156,8 @@
         "no-profiles": "{{site}} takes models with Bambu Studio 3MFs, and this model has none.",
         "license-forbids": "Its source's licence doesn't allow publishing a remix.",
         "already-there": "It came from {{site}}.",
-        "no-files": "There's no model file or print to publish."
+        "no-files": "There's no model file or print to publish.",
+        "no-files-of-types": "{{site}} takes only {{types}} files, and this model has no model file or print of those."
       },
       "refused": {
         "failed": "Couldn't start publishing. Please try again.",
@@ -6867,6 +7233,7 @@
       },
       "files": {
         "count": "{{count}} of {{total}} files",
+        "types": "{{site}} takes only {{types}} files.",
         "include": "Publish {{name}}",
         "role": {
           "MODEL": "Model",
@@ -7468,6 +7835,28 @@
         "saved": "Username changed",
         "saveFailed": "Couldn't change the username"
       },
+      "sites": {
+        "label": "Sites",
+        "help": "The same author on other model sites. All their models are then on one page, under the one shown. Their pages on the sites and your files stay as they are.",
+        "shown": "Shown",
+        "show": "Show this one",
+        "separate": "Separate from this author",
+        "add": "Add another site's author",
+        "find": "Author's name",
+        "searching": "Searching…",
+        "noneFound": "No authors found",
+        "typeName": "Type a name to find an author",
+        "reasonLinked": "Their pages are linked",
+        "reasonName": "Same name",
+        "showOnly": "Show only the models from {{provider}}",
+        "showAll": "Show the models from every site",
+        "alsoOn": "Is this also {{name}} on {{provider}}?",
+        "join": "Join",
+        "no": "No",
+        "joined": "Authors joined",
+        "joinedElsewhere": "This author was joined with another one meanwhile. Reload the page.",
+        "claimedApart": "These authors can't be joined: different people here said they are them."
+      },
       "editAuthor": {
         "edit": "Edit author",
         "name": "Author name",
@@ -7899,7 +8288,8 @@
     },
     "manager": {
       "title": "Manage categories & folders",
-      "repair": "Repair"
+      "repair": "Repair",
+      "duplicates": "Duplicates"
     },
     "categoryPicker": {
       "filter": "Filter categories",
@@ -8343,6 +8733,116 @@
       "filamentChip": "{{name}}, colour {{color}}",
       "tooLong": "At most {{max}} characters.",
       "clearPrinter": "Clear printer"
+    },
+    "duplicates": {
+      "badge_one": "You have this model {{count}} more time",
+      "badge_other": "You have this model {{count}} more times",
+      "toast": "You have this model more than once. See the badge next to 3D Preview.",
+      "review": "Review",
+      "title": "Merge duplicates",
+      "keep": "Keep",
+      "keepHelp": "Click the model to keep: it keeps its name, description, category, licence and source. The ticked ones are merged into it and deleted.",
+      "include": "Merge into the kept one",
+      "stays": "Left as it is",
+      "printed": "printed {{n}}×",
+      "match": {
+        "all": "All files identical",
+        "some": "{{identical}} of {{total}} files identical",
+        "none": "No identical files",
+        "onlyHere": "{{n}} only here"
+      },
+      "bring": "Also bring over",
+      "files": "Files it doesn't have",
+      "filesCount": "Files it doesn't have ({{n}})",
+      "filesHelp": "The others' model files and supporting files that the kept model has no copy of. When off, they're deleted with their model.",
+      "pictures": "Their pictures",
+      "picturesCount": "Their pictures ({{n}})",
+      "picturesHelp": "A picture the kept model already has isn't added again. When off, their pictures are deleted with their model.",
+      "always": "Tags, collections, favourite and print history always come along.",
+      "nothingTicked": "Tick at least one other model to merge.",
+      "after": {
+        "removed": "Deleted: {{what}}.",
+        "freed": "Frees about {{size}}.",
+        "links": "Links added: {{sites}}.",
+        "keeps": "“{{name}}” keeps its name, description, category, licence and source.",
+        "shareLink_one": "{{names}} has a share link, which stops working.",
+        "shareLink_other": "{{names}} have share links, which stop working."
+      },
+      "notDuplicates": "Not duplicates",
+      "notDuplicatesHelp": "They aren't offered as duplicates of this model again.",
+      "dismissed": "They won't be offered as duplicates of this model again.",
+      "dismissFailed": "Couldn't save that. Please try again.",
+      "list": {
+        "summary_one": "{{count}} set of duplicates",
+        "summary_other": "{{count}} sets of duplicates",
+        "help": "Models of yours that hold the same model files, told by the files' content, not their names. Review a set to pick the one to keep and merge the rest into it.",
+        "adminHelp": "Each person's models that hold the same model files. A merge here is done as their owner would do it, and the owner is notified.",
+        "freesAll": "Merging them frees about {{size}}",
+        "frees": "frees {{size}}",
+        "check": "Check again",
+        "checkHelp": "Reads the model files stored before Thingport told duplicates, to find the ones among them. It only reads files; a large library takes a while.",
+        "checking": "Checking files: {{done}} of {{total}}",
+        "checkingAny": "Checking files…",
+        "unchecked_one": "{{count}} older file not checked yet",
+        "unchecked_other": "{{count}} older files not checked yet",
+        "unreadable_one": "{{count}} file couldn't be read",
+        "unreadable_other": "{{count}} files couldn't be read",
+        "checkFailed": "The check stopped early. Try again.",
+        "loadFailed": "Couldn't look for duplicates.",
+        "empty": "No duplicates found",
+        "emptyDetail": "Models that hold the same files show up here.",
+        "more": "Showing the first {{shown}} of {{count}} sets.",
+        "notDuplicatesHelp": "None of these is the same design: they aren't offered as duplicates of each other again.",
+        "dismissed": "They won't be offered as duplicates again."
+      }
+    },
+    "shareLinks": {
+      "action": "Share link…",
+      "title": "Share link",
+      "help": "Anyone with this link can open this model without an account. They see nothing else in your library. Close this without copying a new link and it's removed.",
+      "address": "Link address",
+      "copy": "Copy",
+      "copied": "Copied",
+      "access": "People can",
+      "view": "View",
+      "viewDownload": "View and download",
+      "expires": "Expires",
+      "days7": "7 days",
+      "days30": "30 days",
+      "never": "Never",
+      "expiresOn": "Expires {{date}}",
+      "neverExpires": "Never expires",
+      "expired": "Expired",
+      "expiredHint": "This link has expired. Choose how long it should last to bring it back.",
+      "licenceWarning": "This model's licence doesn't allow sharing its files. Whether to share them anyway is up to you.",
+      "delete": "Delete link",
+      "confirmDelete": "Delete the link to “{{name}}”? It stops working for everyone who has it.",
+      "loadFailed": "Couldn't load the share links",
+      "saveFailed": "Couldn't save the change",
+      "deleteFailed": "Couldn't delete the link",
+      "copyFailed": "Couldn't copy the link. Select it and copy it yourself.",
+      "listTitle": "Shared links",
+      "listHelp": "Models anyone with the link can open without an account.",
+      "columns": {
+        "model": "Model",
+        "by": "Shared by",
+        "created": "Created",
+        "opened": "Opened"
+      },
+      "change": "Change link",
+      "open": "Open link",
+      "empty": "No shared links yet. Choose “Share link…” in a model's menu to make one.",
+      "page": {
+        "by": "By {{name}}",
+        "downloadAll": "Download all ({{size}})",
+        "download": "Download ({{size}})",
+        "viewOnly": "View only",
+        "gone": "This link doesn't work any more",
+        "goneHint": "Ask the person who sent it for a new one.",
+        "loadFailed": "Couldn't load this page",
+        "files_one": "{{count}} file",
+        "files_other": "{{count}} files"
+      }
     }
   },
   "providers": {
@@ -8511,6 +9011,47 @@
       }
     },
     "myminifactory": {
+      "account": {
+        "menu": "Your MyMiniFactory account",
+        "title": "Connect your MyMiniFactory account",
+        "guide": "Setup guide",
+        "side": "What to connect",
+        "publish": "Publish",
+        "imports": "Bought models",
+        "steps": {
+          "app": "Your app",
+          "allow": "Allow"
+        },
+        "createApp": "Create an app with these settings at",
+        "name": "Name",
+        "nameValue": "Anything, such as Thingport",
+        "callback": "Redirect URL",
+        "copy": "Copy the Redirect URL",
+        "copied": "Redirect URL copied",
+        "emailed": "MyMiniFactory then emails you both of these:",
+        "clientId": "Client key",
+        "clientIdPlaceholder": "From the email",
+        "clientSecret": "Client secret",
+        "next": "Next",
+        "allow": "Allow on MyMiniFactory",
+        "allowHint": "MyMiniFactory asks you to allow your app.",
+        "waiting": "Waiting for Thingport Grab…",
+        "timedOut": "That sign-in wasn't answered in time. Start it again.",
+        "noGrab": "No Grab? Paste the address you land on",
+        "pastePlaceholder": "https://www.myminifactory.com/?code=…&state=…",
+        "save": "Save",
+        "back": "Back",
+        "connectedAs": "Connected as {{account}}",
+        "connectedNote": "Publishing to MyMiniFactory uses it.",
+        "importsNote": "Importing the models you bought uses it.",
+        "expired": "MyMiniFactory turned down your sign-in",
+        "expiredNote": "Allow your app on MyMiniFactory again to keep publishing.",
+        "reconnect": "Connect again",
+        "disconnect": "Disconnect",
+        "disconnectTitle": "Disconnect your MyMiniFactory account?",
+        "disconnectMessage": "Thingport forgets your MyMiniFactory sign-in. You can also remove your app's access on myminifactory.com.",
+        "done": "Done"
+      },
       "connect": {
         "steps": [
           "Easiest: with Thingport Grab, just open myminifactory.com while signed in, and it connects your account for you.",

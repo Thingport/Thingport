@@ -1,4 +1,3 @@
-import type { TFunction } from "i18next";
 import type { CaptchaAnswer } from "../../api/captcha";
 import { UnauthorizedError } from "../../api/client";
 import { importsApi, type MakerworldProfileScope, type QueueSubmitAnswer } from "../../api/imports";
@@ -14,6 +13,7 @@ import type { QueueActions } from "../importQueue/queueStore";
 import type { ToastOptions } from "../ToastProvider";
 import type { CollectionPromptConfig } from "./CollectionImportModal";
 import type { ImportAsChoice, ImportAsConfig } from "./ImportAsDialog";
+import type { Translate } from "../../i18n/translate";
 
 // Long enough to reach its Try again button.
 const FAILURE_TOAST_MS = 8000;
@@ -33,7 +33,7 @@ type ImportedPrint = Extract<QueueSubmitAnswer, { kind: "print" }>["print"];
 export type ImportSubmitDeps = {
   queue: Pick<QueueActions, "submitLink" | "submitLinks" | "submitZip" | "submitList" | "submitProfiles">;
   categoryId?: string | null;
-  t: TFunction;
+  t: Translate;
   toast: (options: ToastOptions) => void;
   /** How a zip's files become models: the "Import as" dialog where they could split (D4-D), else the shape's own
    *  mode; null when the dialog was closed. */

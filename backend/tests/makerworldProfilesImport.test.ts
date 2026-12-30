@@ -237,6 +237,23 @@ describe("importing several MakerWorld print profiles", () => {
     expect(plates[0].storagePath.endsWith("phoenix - multi-colored version.stl")).toBe(true);
   });
 
+  it("fails a print-only model once, in its own words, not once for each profile", async () => {
+    const designId = "4242001";
+    const asked: string[] = [];
+    global.fetch = vi.fn<(input: RequestInfo | URL) => Promise<Response>>(async (input) => {
+      const url = String(input);
+      if (url.includes(`/design-service/design/${designId}`)) {
+        const license = "Standard Digital File License - Platform Print Only (SDFL-PPO)";
+        return json({ ...design(designId), license });
+      }
+      if (url.includes("/f3mf")) asked.push(url);
+      return json({});
+    }) as unknown as typeof fetch;
+    const job = await runJob(designId, "all");
+    expect(job).toMatchObject({ status: "ERROR", error_message: expect.stringMatching(/print-only/) });
+    expect(asked).toHaveLength(1);
+  });
+
   it("refuses a link that isn't a MakerWorld model", async () => {
     const res = await request(app)
       .post("/api/import/makerworld-profiles")

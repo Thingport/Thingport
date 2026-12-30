@@ -19,7 +19,7 @@ function firstMakerworldCatId(category: Category): number | null {
   return Number.isFinite(id) ? id : null;
 }
 
-/** All locales are always loaded, so English is available as reference text. */
+/** English is always loaded, so it's there as the reference text beside the UI's language. */
 function defaultCategoryText(i18n: I18n, lng: string, id: number): DefaultCategoryText | undefined {
   return i18n.getResourceBundle(lng, "models")?.defaultCategories?.[id];
 }

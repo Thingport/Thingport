@@ -113,7 +113,8 @@ looks: Explore stays fast, and shows a partner's things while it's away.
   shows them only while achievements are on there too, drawn from its own catalogue, so an id it doesn't know yet is
   skipped; ids are never renamed (`services/achievementCatalog.ts`). An older partner reads past the term.
 - **What a copy needs** rides on each model as optional `thingport:` terms, so an older partner reads past them:
-  `tags`, `creator`, `importedFrom` and `author` (provider and id), `category` (a starter category's names from the top
+  `tags`, `creator`, `importedFrom` and `author` (provider and id), `filesFrom` (the page its files and print profiles
+  came from, when its owner made another its main source, which `importedFrom` then is), `category` (a starter category's names from the top
   and its providers' ids; never a folder, which is its owner's own), `generatorScriptWithheld`, `unfillableGaps` and
   `descriptionImages`; on each picture `generated` (a render) or `plate` (a plate's thumbnail standing in for none); on
   each file `kind` (plate or file), a file's `role`, `path` (its folder and real name, "Supported/Arm.stl", for a file

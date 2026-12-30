@@ -6,9 +6,18 @@ import { detectProvider, MANIFESTS } from "../providers/index.generated";
 
 /** Lists names for a notification body, shortening long lists to the first few. */
 export function nameList(names: string[], max = 5): string {
-  const quoted = names.map((name) => `"${name}"`);
-  if (quoted.length <= max) return quoted.join(", ");
-  return `${quoted.slice(0, max).join(", ")} and ${quoted.length - max} more`;
+  return firstFew(
+    names.map((name) => `"${name}"`),
+    names.length,
+    max,
+  );
+}
+
+/** `total`: how many there are, where `entries` may hold only the first of them. */
+function firstFew(entries: string[], total: number, max = 5): string {
+  const shown = entries.slice(0, max);
+  const more = total - shown.length;
+  return more > 0 ? `${shown.join(", ")} and ${more} more` : shown.join(", ");
 }
 
 export type ImportOutcome = "created" | "profile_added" | "already_imported";
@@ -176,6 +185,38 @@ export async function notifyUpload(
   });
 }
 
+/** The models a run went on without: how many, and as many of them as its client named. */
+export type SetAsideModels = {
+  counts: Partial<Record<SetAsideReason, number>>;
+  models: { name: string; reason: SetAsideReason; error?: string | null }[];
+};
+/** `print_only`: its licence leaves it no file. `failed`: nothing of it came in. `profiles`: it's in the library, but
+ *  not with every print profile asked for. */
+export const SET_ASIDE_REASONS = ["print_only", "failed", "profiles"] as const;
+export type SetAsideReason = (typeof SET_ASIDE_REASONS)[number];
+
+const SET_ASIDE_WORDS: Record<SetAsideReason, string> = {
+  print_only: "print-only, no file to download",
+  failed: "couldn't be imported",
+  profiles: "missing some print profiles",
+};
+
+/** "1 print-only, no file to download: "A".", a sentence for each reason, with what went wrong with each model, or once
+ *  where it was the same for all. */
+function setAsideParts({ counts, models }: SetAsideModels): string[] {
+  return SET_ASIDE_REASONS.flatMap((reason) => {
+    const count = counts[reason] ?? 0;
+    if (!count) return [];
+    const named = models.filter((model) => model.reason === reason);
+    if (!named.length) return [`${count} ${SET_ASIDE_WORDS[reason]}.`];
+    const why = (error: string | null | undefined) =>
+      error && reason !== "print_only" ? ` (${error.replace(/\.$/, "")})` : "";
+    const same = named.every((model) => model.error === named[0].error);
+    const list = named.map((model) => `"${model.name}"${same ? "" : why(model.error)}`);
+    return [`${count} ${SET_ASIDE_WORDS[reason]}: ${firstFew(list, count)}${same ? why(named[0].error) : ""}.`];
+  });
+}
+
 /** A client-driven run of single imports, summed up once at its end. */
 export async function notifyImportRun(
   userId: string,
@@ -185,11 +226,13 @@ export async function notifyImportRun(
     prints: { id: string; name: string }[];
     collectionId: string | null;
     stopped: string | null;
+    setAside?: SetAsideModels | null;
   },
 ): Promise<void> {
   const imported = run.prints.length;
   const parts: string[] = [];
   if (imported) parts.push(`${nameList(run.prints.map((p) => p.name))}.`);
+  if (run.setAside) parts.push(...setAsideParts(run.setAside));
   if (run.stopped) parts.push(`Stopped early: ${run.stopped}`);
   const site = detectProvider(run.sourceUrl);
   await createNotification(userId, {

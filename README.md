@@ -59,10 +59,13 @@ Your collection stays yours — offline, organised, and ready whenever you need 
 ## Installation
 
 <p align="center">
-  <a href="docs/install/unraid/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-unraid-dark.webp"><img src="docs/assets/readme/install-unraid-light.webp" width="263" alt="Install on Unraid"></picture></a>
-  <a href="docs/install/truenas/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-truenas-dark.webp"><img src="docs/assets/readme/install-truenas-light.webp" width="263" alt="Install on TrueNAS SCALE"></picture></a>
-  <a href="docs/install/casaos/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-casaos-dark.webp"><img src="docs/assets/readme/install-casaos-light.webp" width="263" alt="Install on CasaOS"></picture></a>
+  <a href="docs/install/unraid/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-unraid-dark.webp"><img src="docs/assets/readme/install-unraid-light.webp" width="197" alt="Install on Unraid"></picture></a>
+  <a href="docs/install/truenas/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-truenas-dark.webp"><img src="docs/assets/readme/install-truenas-light.webp" width="197" alt="Install on TrueNAS SCALE"></picture></a>
+  <a href="docs/install/synology/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-synology-dark.webp"><img src="docs/assets/readme/install-synology-light.webp" width="197" alt="Install on Synology"></picture></a>
+  <a href="docs/install/casaos/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-casaos-dark.webp"><img src="docs/assets/readme/install-casaos-light.webp" width="197" alt="Install on CasaOS"></picture></a>
 </p>
+
+<p align="center"><sub>The “Synology” logo are trademarks of Synology, Inc., registered in the Republic of China (Taiwan) and other regions.</sub></p>
 
 These guides, and the one for Docker Compose below, are also on the **[Thingport website](https://thingport.net/docs/)**.
 
@@ -146,6 +149,8 @@ services:
       # - /path/to/consume:/app/consume
       # Optional: another Thingport instance's database dump and storage folder, read by Administration -> Migrate.
       # - /path/to/old-thingport:/app/migrate:ro
+      # Optional: a folder for backups (Administration -> Backups), best on another disk than the library.
+      # - /path/to/backups:/app/backups
     networks:
       - app-net
 
@@ -253,9 +258,10 @@ To have Thingport import whatever you drop into a folder on the server, uncommen
 - **[Studio, a CAD of its own](docs/guides/studio.md)**: describe a part in one prompt and the AI builds it, or design it by hand; open a 3MF with its plates and colours, and give it the print settings it goes to your slicer with
 - **[Print quality checks](docs/features/print-quality.md)**: problems found before you slice
 - **[Send to your printer](docs/guides/send-to.md)**: a file from the model's page to OctoPrint, Klipper, PrusaLink or a webhook
-- **[Publish to ten sites](docs/features/publishing.md)**: send your own models to MakerWorld, Printables, Thingiverse and seven more, each 3MF checked the way the site will check it
+- **[Publish to fourteen sites](docs/features/publishing.md)**: send your own models to MakerWorld, Printables, Thingiverse and eleven more, each print profile checked the way the site will check it
+- **[Backups built in](docs/guides/backups.md)**: every model, picture, account and setting, every night if you like, copied to Google Drive or an S3 bucket too, and restored in a click
 - **[Tools](docs/guides/tools.md) and [OpenSCAD](docs/features/supporting-files.md#models-you-can-generate-again)**: planners, generators and calculators, a print queue and filament shelf the household shares, notes and a 3D printing wiki, and models that come with an OpenSCAD script, customized in the library
-- **[Share it](docs/features/multi-user.md)**: with your household, or with [other Thingport instances](docs/features/connected-instances.md) you connect to, chat rooms included
+- **[Share it](docs/features/multi-user.md)**: with your household, with anyone through a [share link](docs/features/share-links.md), or with [other Thingport instances](docs/features/connected-instances.md) you connect to, chat rooms included
 
 **[More features…](docs/FEATURES.md)**
 

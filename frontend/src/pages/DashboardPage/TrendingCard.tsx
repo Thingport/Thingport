@@ -419,7 +419,8 @@ function SetupNeeded({
   const navigate = useNavigate();
   // A provider with an instance-wide token or key is read with it, an admin's to add, unless each user can connect an
   // account of their own instead (Thingiverse); the others with the user's own.
-  const forAdmin = MANIFESTS[provider].auth.some((auth) => auth.scope === "instance") && !ACCOUNT_DIALOGS[provider];
+  const forAdmin =
+    MANIFESTS[provider].auth.some((auth) => auth.scope === "instance") && !ACCOUNT_DIALOGS[provider]?.imports;
   return (
     <Stack alignItems="center" spacing={1.25} sx={{ py: 2, px: 1, textAlign: "center" }}>
       <Box

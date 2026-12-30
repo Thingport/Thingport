@@ -30,6 +30,7 @@ import { newRowId } from "../modelFiles/newId";
 import { canRemove, nothingStandsAlone } from "../modelFiles/standAlone";
 import type { PrintLike } from "../modelFiles/template";
 import { createLogger } from "../logger";
+import { buildImportSourceUrl } from "../sources/sourceUrls";
 import { HttpError, guessMimeFromPath, mimeFromContentType } from "../utils/fileUtils";
 import { LEGACY, kindOfStored, standAloneOf } from "../files/kinds";
 import {
@@ -53,6 +54,7 @@ import {
   type StorageSite,
 } from "../modelFiles/storageFs";
 import { inspectPreparedPrint, isPreparedPrintFilename, type PreparedMetadata } from "./preparedPrint";
+import { FILES_SOURCE } from "./modelPages";
 import { readsProfileFacts } from "./printProfileFile";
 import {
   availableFilename,
@@ -150,6 +152,9 @@ export type PrintMetaInput = {
   /** Backs de-duplication of future imports of the same source model. */
   sourceProvider?: string | null;
   sourceExternalId?: string | null;
+  /** The page its files came from, where a copy's original has another main source (services/modelPages.ts). */
+  filesProvider?: string | null;
+  filesExternalId?: string | null;
   /** What its source had nothing for at the last fill (Print.unfillableGaps), carried over by a copy. */
   unfillableGaps?: string[];
   /** The source has the script this model is generated from, but its creator chose not to share it. */
@@ -206,6 +211,9 @@ export async function stagePlate(input: NewPlateInput): Promise<StagedPlate> {
       // Sharing only saves space: stored as usual, with no hash recorded.
       log.warn("couldn't share a stored copy of a plate", { error: err });
     }
+    // Recorded with the setting off too: it's what finds the same file in another of its owner's models
+    // (services/duplicateModels.ts). Only bookkeeping, so a file that can't be read here is stored without one.
+    contentSha256 ??= await sha256OfRegularFile(from).catch(() => null);
     const submittedSha256 = input.submittedSha256 ?? (await digest(contentSha256));
     if (shared) return { file: clone, contentSha256, shared, submittedSha256, dispose };
     if (input.tempFilePath) return { file: input.tempFilePath, contentSha256, shared, submittedSha256, dispose };
@@ -858,6 +866,8 @@ async function createModelIn(
       const name = await freeNameIn(tx, userId, plan.baseName, categoryId, planned.name);
       // Its pictures folder follows the name too; nothing is in it yet.
       const home = name === planned.name ? assetsPath : await newAssetHome({ ...planned, name });
+      // Its other page is listed, as on the model it's a copy of.
+      const filesUrl = buildImportSourceUrl(meta.filesProvider ?? null, meta.filesExternalId ?? null);
       const print = await tx.print.create({
         data: {
           id,
@@ -873,6 +883,18 @@ async function createModelIn(
           authorId: plan.authorId,
           sourceProvider: meta.sourceProvider ?? null,
           sourceExternalId: meta.sourceExternalId ?? null,
+          filesProvider: meta.filesProvider ?? null,
+          filesExternalId: meta.filesExternalId ?? null,
+          ...(filesUrl && {
+            siteLinks: {
+              create: {
+                provider: meta.filesProvider!,
+                externalId: meta.filesExternalId!,
+                url: filesUrl,
+                addedBy: FILES_SOURCE,
+              },
+            },
+          }),
           unfillableGaps: meta.unfillableGaps ?? [],
           generatorScriptWithheld: meta.generatorScriptWithheld ?? false,
           copiedFromId: meta.copiedFromId ?? null,

@@ -29,6 +29,8 @@ import toolWindow from "../../../../frontend/src/assets/screenshots/light/32_too
 import toolWindowDark from "../../../../frontend/src/assets/screenshots/dark/32_tool_window.png";
 import storageBrowser from "../../../../frontend/src/assets/screenshots/light/65_admin_storage_browser.png";
 import storageBrowserDark from "../../../../frontend/src/assets/screenshots/dark/65_admin_storage_browser.png";
+import backups from "../../../../frontend/src/assets/screenshots/light/70_admin_backups.png";
+import backupsDark from "../../../../frontend/src/assets/screenshots/dark/70_admin_backups.png";
 import adminOverview from "../../../../frontend/src/assets/screenshots/light/16_admin_overview.png";
 import adminOverviewDark from "../../../../frontend/src/assets/screenshots/dark/16_admin_overview.png";
 import grabMakerworld from "../../../../extension/docs/screenshots/panel-makerworld.jpg";
@@ -211,7 +213,8 @@ const SECTIONS: FeatureSection[] = [
       "Full-text search across model names, tags, notes and authors.",
       "Filter the models list by site, each with its logo and a count, or show only the generative models you can customize.",
       "Each model keeps the licence it was published under, shown on its page with a credit line to copy, and Licence allows lists only the models you may share, use commercially or remix.",
-      "Author pages with their cover, details and every model of theirs you've saved, plus a preview card when you hover an author's name. Admins can correct an author's name, bio and links.",
+      "Author pages with their cover, details and every model of theirs you've saved, plus a preview card when you hover an author's name. Admins can correct an author's name, bio and links, and join an author who's on several sites into one page.",
+      "Find models you have more than once, by the files themselves and whatever they're called, and merge them into the one you keep.",
       "Link an author to your own account so your own designs show up under My models.",
     ],
     link: { label: "Organize and search", href: url("docs/features/organize-and-search/") },
@@ -228,7 +231,7 @@ const SECTIONS: FeatureSection[] = [
       "Optional AI features, on a model running on your own hardware, a cloud API of your choice, or Claude. Off until an admin adds a model.",
     points: [
       "AI categorization sorts models into your own categories from their title, description, tags and photo. It never makes up new ones.",
-      "Improved descriptions strips self-promotion and boost requests, translates descriptions into English, fixes spelling and formatting, and writes one where there's none.",
+      "Improved descriptions strips self-promotion and boost requests, translates descriptions into your language, fixes spelling and formatting, and writes one where there's none.",
       "Review each suggestion before it's applied, or let confident ones apply on their own. Original descriptions are kept, so any change can be reverted.",
       "Runs on every new import, on one model, or over your whole library in the background.",
       "In Studio, Ask AI designs parts and changes them with you, step by step.",
@@ -300,22 +303,22 @@ const SECTIONS: FeatureSection[] = [
     id: "publish",
     short: "Publish",
     icon: "publish",
-    title: "Publish your models to ten sites",
+    title: "Publish your models to fourteen sites",
     intro:
       "Designed something worth sharing? Send it from your library to the sites people print from, without filling in a form on each.",
     points: [
-      "MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline and eufyMake, from Publish to… in a model's ⋮ menu.",
+      "MakerWorld, Printables, Thingiverse, Creality Cloud, NexPrint, QIDI Maker, VoxelShare, Snapmaker Space, MakerOnline, eufyMake, YouMagine, Redpah, MyMiniFactory and Cults3D, from Publish to… in a model's ⋮ menu.",
       "A short wizard brings the model's title, description, tags, licence, pictures and files, and asks only what each site needs.",
-      "Each 3MF is checked the way the site will check it: Thingport fixes what it can in the copy it sends, makes it for one of the site's printers, and says what only the site's slicer can change.",
+      "Where a site takes print profiles, each is checked the way the site will check it: Thingport fixes what it can in the copy it sends, makes it for one of the site's printers, and says what only the site's slicer can change.",
       "Send it to several sites at once, as a draft, privately or for everyone.",
       "Close the wizard and publishing goes on, waiting for each site's review, even across a restart, with a notification when it's out.",
       "The published page shows beside the model's source, and a model imported from a site goes as a remix or a reupload, under what its licence allows.",
-      "Publishes as you, with your own sign-in to each site, which Thingport Grab keeps fresh.",
+      "Publishes as you, with your own account on each site: Thingport Grab keeps browser sign-ins fresh, and some sites take an API key or an app of yours instead.",
     ],
     link: { label: "Publishing", href: url("docs/features/publishing/") },
     image: publish,
     dark: publishDark,
-    alt: "Publish to several sites: four of the ten ticked, the model's title, description, tags and licence entered once",
+    alt: "Publish to several sites: four of the fourteen ticked, the model's title, description, tags and licence entered once",
   },
   {
     id: "tools",
@@ -353,7 +356,6 @@ const SECTIONS: FeatureSection[] = [
       "Renaming a model renames its file too, so the folders stay readable.",
       "See what takes the disk, from model files and 3D previews to photos and slicer copies, and Free up space clears what nothing needs: old previews, slicer copies and, if you choose, extra photos or the supporting files of the kinds you pick.",
       "Each model's pictures and 3D previews sit in a folder beside its files, so they move and go with it. Browse and search the storage folder from the browser, with each folder's size by kind, and download, restore or delete a file from its menu.",
-      "Back up the storage folder with whatever tool you already use.",
       "A model with a licence gets a LICENSE.txt beside its files, saying what it allows and how to credit it, unless an admin turns them off, and every ZIP download carries one either way.",
       "If models lose their files, say after a move without the storage volume, Thingport offers to fetch them again from their sites, keeping names, tags and collections, or to delete those models. A supporting file that goes missing comes back from its site too.",
     ],
@@ -361,6 +363,26 @@ const SECTIONS: FeatureSection[] = [
     image: storageBrowser,
     dark: storageBrowserDark,
     alt: "Browse files: the storage folder tree with each folder's size, and the biggest folders listed beside it, each split by kind",
+  },
+  {
+    id: "backups",
+    short: "Backups",
+    icon: "download",
+    title: "Backups that make themselves",
+    intro:
+      "Every model, picture, account and setting, saved together, so a broken disk doesn't take your library with it.",
+    points: [
+      "Make one backup file to download, or have Thingport back itself up every day or week and keep the last 3, 7, 14 or 30.",
+      "Copy every backup to your Google Drive, or to an S3 bucket at Amazon, Cloudflare R2, Backblaze B2 or a server of your own.",
+      "Lock the copies with a password before they leave your server, if you like.",
+      "Only what's new or changed is copied, so a week of backups takes little more room than one, and each is still complete on its own.",
+      "Restore any of them in a click, or bring a downloaded file back on a new server.",
+      "People keep working while a backup is made.",
+    ],
+    link: { label: "Back up Thingport", href: url("docs/guides/backups/") },
+    image: backups,
+    dark: backupsDark,
+    alt: "Administration, Backups: automatic backups every night to this server, Google Drive and Cloudflare R2, and a week of them to restore from",
   },
   {
     id: "team",
@@ -372,6 +394,7 @@ const SECTIONS: FeatureSection[] = [
       "Multiple user accounts. The first person to sign up becomes the admin.",
       "Share collections with each other once an admin turns on social features: a collection can be private, shared with the people you pick, or public, and Explore shows who shares and what they've added, with what's shared with you at the top.",
       "Add someone else's model to a collection of yours and it's your own copy, with its source, print profiles and pictures, in your own category of the same name when you have one, and it stays if theirs goes.",
+      "Send one model to anyone with a share link: it opens a page of its own, without an account, for viewing or downloading, until the day you pick.",
       "Chats: direct messages and rooms, with models sent in them, all on your own server.",
       "Everyone's profile has a cover, a bio and links, and an avatar they design, upload or take from Gravatar.",
       "Open sign-up, or invite-only, with invitations sent by email or as a link you send yourself. Optional email verification and captcha.",
@@ -430,7 +453,7 @@ const SECTIONS: FeatureSection[] = [
 
 <BaseLayout
   title="Features"
-  description={`Everything Thingport can do: import from MakerWorld, Printables, Thingiverse and ${otherSites} other sites, bring in your existing folders and ZIPs, preview STL, 3MF, STEP and OBJ in 3D, customize generative models, run tools that make new ones, organize with categories, tags and optional AI, open files in your slicer, adapted to it and to your printer, and publish your own models to ten sites.`}
+  description={`Everything Thingport can do: import from MakerWorld, Printables, Thingiverse and ${otherSites} other sites, bring in your existing folders and ZIPs, preview STL, 3MF, STEP and OBJ in 3D, customize generative models, run tools that make new ones, organize with categories, tags and optional AI, open files in your slicer, adapted to it and to your printer, and publish your own models to other sites.`}
   search
 >
   <div class="container page-head">

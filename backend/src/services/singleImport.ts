@@ -1,5 +1,5 @@
 import { prisma } from "../db";
-import { toPrintOut } from "../dto";
+import { AUTHOR_WITH_MAIN, toPrintOut } from "../dto";
 import { HttpError } from "../utils/fileUtils";
 import { normalizeImportUrl } from "../utils/urlUtils";
 import { createLog } from "./auditLog";
@@ -63,8 +63,10 @@ export async function importAndDescribe(
   // Its files too, so a model that stands on a script or CAD file answers with it as its primary file.
   const files = await prisma.printFile.findMany({ where: { printId: print.id } });
   const preparedFile = print.preparedFileId ? (files.find((file) => file.id === print.preparedFileId) ?? null) : null;
+  // As its page shows them: the import knows only the author on its own site.
+  const shownAuthor = author && (await prisma.author.findUnique({ where: { id: author.id }, ...AUTHOR_WITH_MAIN }));
   return {
-    ...toPrintOut(print, plates, files, preparedFile, author, previewImages),
+    ...toPrintOut(print, plates, files, preparedFile, shownAuthor, previewImages),
     import_outcome: importOutcome,
     // The site's other files it left out, and why: over the limit, a kind not kept, or one that didn't come.
     // A size by the same rule as a job's stored list, so the two never disagree.

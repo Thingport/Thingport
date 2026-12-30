@@ -8,11 +8,15 @@ import Portal from "@mui/material/Portal";
 import Tooltip from "@mui/material/Tooltip";
 import CloseIcon from "@mui/icons-material/Close";
 
+type ToastAction = { label: string; onClick: () => void };
+
 export type ToastOptions = {
   message: string;
   severity?: AlertColor;
   /** A button on the toast, which also closes it. */
-  action?: { label: string; onClick: () => void };
+  action?: ToastAction;
+  /** A second one after it, such as Undo. */
+  secondAction?: ToastAction;
   /** How long it stays; an action needs longer than the usual 4s to reach. */
   autoHideMs?: number;
   /** In place of the severity's icon, e.g. the badge an achievement toast is about. */
@@ -79,6 +83,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setOpen(false);
   };
 
+  const actions = [current?.action, current?.secondAction].filter((action) => action !== undefined);
+
   return (
     <ToastContext.Provider value={showToast}>
       <HostContext.Provider value={registerHost}>
@@ -97,19 +103,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             onClose={() => setOpen(false)}
             // Alert renders an action instead of its close button, never both.
             action={
-              current?.action && (
+              actions.length > 0 && (
                 <>
-                  <Button
-                    color="inherit"
-                    size="small"
-                    sx={{ whiteSpace: "nowrap", minHeight: { xs: 44, md: 0 } }}
-                    onClick={() => {
-                      setOpen(false);
-                      current.action?.onClick();
-                    }}
-                  >
-                    {current.action.label}
-                  </Button>
+                  {actions.map((action) => (
+                    <Button
+                      key={action.label}
+                      color="inherit"
+                      size="small"
+                      sx={{ whiteSpace: "nowrap", minHeight: { xs: 44, md: 0 } }}
+                      onClick={() => {
+                        setOpen(false);
+                        action.onClick();
+                      }}
+                    >
+                      {action.label}
+                    </Button>
+                  ))}
                   <Tooltip title={t("close")}>
                     <IconButton
                       color="inherit"
@@ -127,7 +136,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             severity={current?.severity ?? "success"}
             icon={current?.icon}
             variant="filled"
-            sx={{ width: "100%" }}
+            // Two buttons leave a phone no room for the message beside them: they go under it.
+            sx={{ width: "100%", ...(actions.length > 1 && { flexWrap: { xs: "wrap", sm: "nowrap" } }) }}
           >
             {current?.message}
           </Alert>

@@ -9,7 +9,7 @@ import { UnauthorizedError } from "../../api/client";
 import { settingsApi } from "../../api/settings";
 import { useStudioEnabled } from "../../hooks/useStudioEnabled";
 import { aiDescriptionsApi } from "../../api/aiDescriptions";
-import type { AiConnection } from "../../api/aiConnections";
+import { writesText, type AiConnection } from "../../api/aiConnections";
 import SectionHeader from "../../components/SectionHeader";
 import { useAiDescriptionRun, useAiRun } from "../../components/Layout/AiRunContext";
 import AiCategorizationDialog from "./AiCategorizationDialog";
@@ -115,14 +115,17 @@ export default function AiFeaturesSection({ connections, onUnauthorized, openStu
     section: FeatureSection;
   } | null>(() => (openStudio ? { feature: "studio", section: "settings" } : null));
 
-  const hasModel = Boolean(connections?.length);
+  // A decision model picks a category but writes no text, so the other features aren't offered it.
+  const writers = connections?.filter(writesText) ?? [];
+  const hasWriter = writers.length > 0;
   // The AI a feature would use: the one it's set to while that exists, otherwise the default, as the backend picks.
   const modelFor = (id: string | null | undefined) =>
     connections?.find((connection) => connection.id === id) ?? connections?.find((connection) => connection.is_default);
   // Without a model nothing can run, whatever was saved, and there's nothing to switch on until one is added.
-  const categorizationOn = Boolean(categorization.settings?.enabled) && hasModel;
-  const descriptionsOn = Boolean(descriptions.settings?.enabled) && hasModel;
-  const studioAssistantOn = Boolean(studio.settings?.enabled) && hasModel;
+  const canCategorize = Boolean(modelFor(categorization.settings?.ai_connection_id));
+  const categorizationOn = Boolean(categorization.settings?.enabled) && canCategorize;
+  const descriptionsOn = Boolean(descriptions.settings?.enabled) && hasWriter;
+  const studioAssistantOn = Boolean(studio.settings?.enabled) && hasWriter;
   const loading = connections === null || (!categorization.settings && !categorization.error);
   const errors = [
     { key: "categorization", ...categorization },
@@ -143,7 +146,7 @@ export default function AiFeaturesSection({ connections, onUnauthorized, openStu
               description={t("adminSettings.aiFeatures.categorizationDescription")}
               Animation={CategorizationAnimation}
               enabled={categorizationOn}
-              hasModel={hasModel}
+              hasModel={canCategorize}
               model={modelFor(categorization.settings?.ai_connection_id)}
               ready={Boolean(categorization.settings)}
               switching={categorization.switching}
@@ -156,7 +159,7 @@ export default function AiFeaturesSection({ connections, onUnauthorized, openStu
               description={t("adminSettings.aiFeatures.descriptionsDescription")}
               Animation={DescriptionAnimation}
               enabled={descriptionsOn}
-              hasModel={hasModel}
+              hasModel={hasWriter}
               model={modelFor(descriptions.settings?.ai_connection_id)}
               ready={Boolean(descriptions.settings)}
               switching={descriptions.switching}
@@ -170,7 +173,7 @@ export default function AiFeaturesSection({ connections, onUnauthorized, openStu
                 description={t("adminSettings.aiFeatures.studioDescription")}
                 Animation={StudioAssistantAnimation}
                 enabled={studioAssistantOn}
-                hasModel={hasModel}
+                hasModel={hasWriter}
                 // Only an AI it offers: none until an admin picks some, rather than the instance's default.
                 model={connections?.find((connection) => connection.id === studio.settings?.default_ai_connection_id)}
                 ready={Boolean(studio.settings)}
@@ -206,7 +209,7 @@ export default function AiFeaturesSection({ connections, onUnauthorized, openStu
       {open?.feature === "studio" && studio.settings && (
         <StudioAssistantDialog
           settings={studio.settings}
-          connections={connections ?? []}
+          connections={writers}
           onClose={() => setOpen(null)}
           onSaved={studio.setSettings}
           onUnauthorized={onUnauthorized}
@@ -216,7 +219,7 @@ export default function AiFeaturesSection({ connections, onUnauthorized, openStu
         <AiDescriptionsDialog
           settings={descriptions.settings}
           active={descriptionsOn}
-          connections={connections ?? []}
+          connections={writers}
           initialSection={open.section}
           onClose={() => setOpen(null)}
           onSaved={descriptions.setSettings}

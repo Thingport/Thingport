@@ -20,6 +20,7 @@ import { ProviderLogo } from "../Layout/ConfigurationDialog/providerLogos";
 import {
   descriptionLengthOf,
   descriptionMaxOf,
+  descriptionShortOf,
   isWebLink,
   LINKS_MAX,
   sharedLicenses,
@@ -65,17 +66,21 @@ export default function MultiDetailsStep({ sites, shared, measured, licenses, on
   const titleCounts = useId();
   // Of the sites a picked tag is too long for, the one taking the shortest: shortened to its limit, it fits them all.
   const longTag = sites
-    .filter((s) => shared.tags.some((tag) => tag.trim().length > tagMaxOf(s.rules)))
+    .filter((s) => !s.rules.noTags && shared.tags.some((tag) => tag.trim().length > tagMaxOf(s.rules)))
     .toSorted((a, b) => tagMaxOf(a.rules) - tagMaxOf(b.rules))[0];
   // Of the sites taking fewer tags than are picked, the one taking fewest.
   const fewerTags = sites
-    .filter((s) => s.rules.tagsMax && tagCount(shared.tags) > s.rules.tagsMax)
+    .filter((s) => !s.rules.noTags && s.rules.tagsMax && tagCount(shared.tags) > s.rules.tagsMax)
     .toSorted((a, b) => a.rules.tagsMax! - b.rules.tagsMax!)[0];
   // Of the sites the description is too long for, each counting it as it gets it, the one taking the shortest.
   const descriptionLength = (s: SiteForm) => descriptionLengthOf(shared.description, s.rules, measured ?? null);
   const longDescription = sites
     .filter((s) => descriptionLength(s) > descriptionMaxOf(s.rules))
     .toSorted((a, b) => descriptionMaxOf(a.rules) - descriptionMaxOf(b.rules))[0];
+  // Of the sites that need more of it, once something is written, the one needing most.
+  const shortDescription = sites
+    .filter((s) => shared.description.trim() && descriptionShortOf(shared.description, s.rules, measured ?? null))
+    .toSorted((a, b) => b.rules.descriptionMin! - a.rules.descriptionMin!)[0];
   // The shortest a site that limits it takes, whose count shows under it.
   const descriptionLimit = sites
     .filter((s) => s.rules.descriptionMax)
@@ -136,7 +141,7 @@ export default function MultiDetailsStep({ sites, shared, measured, licenses, on
         label={t("publish.details.description")}
         value={shared.description}
         onChange={(event) => onShared({ description: event.target.value })}
-        error={longLinks || Boolean(longDescription) || noWords}
+        error={longLinks || Boolean(longDescription) || noWords || Boolean(shortDescription)}
         helperText={
           longLinks
             ? t("publish.missing.descriptionLinksLong", { linksMax: LINKS_MAX })
@@ -144,48 +149,52 @@ export default function MultiDetailsStep({ sites, shared, measured, licenses, on
               ? `${longDescription.rules.descriptionMax ? `${longDescription.name}: ` : ""}${t("publish.missing.descriptionLong", { descriptionMax: descriptionMaxOf(longDescription.rules) })}`
               : noWords
                 ? t("publish.missing.descriptionPicturesOnly")
-                : descriptionLimit && (
-                    <DescriptionCount
-                      count={`${descriptionLimit.name} ${t("publish.details.count", { count: descriptionLength(descriptionLimit), max: descriptionLimit.rules.descriptionMax })}`}
-                      rules={descriptionLimit.rules}
-                      site={descriptionLimit.name}
-                      measured={measured}
-                    />
-                  )
+                : shortDescription
+                  ? `${shortDescription.name}: ${t("publish.missing.descriptionShort", { descriptionMin: shortDescription.rules.descriptionMin })}`
+                  : descriptionLimit && (
+                      <DescriptionCount
+                        count={`${descriptionLimit.name} ${t("publish.details.count", { count: descriptionLength(descriptionLimit), max: descriptionLimit.rules.descriptionMax })}`}
+                        rules={descriptionLimit.rules}
+                        site={descriptionLimit.name}
+                        measured={measured}
+                      />
+                    )
         }
       />
-      <Autocomplete
-        size="small"
-        multiple
-        freeSolo
-        options={[]}
-        value={shared.tags}
-        onChange={(_event, next) =>
-          onShared({ tags: [...new Set(next.map((tag) => String(tag).trim()).filter(Boolean))] })
-        }
-        renderTags={(tags, getTagProps) =>
-          tags.map((tag, i) => <Chip size="small" label={tag} {...getTagProps({ index: i })} key={tag} />)
-        }
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            label={t("publish.details.tags")}
-            placeholder={t("publish.details.tagsHint")}
-            error={Boolean(longTag || fewerTags)}
-            helperText={
-              longTag
-                ? `${longTag.rules.tagMax ? `${longTag.name}: ` : ""}${t("publish.missing.tagLong", { tagMax: tagMaxOf(longTag.rules) })}`
-                : fewerTags
-                  ? `${fewerTags.name}: ${t("publish.missing.tagCount", { max: fewerTags.rules.tagsMax })}`
-                  : listedTags.length
-                    ? t("publish.details.listedTags", {
-                        site: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(listedTags),
-                      })
-                    : undefined
-            }
-          />
-        )}
-      />
+      {sites.some((s) => !s.rules.noTags) && (
+        <Autocomplete
+          size="small"
+          multiple
+          freeSolo
+          options={[]}
+          value={shared.tags}
+          onChange={(_event, next) =>
+            onShared({ tags: [...new Set(next.map((tag) => String(tag).trim()).filter(Boolean))] })
+          }
+          renderTags={(tags, getTagProps) =>
+            tags.map((tag, i) => <Chip size="small" label={tag} {...getTagProps({ index: i })} key={tag} />)
+          }
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label={t("publish.details.tags")}
+              placeholder={t("publish.details.tagsHint")}
+              error={Boolean(longTag || fewerTags)}
+              helperText={
+                longTag
+                  ? `${longTag.rules.tagMax ? `${longTag.name}: ` : ""}${t("publish.missing.tagLong", { tagMax: tagMaxOf(longTag.rules) })}`
+                  : fewerTags
+                    ? `${fewerTags.name}: ${t("publish.missing.tagCount", { max: fewerTags.rules.tagsMax })}`
+                    : listedTags.length
+                      ? t("publish.details.listedTags", {
+                          site: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(listedTags),
+                        })
+                      : undefined
+              }
+            />
+          )}
+        />
+      )}
       <Stack direction="row" alignItems="center" spacing={1} useFlexGap flexWrap="wrap">
         <Segmented<PublishSource>
           label={t("publish.details.origin")}
@@ -253,18 +262,20 @@ function SiteRow({ siteForm, onSite }: { siteForm: SiteForm; onSite: Props["onSi
           {name}
         </Typography>
       </Stack>
-      <Autocomplete
-        size="small"
-        options={categories}
-        groupBy={(c) => c.group}
-        getOptionLabel={(c) => c.name}
-        value={category}
-        onChange={(_event, next) => change({ category_id: next?.id ?? null })}
-        isOptionEqualToValue={(a, b) => a.id === b.id}
-        renderInput={(params) => (
-          <TextField {...params} required label={t("publish.details.category", { site: name })} />
-        )}
-      />
+      {!rules.noCategories && (
+        <Autocomplete
+          size="small"
+          options={categories}
+          groupBy={(c) => c.group}
+          getOptionLabel={(c) => c.name}
+          value={category}
+          onChange={(_event, next) => change({ category_id: next?.id ?? null })}
+          isOptionEqualToValue={(a, b) => a.id === b.id}
+          renderInput={(params) => (
+            <TextField {...params} required label={t("publish.details.category", { site: name })} />
+          )}
+        />
+      )}
       {rules.summaryMax && (
         <TextField
           size="small"

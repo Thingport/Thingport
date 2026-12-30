@@ -7,7 +7,7 @@ theirs.
 
 | At a glance    |                                                                                                                                     |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in        | Your own YouMagine sign-in, per user, for the files and your wishlist                                                               |
+| Sign-in        | Your own YouMagine sign-in, per user, for the files, your wishlist and publishing                                                   |
 | Thingport Grab | Recommended -- it sends your sign-in as you visit youmagine.com, and marks the paid designs you haven't bought                      |
 | FlareSolverr   | Not used                                                                                                                            |
 | Imports        | Free designs, giveaways and the ones you bought; your wishlist, [synced](../guides/synced-collections.md) too; RC categories mapped |
@@ -44,6 +44,18 @@ YouMagine has no API of its own, so Thingport reads its pages, as it does for To
 - **Licences.** The badge on a design's page: a Creative Commons licence, CC0, GPL, LGPL or BSD, or its Premium Content
   License, which lets you print the files for yourself and nothing more.
 - **Trending.** The dashboard's panel shows the designs its team features on its home page.
+
+## Publishing
+
+With your sign-in, [**Publish to… → YouMagine**](../features/publishing.md) makes a design of your model, free of
+charge, under one of its general categories (its RC ones are its store's).
+
+- **Draft** leaves it unpublished under your designs, to finish there. Anyone who has its link can open it.
+- **Public** asks YouMagine's team to publish it. They review every design first; Thingport waits, and links the model
+  to its page once it's out. One they send back is a draft again. Only your sign-in shows which
+  it was, so connect YouMagine again if it runs out meanwhile.
+- YouMagine asks for **Technical information**: Thingport lists the files it sent. Change it there if you like.
+- A remix's original is credited at the end of the description, as YouMagine has no field for it.
 
 ## Setup: your sign-in
 
