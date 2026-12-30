@@ -99,7 +99,7 @@
   "<1>Put Studio’s panels where you want them</1>: left, right, bottom or floating over your design.": "<1>把 Studio 的面板放在你想要的位置</1>：左侧、右侧、底部，或悬浮在设计上方。",
   "<1>See what fills your storage</1>, and free it up, with a real storage browser.": "<1>看清是什么占满了你的存储空间</1>，并用真正的存储浏览器来释放它。",
   "<1>Search Explore</1> for the models and collections people share.": "<1>在“探索”中搜索</1>大家分享的模型和合集。",
-  "<1>See the slicer settings</1> of the 3MFs you upload yourself.": "<1>查看</1>你自己上传的 3MF 的切片设置。",
+  "<1>See the slicer settings</1> of the 3MFs you upload yourself.": "<1>查看切片设置</1>，适用于你自己上传的 3MF。",
   "Thingport moves into one container": "Thingport 搬进了一个容器",
   "Thingport has always run as two containers, the web app and the server, beside a database. From 1.10.0, it runs in <1>one</1>: the web app and the server in a single image, with one version for both. It can even bring its own database, for setups that want nothing else running.": "Thingport 一直以两个容器运行，即 Web 应用和服务器，旁边还有一个数据库。从 1.10.0 开始，它只用<1>一个</1>：Web 应用和服务器在同一个镜像中，共用一个版本号。它甚至可以自带数据库，适合不想再运行其他东西的环境。",
   "The update check on a two-container instance: one container is here, with How to move": "双容器实例上的更新检查：单容器已经到来，并附有“如何迁移”",
