@@ -56,9 +56,8 @@ for (const file of readdirSync(DIST, { recursive: true, encoding: "utf8" }).sort
   if (html.includes('http-equiv="refresh"')) continue; // a page that moved
   for (const [, heading] of html.matchAll(/<h[1-6][^>]*><code[^>]*>([^<]*)<\/code><\/h/g)) code.add(heading);
   const route = file.replace(/(^|\/)index\.html$/, "$1");
-  const own = textsOf(html, { content: isTranslated(route) }).filter(
-    (text) => !NAMES.has(text) && !code.has(text) && !PIXELS.test(text),
-  );
+  // A page listed as English only counts too, so its translations can be added before it's taken off the list.
+  const own = textsOf(html).filter((text) => !NAMES.has(text) && !code.has(text) && !PIXELS.test(text));
   if (isTranslated(route)) {
     const around = new Set(textsOf(html, { content: false }));
     pages.set(

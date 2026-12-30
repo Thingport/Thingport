@@ -102,18 +102,20 @@ jobs:
       - run: npx astro check
         working-directory: web
       # The English site offers only the languages whose site is up, whatever it answers. So a new one shows from the
-      # deploy after its first, which can be the daily one.
+      # deploy after its first, which can be the daily one. Without the secrets, as on a fork, it offers none.
       - id: translations
         if: github.event_name != 'pull_request'
         run: |
           echo "deploy=$HAS_CLOUDFLARE" >> "$GITHUB_OUTPUT"
           languages=en
-          for dir in web/src/i18n/*/; do
-            code=$(basename "$dir")
-            if curl -s -o /dev/null --retry 3 --retry-all-errors --max-time 15 "https://$code.thingport.net/"; then
-              languages="$languages $code"
-            fi
-          done
+          if [ "$HAS_CLOUDFLARE" = true ]; then
+            for dir in web/src/i18n/*/; do
+              code=$(basename "$dir")
+              if curl -s -o /dev/null --retry 3 --retry-all-errors --max-time 15 "https://$code.thingport.net/"; then
+                languages="$languages $code"
+              fi
+            done
+          fi
           echo "SITE_LANGUAGES=$languages" | tee -a "$GITHUB_ENV"
       - run: npm run build
         working-directory: web
