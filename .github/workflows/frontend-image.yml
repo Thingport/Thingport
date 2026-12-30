@@ -86,6 +86,7 @@ jobs:
       dockerfile: frontend/Dockerfile
       cache_scope: frontend
       push: ${{ github.event_name != 'pull_request' }}
+      checked: ${{ needs.verify.result == 'success' }}
       # On main, after the backend's image for the same commit; the backend's job waits for this one's "build / build":
       # don't rename either. On develop, after whatever backend run is still going.
       wait_for_workflow: ${{ github.event_name == 'push' && 'backend-image.yml' || '' }}

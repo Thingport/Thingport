@@ -13,15 +13,14 @@ import FilterListIcon from "@mui/icons-material/FilterList";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { translateCategoryDisplay } from "../../utils/translateCategoryDisplay";
 import { UnauthorizedError } from "../../api/client";
-import { type Print, printsApi } from "../../api/prints";
+import type { Print } from "../../api/prints";
 import { type Category, type CategoryKind, type CategoryMetaInput, categoriesApi } from "../../api/categories";
 import { type CategoriesView, type PreviewMode } from "../../api/settings";
 import type { AuthUser } from "../../api/auth";
 import { type ResolvedTheme } from "../../constants/settingsOptions";
 import { usePageHeader } from "../../components/Layout/PageHeaderContext";
 import { buildCategoryTree, subtreeIds } from "../../utils/categoryTree";
-import { keepLoaded, useBackgroundReload } from "../../hooks/useBackgroundReload";
-import { useInfiniteScroll } from "../../hooks/useInfiniteScroll";
+import { filtersQuery, usePagedModels } from "../../hooks/usePagedModels";
 import { useRememberedList } from "../../hooks/useRememberedList";
 import { useLibrarySources, useModelFilters } from "../../hooks/useModelFilters";
 import { useCategoriesView } from "../../hooks/useCategoriesView";
@@ -35,12 +34,10 @@ import ModelFiltersButton from "../../components/ModelFilters/ModelFiltersButton
 import ModelsManagerDialog, { type ModelsManagerSection } from "./ModelsManagerDialog";
 import { CardSkeletons } from "../../components/media/CardSkeleton";
 import { cardGridSx } from "../../components/media/cardGrid";
+import ModelGrid from "../../components/media/ModelGrid";
 import ModelSelectionToolbar from "../../components/modelSelection/ModelSelectionToolbar";
-import { replacePrints, useModelSelection } from "../../hooks/useModelSelection";
+import { useModelSelection } from "../../hooks/useModelSelection";
 import { useToast } from "../../components/ToastProvider";
-import LoadMoreFailed from "../../components/LoadMoreFailed";
-
-const PAGE_SIZE = 24;
 
 type Props = {
   categoryId: string | null;
@@ -69,19 +66,13 @@ export default function ModelsPage({
 }: Props) {
   const { t, i18n } = useTranslation(["models", "common"]);
   const showToast = useToast();
-  // A next page that couldn't be read waits for the user's retry, rather than being asked for again and again.
-  const [moreFailed, setMoreFailed] = useState(false);
-  // A quiet reload keeps the list on screen: no next page is added to it until the reload has replaced it.
-  const [reloading, setReloading] = useState(false);
   const mobile = useMediaQuery((muiTheme: Theme) => muiTheme.breakpoints.down("md"));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(false);
   // The category reaches the address only after it's been picked, so it's named here too: picking one is a new list.
-  const { items, setItems, hasMore, setHasMore, loading, setLoading, returning } = useRememberedList<Print>({
-    extra: categoryId ?? "",
-  });
-  const [loadingMore, setLoadingMore] = useState(false);
+  const list = useRememberedList<Print>({ extra: categoryId ?? "" });
+  const { items, hasMore, loading } = list;
   const selection = useModelSelection(items);
   const [searchParams, setSearchParams] = useSearchParams();
   const [categoriesView, setCategoriesView] = useCategoriesView();
@@ -106,54 +97,13 @@ export default function ModelsPage({
   // Bumped when AI categorization changes many models at once, to refetch the grid.
   const [libraryVersion, setLibraryVersion] = useState(0);
   const refreshLibrary = useCallback(() => setLibraryVersion((version) => version + 1), []);
-  const reloadAfterRename = useRef(false);
-  // A page that finishes after its list has been replaced must be discarded.
-  const listRun = useRef(0);
   const { sortMode, direction, setSortMode, setDirection } = usePrintSort();
 
   const filters = useModelFilters();
-  const { generative, hiddenProviders, licenseAllows, licensed, printed } = filters;
+  const { hiddenProviders } = filters;
   // Bumped when a model is removed from the list here, so the site it came from loses its chip once it holds nothing.
   const [sourcesVersion, setSourcesVersion] = useState(0);
   const refreshSources = useCallback(() => setSourcesVersion((version) => version + 1), []);
-
-  // Bumped when models leave the list here: a page asked for before that counted from where they were.
-  const listDrops = useRef(0);
-  const dropFromList = (ids: string[]) => {
-    listDrops.current += 1;
-    setItems((prev) => prev.filter((item) => !ids.includes(item.id)));
-  };
-
-  // Linking a model can bring in a new source, moving it can take it out of the open category,
-  // and renaming it can change its place in a Name-sorted list.
-  const applyUpdates = (updated: Print[]) => {
-    const linked = updated.some(
-      (print) => print.source_provider && !items.find((item) => item.id === print.id)?.source_provider,
-    );
-    const open = categoryIdFilter === undefined ? null : [categoryIdFilter].flat();
-    const left = open
-      ? updated.filter((print) => !open.includes(print.category_id ?? "")).map((print) => print.id)
-      : [];
-    const renamed =
-      sortMode === "name" &&
-      updated.some((print) => {
-        const current = items.find((item) => item.id === print.id);
-        return current && (current.title || current.name) !== (print.title || print.name);
-      });
-    if (renamed) {
-      // A title can move the model across a page boundary while the next page is on its way.
-      listRun.current += 1;
-      setMoreFailed(false);
-      reloadAfterRename.current = true;
-      setHasMore(false);
-      setLoading(true);
-      refreshLibrary();
-    } else {
-      setItems((prev) => replacePrints(prev, updated));
-      if (left.length) dropFromList(left);
-    }
-    if (linked) refreshSources();
-  };
 
   // Mirrors the selected category into ?category=<id>. When the URL and state disagree, both sync
   // effects fire and undo each other, causing flicker; `syncingFromUrlRef` marks a change that came
@@ -228,106 +178,40 @@ export default function ModelsPage({
   // Every site the library has is off, so the grid says so rather than looking empty for no visible reason.
   const noSources = sources.length > 0 && sources.every((source) => hiddenProviders.includes(source.provider));
 
-  const isBackgroundReload = useBackgroundReload(printsVersion);
+  const models = usePagedModels({
+    list,
+    query: { category_id: categoryIdFilter, ...filtersQuery(filters, sortMode, direction) },
+    version: printsVersion,
+    reload: libraryVersion,
+    onError: handleError,
+    failedMessage: t("models:errors.loadFailed"),
+  });
 
-  useEffect(() => {
-    const run = ++listRun.current;
-    // A reloaded list may page again, whatever its last next page did.
-    setMoreFailed(false);
-    setLoadingMore(false);
-    const renamed = reloadAfterRename.current;
-    reloadAfterRename.current = false;
-    // Back to this list puts it back as it was left, then checks it quietly, like a reload nobody asked for.
-    const kept = renamed ? null : returning();
-    const background = (isBackgroundReload() || kept !== null) && !renamed;
-    setReloading(background);
-    if (!background) {
-      // Only a successful replacement can make this list pageable again.
-      setItems([]);
-      setHasMore(false);
-      setLoading(true);
-    }
-    (async () => {
-      try {
-        let result: Awaited<ReturnType<typeof printsApi.list>>;
-        let drops: number;
-        // Asked again if models left the list while this was on its way, as it may still hold them.
-        do {
-          drops = listDrops.current;
-          result = await printsApi.list({
-            category_id: categoryIdFilter,
-            generative: generative || undefined,
-            hide_providers: hiddenProviders,
-            license_allows: licenseAllows,
-            licensed: licensed || undefined,
-            printed,
-            order_by: sortMode,
-            order_direction: direction,
-            limit: background ? keepLoaded(PAGE_SIZE, kept ?? items.length) : PAGE_SIZE,
-            offset: 0,
-          });
-          if (run !== listRun.current) return;
-        } while (drops !== listDrops.current);
-        setItems(result.items);
-        setHasMore(result.hasMore);
-      } catch (err) {
-        if (run !== listRun.current) return;
-        handleError(err, background ? undefined : t("models:errors.loadFailed"));
-      } finally {
-        if (run === listRun.current) {
-          setLoading(false);
-          setReloading(false);
-        }
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    categoryIdFilter,
-    printsVersion,
-    libraryVersion,
-    sortMode,
-    direction,
-    generative,
-    hiddenProviders,
-    licenseAllows,
-    licensed,
-    printed,
-  ]);
-
-  const loadMore = async () => {
-    if (loading || loadingMore || !hasMore) return;
-    const run = listRun.current;
-    const drops = listDrops.current;
-    setLoadingMore(true);
-    try {
-      const result = await printsApi.list({
-        category_id: categoryIdFilter,
-        generative: generative || undefined,
-        hide_providers: hiddenProviders,
-        license_allows: licenseAllows,
-        licensed: licensed || undefined,
-        printed,
-        order_by: sortMode,
-        order_direction: direction,
-        limit: PAGE_SIZE,
-        // What's on screen, so models that left the list here don't make the next page skip any.
-        offset: items.length,
+  // Linking a model can bring in a new source, moving it can take it out of the open category,
+  // and renaming it can change its place in a Name-sorted list.
+  const applyUpdates = (updated: Print[]) => {
+    const linked = updated.some(
+      (print) => print.source_provider && !items.find((item) => item.id === print.id)?.source_provider,
+    );
+    const open = categoryIdFilter === undefined ? null : [categoryIdFilter].flat();
+    const left = open
+      ? updated.filter((print) => !open.includes(print.category_id ?? "")).map((print) => print.id)
+      : [];
+    const renamed =
+      sortMode === "name" &&
+      updated.some((print) => {
+        const current = items.find((item) => item.id === print.id);
+        return current && (current.title || current.name) !== (print.title || print.name);
       });
-      // A filter changed while this page was on its way: appending it would mix two lists together. Models leaving the
-      // list shift it too, so that page is asked for again from the new place.
-      if (run !== listRun.current || drops !== listDrops.current) return;
-      setItems((prev) => [...prev, ...result.items]);
-      setHasMore(result.hasMore);
-    } catch (err) {
-      if (run !== listRun.current) return;
-      handleError(err);
-      setMoreFailed(true);
-    } finally {
-      if (run === listRun.current) setLoadingMore(false);
+    if (renamed) {
+      // A title can move the model across a page boundary while the next page is on its way.
+      models.restart();
+    } else {
+      models.replace(updated);
+      if (left.length) models.drop(left);
     }
+    if (linked) refreshSources();
   };
-
-  const loadMoreSentinelRef = useInfiniteScroll(loadMore, hasMore && !moreFailed, loading || loadingMore || reloading);
 
   const createCategory = async (name: string, parentId: string | null, kind: CategoryKind) => {
     try {
@@ -421,7 +305,7 @@ export default function ModelsPage({
           total={items.length}
           hasMore={hasMore}
           onDeleted={(ids) => {
-            dropFromList(ids);
+            models.drop(ids);
             refreshSources();
           }}
           onUpdated={applyUpdates}
@@ -447,7 +331,7 @@ export default function ModelsPage({
         onMove={moveCategory}
         onUpdateMeta={updateCategoryMeta}
         onResetCategories={resetCategories}
-        onPrintUpdated={(updated) => setItems((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))}
+        onPrintUpdated={(updated) => models.replace([updated])}
         onLibraryChanged={refreshLibrary}
         onUnauthorized={onUnauthorized}
       />
@@ -512,39 +396,32 @@ export default function ModelsPage({
               <CardSkeletons count={10} />
             </Box>
           ) : items.length || hasMore ? (
-            <Stack spacing={2}>
-              <Box sx={cardGridSx(5)}>
-                {items.map((item) => (
-                  <ModelCard
-                    key={item.id}
-                    item={item}
-                    theme={theme}
-                    previewMode={previewMode}
-                    onDeleted={(deletedId) => {
-                      dropFromList([deletedId]);
-                      refreshSources();
-                    }}
-                    onFavoriteChange={(updated) =>
-                      setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
-                    }
-                    onUpdated={(updated) => applyUpdates([updated])}
-                    onUnauthorized={onUnauthorized}
-                    viewer={viewer}
-                    selectMode={selection.active}
-                    selected={selection.isSelected(item.id)}
-                    onToggleSelect={(range) => selection.toggle(item.id, range)}
-                    offerLink={categoriesView === "folders"}
-                  />
-                ))}
-                {loadingMore && <CardSkeletons count={5} />}
-              </Box>
-              {hasMore &&
-                (moreFailed ? (
-                  <LoadMoreFailed message={t("models:errors.loadFailed")} onRetry={() => setMoreFailed(false)} />
-                ) : (
-                  <Box ref={loadMoreSentinelRef} sx={{ height: 1 }} />
-                ))}
-            </Stack>
+            <ModelGrid
+              items={items}
+              maxColumns={5}
+              loadingMore={models.loadingMore}
+              sentinelRef={hasMore ? models.sentinelRef : null}
+              failed={models.moreFailed ? { message: t("models:errors.loadFailed"), onRetry: models.retryMore } : null}
+              renderCard={(item) => (
+                <ModelCard
+                  item={item}
+                  theme={theme}
+                  previewMode={previewMode}
+                  onDeleted={(deletedId) => {
+                    models.drop([deletedId]);
+                    refreshSources();
+                  }}
+                  onFavoriteChange={(updated) => models.replace([updated])}
+                  onUpdated={(updated) => applyUpdates([updated])}
+                  onUnauthorized={onUnauthorized}
+                  viewer={viewer}
+                  selectMode={selection.active}
+                  selected={selection.isSelected(item.id)}
+                  onToggleSelect={(range) => selection.toggle(item.id, range)}
+                  offerLink={categoriesView === "folders"}
+                />
+              )}
+            />
           ) : (
             <Stack alignItems="center" spacing={1} sx={{ py: 8, color: "text.secondary" }}>
               <Typography variant="body2">

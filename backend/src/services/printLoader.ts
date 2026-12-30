@@ -1,6 +1,13 @@
 import { prisma } from "../db";
 import { HttpError } from "../utils/fileUtils";
-import { AUTHOR_WITH_MAIN, supportingFilesOut, toPrintOut, type AuthorWithMain, type PrintOut } from "../dto";
+import {
+  AUTHOR_WITH_MAIN,
+  supportingFilesOut,
+  toPrintOut,
+  type AuthorWithMain,
+  type PrintOut,
+  lookAtPictures,
+} from "../dto";
 import { remoteOriginOut } from "../federation/remoteExplore";
 import { aiCategoryPaths, aiSuggestionOut, aiSuggestionsShown } from "./aiCategorizationService";
 import { aiDescriptionOut } from "./aiDescriptionService";
@@ -74,6 +81,7 @@ export async function printOutById(
     full.print.category,
     await aiSuggestionOut(userId, full.print.aiSuggestion, categoryPaths, suggestionsShown),
     await aiDescriptionOut(full.print),
+    await lookAtPictures([{ home: full.print.assetsPath, plates: full.plates, images: full.previewImages }]),
   );
   const profiles = await printProfilesOut(full.print, full.plates, filling);
   const { siteLinks } = full;
@@ -135,6 +143,13 @@ export async function printOutsByIds(
   const platesByPrint = groupByPrintId(plates);
   const filesByPrint = groupByPrintId(files);
   const previewsByPrint = groupByPrintId(previewImages);
+  const seen = await lookAtPictures(
+    prints.map((print) => ({
+      home: print.assetsPath,
+      plates: platesByPrint.get(print.id) ?? [],
+      images: previewsByPrint.get(print.id) ?? [],
+    })),
+  );
   for (const print of prints) {
     const printFiles = filesByPrint.get(print.id) || [];
     const preparedFile = print.preparedFileId ? (printFiles.find((f) => f.id === print.preparedFileId) ?? null) : null;
@@ -149,6 +164,8 @@ export async function printOutsByIds(
         // The search palette shows it under each model.
         print.category,
         await aiSuggestionOut(userId, print.aiSuggestion, categoryPaths, suggestionsShown),
+        undefined,
+        seen,
       ),
       site_link_providers: sites.get(print.id) ?? [],
     });

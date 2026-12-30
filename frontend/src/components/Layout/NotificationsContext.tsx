@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
+import { askBadge } from "../../api/badges";
 import { notificationsApi } from "../../api/notifications";
 import { UnauthorizedError } from "../../api/client";
+import { onBadgeRound } from "../../utils/badgeRound";
 import { useUnreadBadge } from "../notifications/useUnreadBadge";
 
 type NotificationsContextValue = {
@@ -12,9 +14,6 @@ type NotificationsContextValue = {
 };
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null);
-
-// Only catches notifications from other tabs/devices; a finished import refreshes directly.
-const POLL_INTERVAL_MS = 45_000;
 
 /** The unread count for the bell's badge. The lists themselves load per tab (useNotificationFeed). */
 export function NotificationsProvider({
@@ -29,7 +28,7 @@ export function NotificationsProvider({
 
   const refresh = useCallback(async () => {
     try {
-      const result = await notificationsApi.list({ limit: 1 });
+      const result = await askBadge("notifications");
       setUnreadCount(result.unread_count);
     } catch (err) {
       if (err instanceof UnauthorizedError) onUnauthorized?.();
@@ -58,10 +57,9 @@ export function NotificationsProvider({
 
   useEffect(() => {
     void refresh();
-    const interval = window.setInterval(() => {
-      void refresh();
-    }, POLL_INTERVAL_MS);
-    return () => window.clearInterval(interval);
+    // Only catches notifications from other tabs and devices, as a finished import refreshes directly. In a hidden tab
+    // too: the count shows on the tab itself.
+    return onBadgeRound(() => void refresh());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

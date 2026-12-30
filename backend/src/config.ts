@@ -16,6 +16,12 @@ function envInt(name: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+/** bcrypt's cost for passwords. Vitest marks its own processes with VITEST, and the suite signs up hundreds of accounts,
+ *  so there it's bcrypt's lowest; there is no setting that lowers it anywhere else. */
+export function passwordHashCost(env: NodeJS.ProcessEnv = process.env): number {
+  return env.VITEST === "true" && env.NODE_ENV === "test" ? 4 : 12;
+}
+
 /** cgroup v2, then v1. Unlimited ("max", a near-2^63 sentinel, or >= machine RAM) returns null. */
 export function cgroupMemoryLimitBytes(): number | null {
   for (const file of ["/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"]) {

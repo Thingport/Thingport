@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { Test } from "supertest";
 import { afterEach, beforeEach, vi } from "vitest";
 import { beginTest, endTest } from "./harness/lifecycle";
+import { databaseOf, testWorkers, withDatabase, workerDatabase } from "./workers";
 
 // backend/.env is the dev instance's: its database, its storage folder and its FlareSolverr. config.ts loads it, but
 // never over a variable already set, so the suite sets its own first. The database has to be given, as CI does: the
@@ -14,7 +15,19 @@ if (!process.env.DATABASE_URL) {
     "Set DATABASE_URL to a test database (see docs/DEVELOPMENT.md): the one in backend/.env is the dev instance's.",
   );
 }
-const storage = process.env.FILE_STORAGE || join(os.tmpdir(), "thingport-test-storage");
+let storage = process.env.FILE_STORAGE || join(os.tmpdir(), "thingport-test-storage");
+if (testWorkers() > 1) {
+  const id = Number(process.env.VITEST_POOL_ID);
+  process.env.DATABASE_URL = withDatabase(
+    process.env.DATABASE_URL,
+    workerDatabase(databaseOf(process.env.DATABASE_URL), id),
+  );
+  // Beside each other, on one disk: files are moved from the temp folder into storage.
+  const temp = join(storage, `w${id}`, "tmp");
+  storage = join(storage, `w${id}`, "storage");
+  fs.mkdirSync(temp, { recursive: true });
+  process.env.TMPDIR = fs.realpathSync(temp);
+}
 fs.mkdirSync(storage, { recursive: true });
 // By its real path: services compare the real paths of what they move, and macOS's temp folders are behind links.
 process.env.FILE_STORAGE = fs.realpathSync(storage);

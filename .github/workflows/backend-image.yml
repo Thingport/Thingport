@@ -37,7 +37,7 @@ jobs:
     # Not on main, whose pull requests ran this, nor for a main -> develop back-merge, which only brings those and the
     # release commits.
     if: github.head_ref != 'main' && github.ref != 'refs/heads/main'
-    # Its files share one database, so they run one at a time: split over jobs, each with a database of its own.
+    # Split over jobs, each running two files at once with a copy of its database for each (backend/tests/workers.ts).
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +63,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://thingport:thingport@localhost:5432/thingport_test?schema=public
       FILE_STORAGE: /tmp/thingport-storage
+      TEST_WORKERS: 2
     defaults:
       run:
         working-directory: backend
@@ -75,9 +76,12 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npx prisma generate
+      # Once is enough: the same for every job.
       - run: npm run lint
+        if: strategy.job-index == 0
       # tsc: the typecheck the image build would otherwise be the only one to run.
       - run: npm run build
+        if: strategy.job-index == 0
       - run: npx prisma migrate deploy
       - run: npm test -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
@@ -114,6 +118,7 @@ jobs:
       dockerfile: backend/Dockerfile
       cache_scope: backend
       push: ${{ github.event_name != 'pull_request' }}
+      checked: ${{ needs.test.result == 'success' }}
       # The frontend's job waits for this one's "build / publish": don't rename either.
       wait_for_workflow: ${{ github.ref == 'refs/heads/main' && 'frontend-image.yml' || '' }}
       wait_for_job: build / build

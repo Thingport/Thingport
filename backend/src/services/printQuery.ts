@@ -1,7 +1,7 @@
 import { LICENSE_ACTIONS, type LicenseAction } from "./licenseCatalog";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
-import { AUTHOR_WITH_MAIN, toPrintOut, type PrintOut } from "../dto";
+import { AUTHOR_WITH_MAIN, lookAtPictures, toPrintOut, type PrintOut } from "../dto";
 import type { SortDirection } from "../utils/sortDirection";
 import { getLinkedAuthorIds } from "./authorService";
 import { withJoinedAuthors } from "./authorSites";
@@ -235,6 +235,9 @@ export async function listPrints(
   const modelsById = new Map(models.map((model) => [model.id, model]));
   // One deleted since the sort is left out, and the next page starts that much earlier.
   const paged = pagedIds.flatMap((id) => modelsById.get(id) ?? []);
+  const seen = await lookAtPictures(
+    paged.map((p) => ({ home: p.assetsPath, plates: p.plates, images: p.previewImages })),
+  );
   const filesByPrint = new Map<string, typeof files>();
   for (const f of files) {
     const list = filesByPrint.get(f.printId) ?? [];
@@ -247,7 +250,18 @@ export async function listPrints(
       const printFiles = filesByPrint.get(p.id) ?? [];
       const preparedFile = p.preparedFileId ? (printFiles.find((f) => f.id === p.preparedFileId) ?? null) : null;
       return {
-        ...toPrintOut(p, p.plates, printFiles, preparedFile, p.author, p.previewImages, p.category),
+        ...toPrintOut(
+          p,
+          p.plates,
+          printFiles,
+          preparedFile,
+          p.author,
+          p.previewImages,
+          p.category,
+          undefined,
+          undefined,
+          seen,
+        ),
         site_link_providers: sites.get(p.id) ?? [],
       };
     }),

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import { passwordHashCost } from "../config";
 import { z } from "zod";
 import { headerToken, requireAuth, signedInRecently } from "../auth";
 import { prisma } from "../db";
@@ -48,7 +49,6 @@ const BOOTSTRAP_LOCK = 74_210_302;
 
 const router = Router();
 
-const PASSWORD_HASH_COST = 12;
 const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
 // Stops the forgot-password form from being used to flood someone's inbox.
@@ -100,7 +100,7 @@ router.post(
       throw new HttpError(409, "An account with this email already exists");
     }
 
-    const passwordHash = await bcrypt.hash(body.password, PASSWORD_HASH_COST);
+    const passwordHash = await bcrypt.hash(body.password, passwordHashCost());
     const role: Role = bootstrapping ? "ADMIN" : "MEMBER";
     // Verification only happens when SMTP is configured. The bootstrap admin and invitees (who
     // reached this via their own mailbox) skip it.
@@ -346,7 +346,7 @@ router.post(
     const updated = await prisma.user.update({
       where: { id: user.id },
       data: {
-        passwordHash: await bcrypt.hash(body.new_password, PASSWORD_HASH_COST),
+        passwordHash: await bcrypt.hash(body.new_password, passwordHashCost()),
         passwordResetTokenHash: null,
         passwordResetExpires: null,
         // The link reached this mailbox, which is all verification proves.
@@ -430,7 +430,7 @@ router.patch(
     }
 
     if (body.new_password !== undefined) {
-      data.passwordHash = await bcrypt.hash(body.new_password, PASSWORD_HASH_COST);
+      data.passwordHash = await bcrypt.hash(body.new_password, passwordHashCost());
     }
 
     if (Object.keys(data).length === 0) {

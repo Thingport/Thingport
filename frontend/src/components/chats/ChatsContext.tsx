@@ -1,17 +1,18 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
+import { askBadge } from "../../api/badges";
 import { chatsApi, ChatsOffError, type Chat } from "../../api/chats";
 import { UnauthorizedError } from "../../api/client";
 import { refreshSocialStatus, useSocialStatus } from "../../hooks/useSocialStatus";
 import { useNotifications } from "../Layout/NotificationsContext";
+import { onBadgeRound } from "../../utils/badgeRound";
 import { useToast } from "../ToastProvider";
 
 // Chats' shared state: the unread count, for the sidebar's badge, asked every half a minute wherever the user is (and
 // which shows them online while Thingport is in front of them); and while Chats is open, the list of chats, asked
 // more often. A new message while the user is somewhere else comes up as a toast that opens its chat.
 
-const UNREAD_POLL_MS = 30_000;
 const LIST_POLL_MS = 10_000;
 
 type ChatsContextValue = {
@@ -76,7 +77,7 @@ export function ChatsProvider({ viewerId, isAdmin, onUnauthorized, children }: P
 
   const refreshUnread = React.useCallback(() => {
     const asked = ++unreadGeneration.current;
-    chatsApi.unread(visible()).then(
+    askBadge("chats").then(
       (summary) => {
         if (asked !== unreadGeneration.current) return;
         setUnread(summary.unread);
@@ -125,15 +126,10 @@ export function ChatsProvider({ viewerId, isAdmin, onUnauthorized, children }: P
       return;
     }
     refreshUnread();
-    const interval = window.setInterval(refreshUnread, UNREAD_POLL_MS);
-    const onReturn = () => {
-      if (visible()) refreshUnread();
-    };
-    document.addEventListener("visibilitychange", onReturn);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", onReturn);
-    };
+    // Not in a hidden tab: a new message is a notification too, whose count that tab still asks for.
+    return onBadgeRound((shows) => {
+      if (shows) refreshUnread();
+    });
   }, [enabled, refreshUnread]);
 
   React.useEffect(() => {

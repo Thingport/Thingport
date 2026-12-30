@@ -4,7 +4,8 @@ name: Format
 on:
   pull_request:
   push:
-    branches: [main]
+    # develop too, for the Prettier cache its pull requests start from.
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -23,7 +24,14 @@ jobs:
         with:
           go-version-file: bridge/go.mod
       - run: npm ci
-      - run: npx prettier --check .
+      # Prettier's own cache knows a file by its content here, as a checkout dates every file anew. It isn't told when a
+      # plugin changes, so the packages are part of the key; the run is, as a cache is never written over.
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/prettier
+          key: prettier-${{ hashFiles('package-lock.json', '.prettierrc*') }}-${{ github.run_id }}
+          restore-keys: prettier-${{ hashFiles('package-lock.json', '.prettierrc*') }}-
+      - run: npx prettier --check . --cache --cache-strategy content --cache-location node_modules/.cache/prettier/checked
       - name: Provider copies match providers/
         run: npm run providers:check
       - name: SDK reference matches frontend/src/sdk/types.ts, and the examples type-check
@@ -36,6 +44,8 @@ jobs:
         run: npm run printers:check
       - name: Kind table page is up to date
         run: npm run kinds:check
+      - name: No new loop of files importing each other
+        run: npm run cycles:check
       - name: gofmt
         run: test -z "$(gofmt -l bridge)" || { gofmt -l bridge; exit 1; }
       - name: Workflow scripts' tests

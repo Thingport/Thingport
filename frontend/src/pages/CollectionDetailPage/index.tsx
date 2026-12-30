@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import Box from "@mui/material/Box";
@@ -12,7 +12,7 @@ import { type PreviewMode } from "../../api/settings";
 import type { AuthUser } from "../../api/auth";
 import { type ResolvedTheme } from "../../constants/settingsOptions";
 import { usePageHeader } from "../../components/Layout/PageHeaderContext";
-import { useInfiniteScroll } from "../../hooks/useInfiniteScroll";
+import { filtersQuery, usePagedModels } from "../../hooks/usePagedModels";
 import { useRememberedList } from "../../hooks/useRememberedList";
 import { useLibrarySources, useModelFilters } from "../../hooks/useModelFilters";
 import { collectionDisplayName } from "../../utils/collectionDisplay";
@@ -31,14 +31,11 @@ import CollectionSyncIndicator from "../../components/CollectionSyncIndicator";
 import InfoBanner from "../../components/InfoBanner";
 import { CardSkeletons } from "../../components/media/CardSkeleton";
 import { cardGridSx } from "../../components/media/cardGrid";
+import ModelGrid from "../../components/media/ModelGrid";
 import ModelSelectionToolbar from "../../components/modelSelection/ModelSelectionToolbar";
-import { replacePrints, useModelSelection } from "../../hooks/useModelSelection";
+import { useModelSelection } from "../../hooks/useModelSelection";
 import { useFinishedVersion } from "../../components/importQueue/ImportQueueContext";
-import { keepLoaded, useBackgroundReload } from "../../hooks/useBackgroundReload";
 import { useToast } from "../../components/ToastProvider";
-import LoadMoreFailed from "../../components/LoadMoreFailed";
-
-const PAGE_SIZE = 24;
 
 type Props = {
   theme: ResolvedTheme;
@@ -64,28 +61,19 @@ function CollectionDetail({
   const navigate = useNavigate();
   const { t } = useTranslation(["models", "common"]);
   const showToast = useToast();
-  // A next page that couldn't be read waits for the user's retry, rather than being asked for again and again.
-  const [moreFailed, setMoreFailed] = useState(false);
-  // A quiet reload keeps the list on screen: no next page is added to it until the reload has replaced it.
-  const [reloading, setReloading] = useState(false);
-  const { items, setItems, hasMore, setHasMore, loading, setLoading, returning, restored } = useRememberedList<
-    Print,
-    Collection | null
-  >({ loadingAtFirst: true, alongside: (): Collection | null => collection });
+  const { restored, ...list } = useRememberedList<Print, Collection | null>({
+    loadingAtFirst: true,
+    alongside: (): Collection | null => collection,
+  });
+  const { items, hasMore, loading } = list;
   const [collection, setCollection] = useState<Collection | null>(restored ?? null);
   const [syncOpen, setSyncOpen] = useState(false);
   const [notFound, setNotFound] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [offset, setOffset] = useState(items.length);
   const finishedVersion = useFinishedVersion();
-  const isBackgroundReload = useBackgroundReload(finishedVersion);
-  // A page on its way when the list reloads belongs to the old list, and is dropped.
-  const listRun = useRef(0);
   const selection = useModelSelection(items);
   const { sortMode, direction, setSortMode, setDirection } = usePrintSort();
 
   const filters = useModelFilters();
-  const { generative, hiddenProviders, licenseAllows, licensed, printed } = filters;
   const sources = useLibrarySources(null);
 
   const goBack = () => navigate("/models/collections");
@@ -149,104 +137,36 @@ function CollectionDetail({
     return false;
   };
 
-  useEffect(() => {
-    if (!collectionId) return;
-    let cancelled = false;
-    listRun.current += 1;
-    setMoreFailed(false);
-    setLoadingMore(false);
-    // Back to this list puts it back as it was left, then checks it quietly, like a reload nobody asked for.
-    const kept = returning();
-    if (kept !== null) setOffset(kept);
-    const background = isBackgroundReload() || kept !== null;
-    setReloading(background);
-    if (!background) {
-      setLoading(true);
-      setNotFound(false);
-    }
-    (async () => {
-      try {
-        const [collectionResult, printsResult] = await Promise.all([
-          collectionsApi.get(collectionId),
-          printsApi.list({
-            collection_id: collectionId,
-            generative: generative || undefined,
-            hide_providers: hiddenProviders,
-            license_allows: licenseAllows,
-            licensed: licensed || undefined,
-            printed,
-            order_by: sortMode,
-            order_direction: direction,
-            limit: background ? keepLoaded(PAGE_SIZE, kept ?? offset) : PAGE_SIZE,
-            offset: 0,
-          }),
-        ]);
-        if (cancelled) return;
-        setCollection(collectionResult);
-        setItems(printsResult.items);
-        setOffset(printsResult.items.length);
-        setHasMore(printsResult.hasMore);
-      } catch (err) {
-        if (cancelled) return;
-        if (handleError(err) || background) return;
-        setNotFound(true);
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-          setReloading(false);
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-      listRun.current += 1;
-      setMoreFailed(false);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    collectionId,
-    sortMode,
-    direction,
-    generative,
-    hiddenProviders,
-    licenseAllows,
-    licensed,
-    printed,
-    finishedVersion,
-  ]);
+  const models = usePagedModels({
+    list,
+    query: collectionId ? { collection_id: collectionId, ...filtersQuery(filters, sortMode, direction) } : null,
+    version: finishedVersion,
+    // The collection comes with its first models, so both go on screen together.
+    read: async (params) => {
+      const [details, page] = await Promise.all([
+        params.offset === 0 && collectionId ? collectionsApi.get(collectionId) : null,
+        printsApi.list(params),
+      ]);
+      return { ...page, details };
+    },
+    onStart: (background) => {
+      if (!background) setNotFound(false);
+    },
+    onPage: ({ details }) => {
+      if (details) setCollection(details);
+    },
+    onError: handleError,
+    failedMessage: t("models:errors.loadFailed"),
+    onFailed: () => setNotFound(true),
+  });
 
-  const loadMore = async () => {
-    if (loading || loadingMore || !hasMore || !collectionId) return;
-    const run = listRun.current;
-    setLoadingMore(true);
-    try {
-      const result = await printsApi.list({
-        collection_id: collectionId,
-        generative: generative || undefined,
-        hide_providers: hiddenProviders,
-        license_allows: licenseAllows,
-        licensed: licensed || undefined,
-        printed,
-        order_by: sortMode,
-        order_direction: direction,
-        limit: PAGE_SIZE,
-        offset,
-      });
-      if (run !== listRun.current) return;
-      setItems((prev) => [...prev, ...result.items]);
-      setOffset(offset + result.items.length);
-      setHasMore(result.hasMore);
-    } catch (err) {
-      if (run === listRun.current) {
-        handleError(err);
-        setMoreFailed(true);
-      }
-    } finally {
-      if (run === listRun.current) setLoadingMore(false);
-    }
+  // Unfavoriting inside Favourites takes them off the screen at once.
+  const updateModels = (updated: Print[]) => {
+    models.replace(updated);
+    if (collection?.system_key !== "favorites") return;
+    const left = updated.filter((print) => !print.is_favorite).map((print) => print.id);
+    if (left.length) models.drop(left);
   };
-
-  const loadMoreSentinelRef = useInfiniteScroll(loadMore, hasMore && !moreFailed, loading || loadingMore || reloading);
 
   if (loading && !collection) {
     return (
@@ -276,20 +196,13 @@ function CollectionDetail({
           selection={selection}
           total={items.length}
           hasMore={hasMore}
-          onDeleted={(ids) => setItems((prev) => prev.filter((i) => !ids.includes(i.id)))}
-          onUpdated={(updated) =>
-            setItems((prev) =>
-              // As for one card: unfavoriting inside Favourites drops them immediately.
-              collection.system_key === "favorites"
-                ? replacePrints(prev, updated).filter((i) => i.is_favorite)
-                : replacePrints(prev, updated),
-            )
-          }
+          onDeleted={models.drop}
+          onUpdated={updateModels}
           onUnauthorized={onUnauthorized}
           collectionId={ownCollectionId}
           toolOwned={Boolean(collection.tool_id)}
           shared={Boolean(owner)}
-          onRemovedFromCollection={(ids) => setItems((prev) => prev.filter((i) => !ids.includes(i.id)))}
+          onRemovedFromCollection={models.drop}
         />
         <Box sx={{ ml: "auto", display: "flex", alignItems: "center", gap: 1.5 }}>
           <SortTabs value={sortMode} onChange={setSortMode} direction={direction} onDirectionChange={setDirection} />
@@ -312,42 +225,30 @@ function CollectionDetail({
           <CardSkeletons count={12} />
         </Box>
       ) : items.length ? (
-        <Stack spacing={2}>
-          <Box sx={cardGridSx(6)}>
-            {items.map((item) => (
-              <ModelCard
-                key={item.id}
-                item={item}
-                theme={theme}
-                previewMode={previewMode}
-                onDeleted={(deletedId) => setItems((prev) => prev.filter((i) => i.id !== deletedId))}
-                onFavoriteChange={(updated) =>
-                  setItems((prev) =>
-                    // Unfavoriting inside Favourites drops the item immediately.
-                    collection?.system_key === "favorites" && !updated.is_favorite
-                      ? prev.filter((i) => i.id !== updated.id)
-                      : prev.map((i) => (i.id === updated.id ? updated : i)),
-                  )
-                }
-                collectionId={ownCollectionId}
-                onRemovedFromCollection={(removedId) => setItems((prev) => prev.filter((i) => i.id !== removedId))}
-                onUpdated={(updated) => setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))}
-                onUnauthorized={onUnauthorized}
-                viewer={viewer}
-                selectMode={selection.active}
-                selected={selection.isSelected(item.id)}
-                onToggleSelect={(range) => selection.toggle(item.id, range)}
-              />
-            ))}
-            {loadingMore && <CardSkeletons count={6} />}
-          </Box>
-          {hasMore &&
-            (moreFailed ? (
-              <LoadMoreFailed message={t("models:errors.loadFailed")} onRetry={() => setMoreFailed(false)} />
-            ) : (
-              <Box ref={loadMoreSentinelRef} sx={{ height: 1 }} />
-            ))}
-        </Stack>
+        <ModelGrid
+          items={items}
+          maxColumns={6}
+          loadingMore={models.loadingMore}
+          sentinelRef={hasMore ? models.sentinelRef : null}
+          failed={models.moreFailed ? { message: t("models:errors.loadFailed"), onRetry: models.retryMore } : null}
+          renderCard={(item) => (
+            <ModelCard
+              item={item}
+              theme={theme}
+              previewMode={previewMode}
+              onDeleted={(deletedId) => models.drop([deletedId])}
+              onFavoriteChange={(updated) => updateModels([updated])}
+              collectionId={ownCollectionId}
+              onRemovedFromCollection={(removedId) => models.drop([removedId])}
+              onUpdated={(updated) => models.replace([updated])}
+              onUnauthorized={onUnauthorized}
+              viewer={viewer}
+              selectMode={selection.active}
+              selected={selection.isSelected(item.id)}
+              onToggleSelect={(range) => selection.toggle(item.id, range)}
+            />
+          )}
+        />
       ) : (
         <Stack alignItems="center" spacing={1} sx={{ py: 8, color: "text.secondary" }}>
           {filters.active ? (

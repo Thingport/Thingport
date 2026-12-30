@@ -30,6 +30,11 @@ on:
         required: false
         type: boolean
         default: true
+      checked:
+        description: "Whether the caller has linted and typechecked this commit, so it isn't done again here"
+        required: false
+        type: boolean
+        default: false
       ref:
         description: "The commit to build; the triggering one when empty"
         required: false
@@ -76,6 +81,7 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
 
       - name: Set up Node
+        if: ${{ !inputs.checked }}
         uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -83,16 +89,19 @@ jobs:
           cache-dependency-path: ${{ inputs.project_dir }}/package-lock.json
 
       - name: Install dependencies
+        if: ${{ !inputs.checked }}
         working-directory: ${{ inputs.project_dir }}
         run: npm ci --no-audit --no-fund
 
       - name: Lint (quality gate — blocks the image build on failure)
+        if: ${{ !inputs.checked }}
         working-directory: ${{ inputs.project_dir }}
         run: npm run lint
 
       # `vite build` strips types without checking them. The backend has no typecheck script (its build
       # runs tsc), so --if-present makes this a no-op there.
       - name: Typecheck (quality gate — frontend only, see comment)
+        if: ${{ !inputs.checked }}
         working-directory: ${{ inputs.project_dir }}
         run: npm run --if-present typecheck
 
