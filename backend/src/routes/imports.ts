@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { type Request, type Response, Router } from "express";
-import { z, type ZodType, type ZodTypeDef } from "zod";
+import { z, type ZodType } from "zod";
 import { PLAN_MODES } from "../intake/plan";
 import { requireAuth } from "../auth";
 import { HttpError } from "../utils/fileUtils";
@@ -61,10 +61,7 @@ router.use(requireAuth);
 // (Thingport Grab from before it, a tab left open, a script) gets what these routes have always done, 409s included.
 
 /** The request, when it asked for the line and can wait there. */
-function lineRequest<T extends Parameters<typeof mustRunNow>[0]>(
-  req: Request,
-  schema: ZodType<T, ZodTypeDef, unknown>,
-): T | null {
+function lineRequest<T extends Parameters<typeof mustRunNow>[0]>(req: Request, schema: ZodType<T>): T | null {
   if (req.query.queue !== "1") return null;
   const body = parseBody(schema, req.body);
   return mustRunNow(body) ? null : body;
@@ -107,7 +104,7 @@ const importSummarySchema = z.object({
   // The models it went on without. Only the first are named, so a long run's summary stays small.
   set_aside: z
     .object({
-      counts: z.record(z.enum(SET_ASIDE_REASONS), z.number().int().min(0).max(10_000)),
+      counts: z.partialRecord(z.enum(SET_ASIDE_REASONS), z.number().int().min(0).max(10_000)),
       models: z
         .array(
           z.object({

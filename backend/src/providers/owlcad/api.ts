@@ -246,7 +246,7 @@ const resolveProjectSchema = z.object({
       .object({ nodes: z.array(z.unknown()).nullish() })
       .passthrough()
       .nullish(),
-    meshUrls: z.record(z.string()).nullish(),
+    meshUrls: z.record(z.string(), z.string()).nullish(),
     ownerId: z.string().nullish(),
   }),
 });

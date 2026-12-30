@@ -89,7 +89,7 @@ import {
 } from "../services/slicerPreferenceService";
 import { sendTargetSummaries } from "../services/sendTargetService";
 import { CATEGORIES_VIEWS, getCategoriesView, setCategoriesView } from "../services/categoriesViewService";
-import { getToolsView, setToolsView, toolsViewSchema } from "../services/toolsViewService";
+import { getToolsView, setToolsView, toolsViewPatchSchema } from "../services/toolsViewService";
 import {
   DASHBOARD_LAYOUTS,
   DASHBOARD_WIDGETS,
@@ -825,7 +825,7 @@ const flaresolverrUrlSchema = z
   .string()
   .trim()
   .url("Enter a full URL, like http://flaresolverr:8191")
-  .refine(isAllowedFlaresolverrUrl, () => ({ message: flaresolverrUrlPolicyError() }));
+  .refine(isAllowedFlaresolverrUrl, { error: () => flaresolverrUrlPolicyError() });
 
 // A changed URL is only saved once FlareSolverr answers; clearing it or saving it unchanged needs no test.
 const flaresolverrSettingsSchema = z.object({ url: flaresolverrUrlSchema.nullable().or(z.literal("")) }).strict();
@@ -1006,8 +1006,6 @@ router.get(
   }),
 );
 
-// Only what changed: switching the layout mustn't forget where the user put a tool.
-const toolsViewPatchSchema = toolsViewSchema.partial();
 router.patch(
   "/settings/tools-view",
   asyncHandler(async (req, res) => {
@@ -1023,7 +1021,7 @@ router.get(
 );
 
 // Only the widgets being changed; the rest keep what's saved.
-const dashboardWidgetsSchema = z.object({ widgets: z.record(z.enum(DASHBOARD_WIDGETS), z.boolean()) });
+const dashboardWidgetsSchema = z.object({ widgets: z.partialRecord(z.enum(DASHBOARD_WIDGETS), z.boolean()) });
 router.patch(
   "/settings/dashboard-widgets",
   asyncHandler(async (req, res) => {

@@ -245,7 +245,7 @@ export type ProviderLists = {
   /** The list a link is of, as the user; a 400 when it has no models. */
   read(userId: string, url: string, body: ImportRequestBody): Promise<ProviderList>;
   /** What the picked models' ids must look like; any non-empty list of strings when left out. */
-  modelIds?: z.ZodType<string[], z.ZodTypeDef, unknown>;
+  modelIds?: z.ZodType<string[]>;
   start(userId: string, url: string, body: ListImportBody): Promise<ListImportStart>;
   /** Whether a list import waits for Grab rather than run as a job, so it doesn't wait for a running one. */
   waitsForGrab?: boolean;

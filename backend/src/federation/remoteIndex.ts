@@ -275,7 +275,7 @@ const modelSchema = z.object({
     .union([z.unknown().array(), z.unknown()])
     .optional()
     .catch(undefined)
-    .transform((value) => (value === undefined ? [] : Array.isArray(value) ? value : [value]))
+    .transform((value): unknown[] | undefined => (value === undefined ? [] : Array.isArray(value) ? value : [value]))
     .pipe(
       listOf(
         z.union([

@@ -18,13 +18,14 @@ import { isProviderId, MANIFESTS } from "../../providers/index.generated";
 import { useConfirm } from "../../components/ConfirmProvider";
 import { useToast } from "../../components/ToastProvider";
 import { newLocalId } from "../../utils/localId";
+import type { Translate } from "../../i18n/translate";
 
 type Target = { id: string; name: string };
 
 /** The toast after an addition: where each file went, and which weren't added and why. */
 export function addedToastText(
   results: AddedFileResult[],
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: Translate,
   platesAfter: number,
 ): { message: string; severity: "success" | "warning" | "error"; undoPlate: Target | null } {
   const added = results.filter((result) => result.ok);
@@ -71,7 +72,7 @@ const REASON_KEY: Record<SkipReason, string> = {
  *  `site`, and which didn't, grouped by why. */
 export function restoredToastText(
   answer: { restored: readonly string[]; left: readonly { name: string; reason: SkipReason }[]; waiting?: boolean },
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: Translate,
   site: string | null = null,
 ): { message: string; severity: "success" | "info" | "warning" | "error" } {
   const parts: string[] = [];

@@ -39,7 +39,7 @@ describe("Studio commands", () => {
         expect(key).toMatch(/^[a-z_]+$/);
         // Every argument is explained, or is an enum or flag whose values say it.
         const explained =
-          Boolean((schema as z.ZodTypeAny).description) ||
+          Boolean(z.toJSONSchema(schema as z.ZodType, { io: "input" }).description) ||
           schema instanceof z.ZodEnum ||
           schema instanceof z.ZodBoolean ||
           (schema instanceof z.ZodOptional && schema.unwrap() instanceof z.ZodEnum);

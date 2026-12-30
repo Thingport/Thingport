@@ -938,7 +938,8 @@ export default function App() {
 
   return (
     <>
-      <BrowserRouter>
+      {/* In a transition a page change would wait for the new page, and the filters kept in the address would lag. */}
+      <BrowserRouter useTransitions={false}>
         <ScrollReset />
         <AppShell
           key={sessionKey}

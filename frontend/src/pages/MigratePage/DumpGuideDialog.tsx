@@ -83,7 +83,7 @@ export default function DumpGuideDialog({ root, owner, onClose, onUse }: Props) 
     />
   );
 
-  const lead = (key: string, values?: Record<string, string>) => (
+  const lead = (key: string, values: Record<string, string> = {}) => (
     <Typography variant="body2" color="text.secondary">
       {t(k(`dumpGuide.${key}`), values)}
     </Typography>

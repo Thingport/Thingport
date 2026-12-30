@@ -1,6 +1,6 @@
-import type { TFunction } from "i18next";
 import type { Print } from "../../api/prints";
 import type { ToastOptions } from "../ToastProvider";
+import type { Translate } from "../../i18n/translate";
 
 /** What an upload of several requests came to. `refused`: files that make no model on their own, such as a document
  *  or picture, apart from those that `failed`. `unchecked`: archives whose import may or may not have started or ended,
@@ -60,7 +60,7 @@ export function addUploadResult(tally: UploadTally, result: UploadResult): void 
  *  of the last two stays long enough to read which files they were, though the next is waiting (`keep`). */
 export function uploadToasts(
   { uploaded, prints, refused, failed, unchecked = [] }: UploadOutcome,
-  t: TFunction,
+  t: Translate,
 ): ToastOptions[] {
   const toasts: ToastOptions[] = [];
   if (uploaded) {

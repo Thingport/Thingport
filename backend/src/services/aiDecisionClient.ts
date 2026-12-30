@@ -40,7 +40,7 @@ const answerSchema = z.object({
       type: z.literal("choice"),
       choice: z.string(),
       confidence: probability.optional(),
-      probabilities: z.record(probability).optional(),
+      probabilities: z.record(z.string(), probability).optional(),
     }),
     [FITS]: z.object({ type: z.literal("noul"), noul: probability }),
   }),
