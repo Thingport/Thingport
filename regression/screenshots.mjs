@@ -60,6 +60,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import {
   browserSettings,
+  closeToasts,
   hideModels,
   stubBackups,
   stubDuplicates,
@@ -395,18 +396,6 @@ async function openStudioPlates(page, design) {
   const home = page.getByRole("button", { name: "Home view" });
   if (await home.isVisible().catch(() => false)) await home.click();
   await page.waitForTimeout(1500);
-}
-
-/** The messages at the foot of the page, which cover what's under them. */
-async function closeToasts(page) {
-  for (const toast of await page.locator(".MuiSnackbar-root").all()) {
-    await toast.getByRole("button", { name: "Close" }).click();
-  }
-  await page
-    .locator(".MuiSnackbar-root")
-    .first()
-    .waitFor({ state: "detached" })
-    .catch(() => undefined);
 }
 
 const SHOTS = [
@@ -1142,7 +1131,7 @@ const SHOTS = [
     name: "73_author_sites",
     run: async (page) => {
       if (joinedAuthors.length < 2) return { skip: "no --joined-authors" };
-      await stubJoinedAuthors(page, joinedAuthors);
+      await stubJoinedAuthors(page, joinedAuthors, hidden);
       await open(page, `/authors/${encodeURIComponent(joinedAuthors[0])}`);
       await page
         .getByRole("button", { name: /, \d+ models?$/ })

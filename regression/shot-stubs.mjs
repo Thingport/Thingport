@@ -168,6 +168,17 @@ export async function stubSiteFiles(page, id, { missing = false } = {}) {
 /** Leaves models whose name matches out of every list, for the whole run: a seasonal one dates a picture that stays up
  *  for months. `pattern` is a regular expression's source, matched in any case. */
 export async function hideModels(context, pattern) {
+  const without = withoutModels(pattern);
+  await context.route(/\/api\/(prints|dashboard|explore|authors?|collections?)\b[^.]*$/, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    const body = await response.json().catch(() => undefined);
+    return body === undefined ? route.fulfill({ response }) : route.fulfill({ response, json: without(body) });
+  });
+}
+
+/** Takes the models named like `pattern` out of an answer, however deep in it they are. */
+function withoutModels(pattern) {
   const hidden = new RegExp(pattern, "i");
   const isHidden = (item) => {
     const model = item?.model ?? item;
@@ -180,12 +191,24 @@ export async function hideModels(context, pattern) {
     if (!value || typeof value !== "object") return value;
     return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, without(inner)]));
   };
-  await context.route(/\/api\/(prints|dashboard|explore|authors?|collections?)\b[^.]*$/, async (route) => {
-    if (route.request().method() !== "GET") return route.fallback();
-    const response = await route.fetch();
-    const body = await response.json().catch(() => undefined);
-    return body === undefined ? route.fulfill({ response }) : route.fulfill({ response, json: without(body) });
-  });
+  return without;
+}
+
+/** Closes the messages at the foot of the page, which can lie over what a shot is of. None is fine: the app shows some
+ *  only once per browser. */
+export async function closeToasts(page) {
+  const toasts = page.locator(".MuiSnackbar-root");
+  await toasts
+    .first()
+    .waitFor({ timeout: 2000 })
+    .catch(() => undefined);
+  for (const toast of await toasts.all()) {
+    await toast.getByRole("button", { name: "Close" }).click();
+  }
+  await toasts
+    .first()
+    .waitFor({ state: "detached" })
+    .catch(() => undefined);
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -346,7 +369,9 @@ export async function stubShareLink(page, api, id) {
 
 /** Two of the library's authors, `ids`, shown as the one an admin joined them into: the first one's page, with both
  *  sites and both sites' models. Nobody is joined on the instance. */
-export async function stubJoinedAuthors(page, ids) {
+export async function stubJoinedAuthors(page, ids, hidden) {
+  // These routes answer before hideModels' own, so they leave the same models out.
+  const without = hidden ? withoutModels(hidden) : (value) => value;
   await page.route(/\/api\/author\/[^/?]+$/, async (route) => {
     if (route.request().method() !== "GET") return route.abort();
     const base = route
@@ -361,7 +386,7 @@ export async function stubJoinedAuthors(page, ids) {
     const author = await response.json();
     await route.fulfill({
       response,
-      json: { ...author, sites: [author, ...others].flatMap((one) => one.sites ?? []) },
+      json: without({ ...author, sites: [author, ...others].flatMap((one) => one.sites ?? []) }),
     });
   });
   await page.route(/\/api\/prints\?.*author_id=/, async (route) => {
@@ -373,7 +398,7 @@ export async function stubJoinedAuthors(page, ids) {
       }),
     );
     const first = Number(new URL(route.request().url()).searchParams.get("offset") ?? 0) === 0;
-    await route.fulfill({ json: first ? lists.flat() : [] });
+    await route.fulfill({ json: first ? without(lists.flat()) : [] });
   });
 }
 

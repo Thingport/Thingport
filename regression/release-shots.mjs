@@ -43,7 +43,14 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
-import { browserSettings, stubBackups, stubDuplicates, stubJoinedAuthors, stubShareLink } from "./shot-stubs.mjs";
+import {
+  browserSettings,
+  closeToasts,
+  stubBackups,
+  stubDuplicates,
+  stubJoinedAuthors,
+  stubShareLink,
+} from "./shot-stubs.mjs";
 import { DECORS, decorate } from "./shot-decor.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -220,7 +227,10 @@ const SHOTS = [
       if (!shareModel) return { skip: "no --share-model" };
       await open(page, await stubShareLink(page, api, shareModel));
       const card = page.locator("main .MuiPaper-root").first();
-      await card.getByText(/^Download all/).waitFor();
+      await card
+        .getByText(/^Download/)
+        .first()
+        .waitFor();
       await settle(page);
       const box = await card.boundingBox();
       return { clip: { x: box.x - 140, y: 0, width: box.width + 280, height: VIEWPORT.height } };
@@ -235,9 +245,7 @@ const SHOTS = [
       const badge = page.getByRole("button", { name: /^You have this model/ });
       await badge.waitFor();
       // The message that points at the badge would cover the dialog's buttons.
-      const toast = page.locator(".MuiSnackbar-root");
-      await toast.getByRole("button", { name: "Close" }).click();
-      await toast.waitFor({ state: "detached" });
+      await closeToasts(page);
       await badge.click();
       const dialog = page.getByRole("dialog", { name: "Merge duplicates" });
       await dialog.waitFor();
