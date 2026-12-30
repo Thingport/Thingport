@@ -60,7 +60,8 @@ import Icon from "./Icon.astro";
 
   const cycle = () => {
     mode = nextMode();
-    setPreference(THEME_KEY, mode === "system" ? null : mode);
+    // "system" too: without a cookie, a choice left in another language's localStorage would come back.
+    setPreference(THEME_KEY, mode);
     render();
   };
 

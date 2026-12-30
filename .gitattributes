@@ -3,3 +3,6 @@
 
 # Written by npm run printers:update, so GitHub folds it in diffs
 backend/assets/printers/** linguist-generated=true
+
+# The website's translations, about 2 MB a language, so GitHub folds them in diffs
+web/src/i18n/*/*.json linguist-generated=true
