@@ -27,8 +27,9 @@ export const LINKS = {
 
 /**
  * The directories that list Thingport, in the footer's "Listed on" column (components/Footer.astro). Some check that
- * their badge is on the page, so the link and the pictures' addresses stay as in the snippet they give, never a copy
- * of the picture on this site. `width` and `height` are the picture's own; `dark` is for dark backgrounds, if any.
+ * their badge is on the page, so the link, with any `target` and `rel`, and the pictures' addresses stay as in the
+ * snippet they give, never a copy of the picture on this site. `width` and `height` are the picture's own; `dark` is
+ * for dark backgrounds, if any.
  */
 export const LISTED_ON = [
   {
@@ -38,6 +39,16 @@ export const LISTED_ON = [
     dark: "https://self-hosted.club/badge/dark.svg",
     width: 260,
     height: 70,
+  },
+  {
+    href: "https://self-hosted.directory",
+    target: "_blank",
+    rel: "noopener noreferrer",
+    alt: "Featured on Self-Hosted.Directory",
+    light: "https://self-hosted.directory/badge-light.svg",
+    dark: "https://self-hosted.directory/badge-dark.svg",
+    width: 245,
+    height: 54,
   },
 ];
 
