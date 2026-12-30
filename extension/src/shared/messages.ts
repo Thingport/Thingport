@@ -160,6 +160,8 @@ export type ImportSinglePayload = {
   files?: MakeronlineSignedFile[] | null;
   /** A Thingiverse Thing as the user's tab read it, for one the instance isn't shown (providers/thingiverse). */
   thing?: Record<string, unknown> | null;
+  /** The page's comments as Markdown, kept beside the model as comments.md. */
+  comments?: string | null;
   title?: string | null;
 };
 

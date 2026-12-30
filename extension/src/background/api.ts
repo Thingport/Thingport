@@ -335,15 +335,17 @@ export async function apiCall<T = unknown>(
     }
   }
 
+  const form = body instanceof FormData ? body : null;
   const doFetch = (token: string) =>
     fetchInstance(apiUrl(config.instanceUrl, path), {
       method,
       headers: {
         ...CLIENT_HEADERS,
         Authorization: `Bearer ${token}`,
-        ...(finalBody ? { "Content-Type": "application/json" } : {}),
+        // A form's own names its boundary, which fetch writes.
+        ...(finalBody && !form ? { "Content-Type": "application/json" } : {}),
       },
-      body: finalBody ? JSON.stringify(finalBody) : undefined,
+      body: form ?? (finalBody ? JSON.stringify(finalBody) : undefined),
     });
 
   if (account && !account.token) throw new ApiError(await backgroundText("accountNotSignedIn"), 401);

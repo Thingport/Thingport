@@ -20,7 +20,10 @@ vi.mock("./recentImports", () => ({
 
 vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
   const route = `${init.method ?? "GET"} ${url.replace(`${INSTANCE}/api`, "")}`;
-  requests.push({ route, body: init.body ? JSON.parse(init.body as string) : undefined });
+  requests.push({
+    route,
+    body: init.body instanceof FormData ? init.body : init.body ? JSON.parse(init.body as string) : undefined,
+  });
   const queued = answers[route];
   if (!queued?.length) return new Response(JSON.stringify({ detail: "Not found" }), { status: 404 });
   // The last answer stands from then on, as a job's final status does.
@@ -55,6 +58,8 @@ async function settle<T>(work: Promise<T>): Promise<T> {
 const routes = () => requests.map((request) => request.route);
 const importZip = () => settle(importSingle({ url: URL_PRINTABLES, entries: ["a.stl"], collectionId: "col1" }));
 const addToQueue = () => queueImport({ url: URL_PRINTABLES, collectionId: "col1", scope: "designer", title: "Thing" });
+
+const importCommented = () => settle(importSingle({ url: URL_PRINTABLES, comments: "# Comments" }));
 
 /** What a route was last sent. */
 const sent = (route: string) => requests.find((request) => request.route === route)?.body;
@@ -109,6 +114,18 @@ describe("importing against an instance of any age", () => {
 
     expect(print?.id).toBe("print1");
     expect(routes()).toEqual(["POST /import?async=1", "POST /collection/col1/items/print1"]);
+  });
+
+  it("adds the page's comments to the model as a file, and says so where it can't", async () => {
+    answers["POST /import?async=1"] = [{ body: { id: "print1", import_outcome: "created" } }];
+    answers["POST /print/print1/files"] = [{ body: {} }, { status: 500, body: { detail: "No room" } }];
+
+    expect((await importCommented())?.comments_failed).toBeUndefined();
+    const file = (sent("POST /print/print1/files") as FormData).get("file") as File;
+    expect([file.name, await file.text()]).toEqual(["comments.md", "# Comments"]);
+    expect(sent("POST /import?async=1")).not.toHaveProperty("comments");
+
+    expect(await importCommented()).toMatchObject({ id: "print1", comments_failed: true });
   });
 
   it("never asks for the line: Import runs now, on old and new instances alike", async () => {

@@ -35,7 +35,7 @@ const MAKERWORLD_API = MANIFESTS.makerworld.endpoints.api;
 const MAKERWORLD_API_FETCH_TIMEOUT_MS = 8000;
 
 // What MakerWorld's own web client sends with its API calls; it answers 403 without them.
-const MAKERWORLD_CLIENT_HEADERS = {
+export const MAKERWORLD_CLIENT_HEADERS = {
   "X-BBL-Client-Name": "MakerWorld",
   "X-BBL-Client-Type": "web",
   "X-BBL-Client-Version": "00.00.00.01",

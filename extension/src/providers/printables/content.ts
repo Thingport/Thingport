@@ -35,7 +35,7 @@ function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
-function mediaUrl(image: unknown): string | null {
+export function mediaUrl(image: unknown): string | null {
   const filePath = record(image)?.filePath;
   return typeof filePath === "string" && filePath ? `${MEDIA_BASE}${filePath}` : null;
 }

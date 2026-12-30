@@ -497,6 +497,14 @@ out. A model waiting on the instance comes with the box as it was when the impor
 a model's missing files from its page waits for your next visit to makeronline.com. When your admin keeps none, the box
 is off and says so.
 
+### Comments
+
+On MakerWorld and Printables the import panel also has **Include comments**, off until you turn it on. It keeps up to
+100 of the page's comments and ratings beside the model as `comments.md`: who wrote each, when, and what, with the
+designer marked. Replies come too, on MakerWorld up to 50 for each comment; where some are missing, the file says how
+many. Pictures are linked, not kept. It's a copy from the day of the import, and only this panel's **Import** brings
+it: a link added to the queue, a collection and a model you already have come without.
+
 ### Synced collections
 
 On any of those list pages, the panel's **Keep this collection in sync** box (off by default) links the list to its

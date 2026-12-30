@@ -32,7 +32,7 @@ async function ask(query: string, variables: Record<string, unknown>, token: str
 }
 
 /** Signed in where the user is; a session Printables no longer takes is left out, as it would refuse everything. */
-async function graphql(query: string, variables: Record<string, unknown>): Promise<Record<string, unknown>> {
+export async function graphql(query: string, variables: Record<string, unknown>): Promise<Record<string, unknown>> {
   const token = await printablesToken();
   let answer = await ask(query, variables, token).catch((err: unknown) => (token ? null : Promise.reject(err)));
   if (token && !answer?.data) answer = await ask(query, variables, null);

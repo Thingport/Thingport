@@ -31,6 +31,11 @@ const switchBox = {
   changed: [] as (() => void)[],
   addEventListener: (_event: string, handler: () => void) => void switchBox.changed.push(handler),
 };
+const commentsBox = {
+  checked: false,
+  changed: [] as (() => void)[],
+  addEventListener: (_event: string, handler: () => void) => void commentsBox.changed.push(handler),
+};
 let storageSet: (values: Record<string, unknown>) => Promise<void> = async (values) => {
   Object.assign(store, values);
 };
@@ -44,7 +49,9 @@ vi.mock("../shell", () => ({
         : pickedProfiles()
       : selector === "#tg-supporting-files"
         ? switchBox
-        : null,
+        : selector === "#tg-comments"
+          ? commentsBox
+          : null,
   panelQueryAll: () => [{ value: "a.stl" }],
   renderPanel: (html: string) => rendered.push(html),
   setPanelNote: () => undefined,
@@ -175,6 +182,11 @@ function importedUrls(): string[] {
   return messages.filter(({ type }) => type === "IMPORT_SINGLE").map(({ payload }) => payload.url as string);
 }
 
+/** The comments each import went with, in order. */
+function sentComments(): unknown[] {
+  return messages.filter(({ type }) => type === "IMPORT_SINGLE").map(({ payload }) => payload.comments);
+}
+
 const SWITCH = 'id="tg-supporting-files"';
 
 /** The panel on `provider`'s page for a member, with what Grab has stored and the admin's limit the instance gives. */
@@ -201,6 +213,7 @@ describe("the single-model panel", () => {
     messages.length = 0;
     profileScope = null;
     actions.clear();
+    commentsBox.checked = false;
     for (const provider of Object.keys(contentModules)) delete contentModules[provider];
     answers = {
       "POST /import/inspect": { title: "Thing", is_zip: false },
@@ -266,6 +279,62 @@ describe("the single-model panel", () => {
         "May use one of today's MakerWorld downloads",
       );
       expect(await panelWith({ supportingFiles: true }, 100)).not.toContain("MakerWorld downloads");
+    });
+  });
+
+  describe("the Include comments switch", () => {
+    const COMMENTS = 'id="tg-comments" type="checkbox"';
+    const said = {
+      more: false,
+      comments: [{ author: "Ann", date: "2026-12-24", text: "Fits", designer: false, replies: [] }],
+    };
+    it("is there only where the site's comments can be read, off until it was left on", async () => {
+      expect(await panelWith({})).not.toContain(COMMENTS);
+      contentModules.printables = { loadComments: async () => said };
+      const html = await panelWith({});
+      expect(html).toContain(COMMENTS);
+      expect(html).not.toContain(`${COMMENTS} checked`);
+      commentsBox.checked = true;
+      commentsBox.changed.at(-1)!();
+      expect(store.includeComments).toBe(true);
+      expect(await panelWith({ includeComments: true })).toContain(`${COMMENTS} checked`);
+    });
+
+    it("sends the comments with the import when on, and asks the site for none when off", async () => {
+      const loadComments = vi.fn<() => Promise<typeof said>>(async () => said);
+      contentModules.printables = { loadComments };
+      answers.IMPORT_SINGLE = { id: "print1", import_outcome: "created" };
+      await panelWith({});
+      await click("import");
+      expect(loadComments).not.toHaveBeenCalled();
+      commentsBox.checked = true;
+      await panelWith({});
+      await click("import");
+      expect(sentComments()).toEqual([null, expect.stringContaining("Fits")]);
+    });
+
+    it.each([
+      ["read", async () => Promise.reject(new Error("no")), {}],
+      ["added", async () => said, { comments_failed: true }],
+    ])("imports the model without them where they can't be %s, and says so", async (_what, loadComments, failed) => {
+      contentModules.printables = { loadComments };
+      answers.IMPORT_SINGLE = { id: "print1", import_outcome: "created", ...failed };
+      commentsBox.checked = true;
+      await panelWith({});
+      await click("import");
+      expect(last()).toContain("/models/print1");
+      expect(last()).toContain("be saved.");
+    });
+
+    it("sends them once with several profiles", async () => {
+      withProfiles(1);
+      contentModules.snapmaker = { ...contentModules.makerworld, loadComments: async () => said };
+      answers.IMPORT_SINGLE = { id: "print1", import_outcome: "created" };
+      commentsBox.checked = true;
+      profileScope = "all";
+      await panelWith({}, undefined, "snapmaker");
+      await click("import", 5000);
+      expect(sentComments()).toEqual([expect.stringContaining("Fits"), null]);
     });
   });
 

@@ -22,6 +22,7 @@ import { onPanelAction, panelQuery, panelQueryAll, renderPanel, setPanelNote } f
 import { modelHeadHtml, modelTitle } from "./modelHead";
 import { collectionIdFor, collectionPickerHtml, readCollectionChoice, wireCollectionPicker } from "./collectionPicker";
 import { loadSupportingFiles, supportingFilesHtml, supportingFilesKept, wireSupportingFiles } from "./supportingFiles";
+import { commentsHtml, commentsWanted, readComments, wireComments } from "./comments";
 import { errorHtml, pausedHtml, queuedHtml, statusHtml, successHtml } from "./results";
 import { SHARED_SCRIPT_PANEL_NOTE_HTML, WITHHELD_SCRIPT_PANEL_NOTE_HTML } from "../scriptNote";
 import {
@@ -36,6 +37,8 @@ import { MANIFESTS, manifestOf, type ProviderId } from "../../providers/index.ge
 
 // Several profile resolutions in a quick burst still look automated to MakerWorld.
 const PROFILE_GAP_MS = 2000;
+
+const NO_COMMENTS = { comments: null, failed: false };
 
 /** The print profile ids a scope brings, the page's own first. Null on sites without profiles, or when they can't
  *  be read. */
@@ -226,11 +229,13 @@ export async function loadSingleItem(): Promise<void> {
       ${await profilesPickerHtml()}
       ${await collectionPickerHtml()}
       ${supportingFilesHtml(supporting)}
+      ${await commentsHtml()}
       <button class="tg-btn" type="button" data-action="import">${escapeHtml(t("import"))}</button>
       ${queueButtonHtml()}
     `);
     wireCollectionPicker();
     wireSupportingFiles(supporting);
+    wireComments();
     onPanelAction("import", () => void runDirectImport());
     onQueueAction();
     return;
@@ -241,12 +246,14 @@ export async function loadSingleItem(): Promise<void> {
     <div class="tg-hint">${t("zipContainsMultipleFiles", { filename: escapeHtml(zipFilename) })}</div>
     ${await collectionPickerHtml()}
     ${supportingFilesHtml(supporting)}
+    ${await commentsHtml()}
     <button class="tg-btn" type="button" data-action="import-as-zip">${escapeHtml(t("importOneModel"))}</button>
     ${queueButtonHtml()}
     <button class="tg-btn tg-btn--secondary" type="button" data-action="choose-files">${escapeHtml(t("chooseFilesButton"))}</button>
   `);
   wireCollectionPicker();
   wireSupportingFiles(supporting);
+  wireComments();
   onPanelAction("import-as-zip", () => void runDirectImport());
   onQueueAction();
   onPanelAction("choose-files", () => void loadZipEntries());
@@ -390,9 +397,11 @@ async function loadZipEntries(): Promise<void> {
     <div class="tg-title">${escapeHtml(t("chooseFiles"))}</div>
     <div class="tg-entries">${rows}</div>
     ${await collectionPickerHtml()}
+    ${await commentsHtml()}
     <button class="tg-btn" type="button" data-action="import">${escapeHtml(t("importSelected"))}</button>
   `);
   wireCollectionPicker();
+  wireComments();
   onPanelAction("import", () => {
     const entries = panelQueryAll<HTMLInputElement>(".tg-entry__checkbox:checked").map((el) => el.value);
     if (entries.length) void runDirectImport({ entries });
@@ -406,6 +415,7 @@ async function runDirectImport(opts?: { entries?: string[] }): Promise<void> {
   // Captured up front: SPA navigation clears the context mid-import.
   const choice = readCollectionChoice();
   const profiles = selectedProfileChoice();
+  const withComments = commentsWanted();
   // The background sends the switch's kept choice: a change just made is the one this import goes with.
   try {
     await supportingFilesKept();
@@ -417,7 +427,7 @@ async function runDirectImport(opts?: { entries?: string[] }): Promise<void> {
   // awaits anything, so only one of them gets past.
   if (isImporting(url)) return;
   try {
-    await whileImporting(url, () => importChosen(choice, profiles, opts));
+    await whileImporting(url, () => importChosen(choice, profiles, withComments, opts));
   } finally {
     runProgress.delete(importKey(url));
   }
@@ -426,6 +436,7 @@ async function runDirectImport(opts?: { entries?: string[] }): Promise<void> {
 async function importChosen(
   choice: ReturnType<typeof readCollectionChoice>,
   profiles: ProfileChoice,
+  withComments: boolean,
   opts?: { entries?: string[] },
 ): Promise<void> {
   if (ctx().classification.provider === MANIFESTS.makeronline.id) {
@@ -437,7 +448,7 @@ async function importChosen(
     return;
   }
   if (profiles !== "url") {
-    await runProfilesImport(profiles, await collectionIdFor(choice));
+    await runProfilesImport(profiles, await collectionIdFor(choice), withComments);
     return;
   }
   const { instanceUrl, classification, title } = ctx();
@@ -445,6 +456,7 @@ async function importChosen(
   const importing = () => renderFunStatus(importingPhrases(classification.provider));
   importing();
   const collectionId = await collectionIdFor(choice);
+  const { comments, failed } = withComments ? await readComments(url) : NO_COMMENTS;
   try {
     const resolved =
       classification.provider === MANIFESTS.makerworld.id && classification.kind === "single"
@@ -455,14 +467,14 @@ async function importChosen(
     // One message so import and collection filing finish even if the page is gone. A Thing marked NSFW is read in this
     // tab when the instance isn't shown it.
     const type = classification.provider === MANIFESTS.thingiverse.id ? "IMPORT_THINGIVERSE_THING" : "IMPORT_SINGLE";
-    const print = await request(type, { url, entries: opts?.entries, collectionId, resolved, title });
+    const print = await request(type, { url, entries: opts?.entries, collectionId, resolved, comments, title });
     const link = print ? `${instanceUrl}/models/${print.id}` : `${instanceUrl}/models`;
     if (print?.import_outcome === "profile_added") {
       renderPanel(successHtml(link, t("profileFileAdded"), t("profileAdded")));
     } else if (print?.import_outcome === "already_imported") {
       renderPanel(successHtml(link, t("profileFileAlreadyAdded"), t("alreadyInLibrary")));
     } else {
-      renderPanel(successHtml(link));
+      renderPanel(successHtml(link, failed || print?.comments_failed ? t("commentsNotSaved") : null));
     }
   } catch (err) {
     if (err instanceof Error && err.message === IMPORT_PAUSED) renderPanel(pausedHtml(instanceUrl));
@@ -545,7 +557,11 @@ function nullUnlessBlocking(err: unknown): null {
  *  left out before anything is downloaded: each MakerWorld download counts towards its daily limit, which a retry
  *  after a partial import would otherwise spend on them again. Stops on a CAPTCHA or that limit, which would fail
  *  every later one. */
-async function runProfilesImport(choice: Exclude<ProfileChoice, "url">, collectionId: string | null): Promise<void> {
+async function runProfilesImport(
+  choice: Exclude<ProfileChoice, "url">,
+  collectionId: string | null,
+  withComments: boolean,
+): Promise<void> {
   const { url, instanceUrl, title, classification, library } = ctx();
   const scope = scopeOf(choice);
   const makerworld = classification.provider === MANIFESTS.makerworld.id;
@@ -560,6 +576,9 @@ async function runProfilesImport(choice: Exclude<ProfileChoice, "url">, collecti
     return;
   }
 
+  if (withComments) renderFunStatus(importingPhrases(classification.provider));
+  const { comments, failed: commentsUnread } = withComments ? await readComments(url) : NO_COMMENTS;
+  let commentsFailed = commentsUnread;
   let added = 0;
   let already = 0;
   let failed = 0;
@@ -598,8 +617,11 @@ async function runProfilesImport(choice: Exclude<ProfileChoice, "url">, collecti
         url: profileUrl(classification.provider, url, instanceId),
         collectionId,
         resolved,
+        // Once, with the profile that makes the model.
+        comments: printId ? null : comments,
         title,
       });
+      commentsFailed ||= Boolean(print?.comments_failed);
       printId = print?.id ?? printId;
       filed ||= Boolean(print?.id);
       if (print?.import_outcome === "already_imported") already++;
@@ -634,7 +656,7 @@ async function runProfilesImport(choice: Exclude<ProfileChoice, "url">, collecti
   renderPanel(
     successHtml(
       `${instanceUrl}/models/${printId}`,
-      `${parts.join(", ")}.${reason}`,
+      `${parts.join(", ")}.${reason}${commentsFailed ? ` ${t("commentsNotSaved")}` : ""}`,
       failed ? t("partlyImported") : addedTitle,
     ),
   );
