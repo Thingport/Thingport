@@ -86,7 +86,15 @@ export function pathToken(req: Request, _res: Response, next: NextFunction) {
 // replacing itself, so a leaked one can't be turned into anything more.
 const API_TOKEN_METHODS = new Set(["GET", "HEAD"]);
 
+// The requests requireAuth has let through. Most routers sit on plain /api and each asks for it, so one request meets it
+// up to thirty times: it's checked at the first. An API token's scope goes by the original address, the same each time.
+const signedIn = new WeakSet<Request>();
+
 export const requireAuth = asyncHandler(async (req, res, next) => {
+  if (signedIn.has(req)) {
+    next();
+    return;
+  }
   const token = extractToken(req);
 
   if (token && isApiToken(token)) {
@@ -109,6 +117,7 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
     req.userId = user.id;
     req.userRole = user.role;
     req.viaApiToken = true;
+    signedIn.add(req);
     next();
     return;
   }
@@ -136,6 +145,7 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
   if (req.pathToken) noteBridgeDownload(payload.sub, req.get("user-agent"));
   // A day they used Thingport, for the Regular achievement: in the app, not a slicer fetching a file by link.
   else noteActiveDay(payload.sub);
+  signedIn.add(req);
   next();
 });
 
