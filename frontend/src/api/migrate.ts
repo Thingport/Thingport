@@ -1,4 +1,5 @@
 import { authHeaders, readToken } from "../utils/auth";
+import { withoutReload } from "../utils/pageReload";
 import { apiBase, UnauthorizedError } from "./client";
 
 /** One of the old instance's people, and who they'd be here. */
@@ -193,25 +194,30 @@ export const migrateApi = {
 
   /** From another Thingport instance, with its dump uploaded. `onProgress` gets the share sent, 0 to 1. */
   prepareWithUpload: (file: File, folder: string, onProgress: (sent: number) => void): Promise<ThingportRun> =>
-    new Promise((resolve, reject) => {
-      const body = new FormData();
-      body.append("folder", folder);
-      body.append("dump", file, file.name);
-      const request = new XMLHttpRequest();
-      request.open("POST", `${apiBase()}/admin/migrate/thingport`);
-      const token = readToken();
-      if (token) request.setRequestHeader("Authorization", `Bearer ${token}`);
-      request.upload.addEventListener("progress", (event) => {
-        if (event.lengthComputable) onProgress(event.loaded / event.total);
-      });
-      request.addEventListener("error", () => reject(new MigrateApiError("The upload stopped", "upload_failed", 0)));
-      request.addEventListener("load", () => {
-        const res = new Response(request.responseText || null, { status: request.status });
-        if (request.status >= 200 && request.status < 300) resolve(res.json() as Promise<ThingportRun>);
-        else failure(res, "Couldn't upload the dump").catch(reject);
-      });
-      request.send(body);
-    }),
+    withoutReload(
+      () =>
+        new Promise<ThingportRun>((resolve, reject) => {
+          const body = new FormData();
+          body.append("folder", folder);
+          body.append("dump", file, file.name);
+          const request = new XMLHttpRequest();
+          request.open("POST", `${apiBase()}/admin/migrate/thingport`);
+          const token = readToken();
+          if (token) request.setRequestHeader("Authorization", `Bearer ${token}`);
+          request.upload.addEventListener("progress", (event) => {
+            if (event.lengthComputable) onProgress(event.loaded / event.total);
+          });
+          request.addEventListener("error", () =>
+            reject(new MigrateApiError("The upload stopped", "upload_failed", 0)),
+          );
+          request.addEventListener("load", () => {
+            const res = new Response(request.responseText || null, { status: request.status });
+            if (request.status >= 200 && request.status < 300) resolve(res.json() as Promise<ThingportRun>);
+            else failure(res, "Couldn't upload the dump").catch(reject);
+          });
+          request.send(body);
+        }),
+    ),
 
   /** From another Thingport instance, with its dump already on the server. */
   prepareWithPath: (dumpPath: string, folder: string): Promise<ThingportRun> =>

@@ -1,5 +1,5 @@
 import { authHeaders } from "../utils/auth";
-import { apiBase, readErrorMessage, UnauthorizedError } from "./client";
+import { apiBase, readErrorMessage, sendFiles, UnauthorizedError } from "./client";
 
 /** An icon the user uploaded. `url` is public, so it works anywhere an image address does. */
 export type UserIcon = { id: string; name: string; url: string; created_at: string };
@@ -20,7 +20,7 @@ export const iconsApi = {
   upload: async (file: File): Promise<UserIcon> => {
     const body = new FormData();
     body.append("file", file);
-    const res = await fetch(`${apiBase()}/icons`, { method: "POST", headers: authHeaders(), body });
+    const res = await sendFiles(`${apiBase()}/icons`, { method: "POST", headers: authHeaders(), body });
     if (!res.ok) return failed(res, "Failed to upload the icon");
     return res.json();
   },

@@ -26,6 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("languageReady", () => {
@@ -40,11 +41,31 @@ describe("languageReady", () => {
 
   it("opens in English when that language can't be fetched", async () => {
     vi.stubGlobal("navigator", { languages: ["lt"] });
+    const page = { documentElement: { lang: "" } };
+    vi.stubGlobal("document", page);
     const { i18n, languageReady, answer } = await start();
     answer("lt").reject(new Error("gone"));
     await languageReady;
     expect(i18n.t("common:retry")).toBe("Retry");
     expect(i18n.resolvedLanguage).toBe("en");
+    // For a screen reader's voice: what the words are in, not what was asked for.
+    expect(page.documentElement.lang).toBe("en");
+  });
+
+  it("opens in English when that language is slow, and changes to it on arrival", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("navigator", { languages: ["lt"] });
+    const page = { documentElement: { lang: "" } };
+    vi.stubGlobal("document", page);
+    const { i18n, languageReady, answer } = await start();
+    await vi.advanceTimersByTimeAsync(5000);
+    await languageReady;
+    expect(i18n.t("common:retry")).toBe("Retry");
+    expect(page.documentElement.lang).toBe("en");
+    answer("lt").resolve(words("Dar kartą"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(i18n.t("common:retry")).toBe("Dar kartą");
+    expect(page.documentElement.lang).toBe("lt");
   });
 });
 
@@ -77,6 +98,16 @@ describe("changeLanguage", () => {
     answer("de").resolve(words("Noch einmal"));
     await again;
     expect(i18n.t("common:retry")).toBe("Noch einmal");
+  });
+
+  it("stays on the present language when it's picked again while another is on its way", async () => {
+    const { i18n, changeLanguage, answer } = await start();
+    await changeLanguage("en");
+    const change = changeLanguage("de");
+    await changeLanguage("en");
+    answer("de").resolve(words("Noch einmal"));
+    await change;
+    expect(i18n.language).toBe("en");
   });
 
   it("ends on the later of two picks, whichever arrives first", async () => {
