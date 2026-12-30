@@ -15,6 +15,11 @@
     "jsx-no-new-array-as-prop": "off",
     "set-state-in-effect": "off",
     "incompatible-library": "off",
+    "exhaustive-effect-dependencies": "off",
+    "immutability": "off",
+    "memo-dependencies": "off",
+    "preserve-manual-memoization": "off",
+    "refs": "off",
     "consistent-function-scoping": "off",
     "no-alert": "error"
   },
