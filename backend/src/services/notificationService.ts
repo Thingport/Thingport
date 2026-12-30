@@ -84,6 +84,9 @@ function cursorWhere(cursor: string | null | undefined): Prisma.NotificationWher
   return { OR: [{ createdAt: { lt: createdAt } }, { createdAt, id: { lt: id } }] };
 }
 
+export const countUnread = (userId: string): Promise<number> =>
+  prisma.notification.count({ where: { userId, readAt: null } });
+
 /** Newest first, one page at a time. `nextCursor` is null on the last page. */
 export async function listNotifications(
   userId: string,
@@ -96,7 +99,7 @@ export async function listNotifications(
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: limit + 1,
     }),
-    prisma.notification.count({ where: { userId, readAt: null } }),
+    countUnread(userId),
   ]);
   const items = rows.slice(0, limit);
   const nextCursor = rows.length > limit ? encodeCursor(items[items.length - 1]) : null;

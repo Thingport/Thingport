@@ -40,6 +40,7 @@ import providerCollectionsRoutes from "./routes/providerCollections";
 import bookmarksRoutes from "./routes/bookmarks";
 import searchRoutes from "./routes/search";
 import notificationsRoutes from "./routes/notifications";
+import badgesRoutes from "./routes/badges";
 import releaseNotesRoutes, { localFilesRoutes as releaseNotesFilesRoutes } from "./routes/releaseNotes";
 import adminRoutes from "./routes/admin";
 import dashboardRoutes from "./routes/dashboard";
@@ -107,6 +108,7 @@ const SIGNED_IN_ROUTES: Router[] = [
   bookmarksRoutes,
   searchRoutes,
   notificationsRoutes,
+  badgesRoutes,
   releaseNotesRoutes,
   dashboardRoutes,
   widgetRoutes,
