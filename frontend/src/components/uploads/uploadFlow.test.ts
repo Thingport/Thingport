@@ -1,8 +1,8 @@
-import type { TFunction } from "i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { categoriesApi as CategoriesApi } from "../../api/categories";
 import type { Print, printsApi as PrintsApi, StagedArchive, UploadDryRun, UploadPlan } from "../../api/prints";
 import type { ImportAsChoice, ImportAsConfig } from "./ImportAsDialog";
+import type { Translate } from "../../i18n/translate";
 
 const api = vi.hoisted(() => ({
   planUpload: vi.fn<typeof PrintsApi.planUpload>(),
@@ -33,7 +33,7 @@ const { newUploadTally } = await import("./uploadToasts");
 
 const { planUpload, upload, stageArchive, importArchive, archiveImport, dropArchive } = api;
 
-const t = ((key: string, options?: { count?: number }) => `${key}:${options?.count ?? ""}`) as unknown as TFunction;
+const t: Translate = (key: string, options?: { count?: number }) => `${key}:${options?.count ?? ""}`;
 
 const printOf = (id: string) => ({ id, name: id, title: id }) as Print;
 

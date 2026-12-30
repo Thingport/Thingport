@@ -1,10 +1,10 @@
-import type { TFunction } from "i18next";
 import { UnauthorizedError } from "../../api/client";
 import { NothingStandsAloneError, printsApi, type ArchiveImport, type UploadDryRun } from "../../api/prints";
 import { categoryResolver, type UploadEntry } from "../../utils/uploadTree";
 import type { ImportAsChoice, ImportAsConfig } from "./ImportAsDialog";
 import { folderInModel } from "./ImportAsDialog/importAs";
 import { addUploadResult, type UploadTally } from "./uploadToasts";
+import type { Translate } from "../../i18n/translate";
 
 // How often an archive's import, running on the server, is asked how it's going.
 const ARCHIVE_POLL_MS = 1000;
@@ -58,7 +58,7 @@ export function pickName(paths: readonly string[], files: (count: number) => str
 
 export type UploadFlowDeps = {
   categoryId?: string | null;
-  t: TFunction;
+  t: Translate;
   /** The "Import as" dialog, its turn taken among the other prompts; null when it was closed. */
   ask: (config: ImportAsConfig) => Promise<ImportAsChoice | null>;
   onUnauthorized?: () => void;
