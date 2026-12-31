@@ -16,7 +16,12 @@ export type MakerworldDesign = {
   designCreator?: MakerworldCreator;
   instances?: MakerworldInstance[];
   /** Holds the design's files, among them the script it was generated from, where it has one. */
-  designExtension?: { model_files?: unknown[] };
+  designExtension?: {
+    model_files?: unknown[];
+    design_guide?: unknown[];
+    design_other?: unknown[];
+    design_bom?: unknown[];
+  };
 };
 
 export type MakerworldProfileScope = "url" | "designer" | "all";
@@ -212,6 +217,19 @@ function fileTree(files: unknown[]): Record<string, unknown>[] {
   });
 }
 
+/** Trims attached design files (guides, other PDFs, BOM docs) to what the backend reads. */
+function attachedFiles(entries: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(entries)) return [];
+  return entries.flatMap((entry): Record<string, unknown>[] => {
+    if (!entry || typeof entry !== "object") return [];
+    const file = entry as Record<string, unknown>;
+    const url = typeof file.url === "string" ? file.url.trim() : "";
+    if (!url) return [];
+    const size = typeof file.size === "number" && file.size > 0 ? file.size : undefined;
+    return [{ name: file.name, url, ...(size !== undefined ? { size } : {}) }];
+  });
+}
+
 /** Sent with the import so the backend doesn't refetch the page. Null when too big. `siteFiles`: the instance keeps a
  *  site's other files, so the whole file list goes where it fits, for the backend to see which it lists. */
 export function makerworldDesignForImport(
@@ -234,6 +252,16 @@ export function makerworldDesignForImport(
   }
   const pictures = getPath(source, "designExtension", "design_pictures");
   const hasFileList = Array.isArray(design.designExtension?.model_files);
+  const guides = siteFiles
+    ? {
+        design_guide: attachedFiles(getPath(source, "designExtension", "design_guide")),
+        design_other: attachedFiles(getPath(source, "designExtension", "design_other")),
+        design_bom: attachedFiles(getPath(source, "designExtension", "design_bom")),
+      }
+    : null;
+  const hasGuides = Boolean(
+    guides && (guides.design_guide.length || guides.design_other.length || guides.design_bom.length),
+  );
   // Only the .scad entries, and only the three fields the backend reads off them: it decides from these whether
   // the model came with the script it was generated from, and whether its creator shared it. Sending the whole
   // model_files list would spend the budget below on files the import already gets another way. Sent even when
@@ -243,8 +271,8 @@ export function makerworldDesignForImport(
     modelName: file.modelName,
     protected: file.protected,
   }));
-  const withList = (list: Record<string, unknown>[]) => {
-    if (!Array.isArray(pictures) && !hasFileList) return;
+  const withList = (list: Record<string, unknown>[], includeGuides = hasGuides) => {
+    if (!Array.isArray(pictures) && !hasFileList && !includeGuides) return;
     out.designExtension = {
       ...(Array.isArray(pictures)
         ? {
@@ -255,6 +283,9 @@ export function makerworldDesignForImport(
           }
         : {}),
       ...(hasFileList ? { model_files: list } : {}),
+      ...(includeGuides && guides?.design_guide.length ? { design_guide: guides.design_guide } : {}),
+      ...(includeGuides && guides?.design_other.length ? { design_other: guides.design_other } : {}),
+      ...(includeGuides && guides?.design_bom.length ? { design_bom: guides.design_bom } : {}),
     };
   };
   if (Array.isArray(source.categories))
@@ -263,6 +294,8 @@ export function makerworldDesignForImport(
   withList(siteFiles && Array.isArray(files) ? fileTree(files) : scripts);
   // The scripts alone where the whole list won't fit with the rest: they're what the import can't do without.
   if (siteFiles && byteLength(out) > MAX_IMPORT_DESIGN_BYTES) withList(scripts);
+  // Drop guides as well if the design still won't fit, so scripts and metadata still make it through.
+  if (siteFiles && hasGuides && byteLength(out) > MAX_IMPORT_DESIGN_BYTES) withList(scripts, false);
   if (byteLength(out) > MAX_IMPORT_DESIGN_BYTES) return null;
   // Each profile's own picture and name, for its file's thumbnail and name; left out rather than lose the rest when
   // there are too many.

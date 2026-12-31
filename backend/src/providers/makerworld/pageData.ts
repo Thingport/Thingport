@@ -19,6 +19,7 @@ import {
 } from "../../services/importResolvers";
 import { decodeHtmlEntities } from "../../utils/htmlEntities";
 import { fromSiteOf, kindOfStored } from "../../files/kinds";
+import type { OfferedFile } from "../../import/siteFiles";
 import { isMakerworldPrintOnly, makerworldLicenseFrom } from "./license";
 import manifest from "./manifest.generated";
 import {
@@ -106,6 +107,31 @@ function makerworldGalleryImages(design: Record<string, unknown>): { url: string
     images.push({ url, filename: filename ?? url.split("/").pop() ?? "preview.jpg" });
   }
   return images;
+}
+
+/** Files attached to the design page itself (assembly guides, other PDFs, BOM docs), offered as supporting files. */
+export function makerworldDesignGuides(design: Record<string, unknown>): OfferedFile[] {
+  const extension = design.designExtension;
+  if (!isRecord(extension)) return [];
+  const seen = new Set<string>();
+  const guides: OfferedFile[] = [];
+  for (const key of ["design_guide", "design_other", "design_bom"] as const) {
+    const entries = extension[key];
+    if (!Array.isArray(entries)) continue;
+    for (const entry of entries) {
+      if (!isRecord(entry)) continue;
+      const url = typeof entry.url === "string" ? entry.url.trim() : "";
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      const rawName = typeof entry.name === "string" ? entry.name.trim() : "";
+      const name = rawName || (url.split(/[?#]/)[0].split("/").pop() ?? "");
+      if (!name) continue;
+      // MakerWorld reports size: 0 when unknown; pass null so the budget treats it as unknown rather than empty.
+      const size = typeof entry.size === "number" && entry.size > 0 ? entry.size : null;
+      guides.push({ name, url, size, folder: null });
+    }
+  }
+  return guides;
 }
 
 /** A design's files, the ones in its folders included: a folder is an entry of its own, with its files as
@@ -216,6 +242,8 @@ export function makerworldMetaFromDesign(design: unknown): ImportedPageMetadata 
   meta.siteCategoryIds = makerworldCategoryIds(design);
   meta.categorySite = meta.siteCategoryIds.length ? manifest.id : null;
   meta.parametricSource = makerworldParametricSource(design);
+  const guides = makerworldDesignGuides(design);
+  if (guides.length) meta.siteFilesOffered = guides;
   const license = makerworldLicenseFrom(design);
   if (license !== undefined) meta.license = license;
   return meta;
