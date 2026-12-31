@@ -274,6 +274,7 @@ export async function openImportResponse(
       makerworldProfile: inheritedMeta.makerworldProfile,
       // Whether the creator withheld the script is read off the design, before anything downloads.
       parametricSource: extracted.parametricSource ?? inheritedMeta.parametricSource,
+      siteFilesOffered: extracted.siteFilesOffered ?? inheritedMeta.siteFilesOffered,
     };
     if (URLS.makerworld.isHost(pageHost) && extracted.author) {
       resolvedMeta.author = await completeMakerworldAuthor(extracted.author, body.makerworldPaceMs);
