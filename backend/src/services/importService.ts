@@ -1907,6 +1907,9 @@ async function importLinkedFile(
     if (!rawFilesRead && meta.siteFilesListed?.length) {
       siteFiles.offer(meta.siteFilesListed.map((file) => ({ ...file, url: NO_LINK })));
     }
+    if (meta.siteFilesOffered?.length) {
+      siteFiles.offer(meta.siteFilesOffered);
+    }
     try {
       kept = await siteFiles.collect({ taken: [...plates, ...sources, ...beside], gallery: meta.galleryImages });
     } catch (err) {
@@ -2259,6 +2262,9 @@ export async function fetchSiteFilesAgain(
         noMesh: true,
         offerAlone: true,
       });
+      if (got.meta.siteFilesOffered?.length) {
+        session.offer(got.meta.siteFilesOffered);
+      }
       // Its scripts as well, which came out of it too, so the clean-up below takes them.
       downloaded = [...zip.plates, ...zip.sources];
     }

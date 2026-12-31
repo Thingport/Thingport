@@ -85,6 +85,11 @@ async function makerworldMetaFromExtension(url: string, body: ImportRequestBody)
   const meta = makerworldMetaFromDesign(design);
   meta.previewImageUrl = isMakerworldCdnUrl(meta.previewImageUrl) ? meta.previewImageUrl : null;
   meta.galleryImages = meta.galleryImages.filter((image) => isMakerworldCdnUrl(image.url));
+  if (meta.siteFilesOffered) {
+    meta.siteFilesOffered = meta.siteFilesOffered.filter(
+      (file) => typeof file.url === "string" && isMakerworldCdnUrl(file.url),
+    );
+  }
   const basicAuthor = meta.author && {
     ...meta.author,
     avatarUrl: isMakerworldCdnUrl(meta.author.avatarUrl) ? meta.author.avatarUrl : null,
@@ -269,6 +274,7 @@ export async function openImportResponse(
       makerworldProfile: inheritedMeta.makerworldProfile,
       // Whether the creator withheld the script is read off the design, before anything downloads.
       parametricSource: extracted.parametricSource ?? inheritedMeta.parametricSource,
+      siteFilesOffered: extracted.siteFilesOffered ?? inheritedMeta.siteFilesOffered,
     };
     if (URLS.makerworld.isHost(pageHost) && extracted.author) {
       resolvedMeta.author = await completeMakerworldAuthor(extracted.author, body.makerworldPaceMs);

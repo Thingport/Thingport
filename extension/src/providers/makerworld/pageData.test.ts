@@ -173,5 +173,67 @@ describe("makerworldDesignForImport", () => {
       });
       expect(getModelFiles(sent)).toEqual([{ modelName: "kit.scad", modelType: "scad", protected: undefined }]);
     });
+
+    it("includes trimmed attached design guides, other files and BOM docs only when siteFiles is on", () => {
+      const withGuides: MakerworldDesign = {
+        id: 1,
+        designExtension: {
+          model_files: [{ modelName: "part.stl" }],
+          design_guide: [
+            {
+              name: "Assembly.pdf",
+              url: "https://makerworld.bblmw.com/guide.pdf",
+              size: 0,
+              isRealLifePhoto: 0,
+              isCompression: 0,
+            },
+            { name: "no-url.pdf", url: "" },
+          ],
+          design_other: [{ name: "Manual.pdf", url: "https://makerworld.bblmw.com/manual.pdf", size: 4096 }],
+          design_bom: [{ name: "BOM.pdf", url: "https://makerworld.bblmw.com/bom.pdf", size: 1024 }],
+        },
+      };
+
+      const without = makerworldDesignForImport(withGuides);
+      expect(without?.designExtension).not.toHaveProperty("design_guide");
+      expect(without?.designExtension).not.toHaveProperty("design_other");
+      expect(without?.designExtension).not.toHaveProperty("design_bom");
+
+      const sent = makerworldDesignForImport(withGuides, { siteFiles: true });
+      expect(sent?.designExtension).toMatchObject({
+        design_guide: [{ name: "Assembly.pdf", url: "https://makerworld.bblmw.com/guide.pdf" }],
+        design_other: [{ name: "Manual.pdf", url: "https://makerworld.bblmw.com/manual.pdf", size: 4096 }],
+        design_bom: [{ name: "BOM.pdf", url: "https://makerworld.bblmw.com/bom.pdf", size: 1024 }],
+      });
+    });
+
+    it("keeps attached design guides when model_files is trimmed back to scripts", () => {
+      const many = Array.from({ length: 2000 }, (_, at) => ({ modelName: `part-${at}-of-a-very-large-kit.stl` }));
+      const withGuides: MakerworldDesign = {
+        id: 1,
+        designExtension: {
+          model_files: [...many, { modelName: "kit.scad", modelType: "scad" }],
+          design_guide: [{ name: "Guide.pdf", url: "https://makerworld.bblmw.com/guide.pdf", size: 2048 }],
+        },
+      };
+      const sent = makerworldDesignForImport(withGuides, { siteFiles: true });
+      expect(getModelFiles(sent)).toEqual([{ modelName: "kit.scad", modelType: "scad", protected: undefined }]);
+      expect(sent?.designExtension).toMatchObject({
+        design_guide: [{ name: "Guide.pdf", url: "https://makerworld.bblmw.com/guide.pdf", size: 2048 }],
+      });
+    });
+
+    it("includes attached guides even when model_files and design_pictures are absent", () => {
+      const withGuidesOnly: MakerworldDesign = {
+        id: 1,
+        designExtension: {
+          design_guide: [{ name: "Guide.pdf", url: "https://makerworld.bblmw.com/guide.pdf" }],
+        },
+      };
+      const sent = makerworldDesignForImport(withGuidesOnly, { siteFiles: true });
+      expect(sent?.designExtension).toEqual({
+        design_guide: [{ name: "Guide.pdf", url: "https://makerworld.bblmw.com/guide.pdf" }],
+      });
+    });
   });
 });

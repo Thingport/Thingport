@@ -13,6 +13,7 @@ import {
 import { isJsonContentType } from "../utils/fileUtils";
 import { type ProviderId } from "../providers/index.generated";
 // The metadata a link import carries holds MakerWorld's print profile, as its link import is the shared one.
+import type { OfferedFile } from "../import/siteFiles";
 import type { MakerworldProfileRef } from "../providers/makerworld/pageData";
 import type { ProviderLicense } from "./licenseCatalog";
 import { decodeHtmlEntities } from "../utils/htmlEntities";
@@ -364,6 +365,8 @@ export type ImportedPageMetadata = {
    *  (the import keeps none, or the site doesn't give the zip, or it can't be read), each is listed as left out, and
    *  why. */
   siteFilesListed?: { name: string; folder: string | null }[] | null;
+  /** Files the design page attaches directly by URL (MakerWorld's design_guide, design_other, design_bom). */
+  siteFilesOffered?: OfferedFile[] | null;
   /** The model's licence as the site lists it: null when the site says none; absent when this read didn't look (Grab's
    *  cut-down MakerWorld design), so it's read again later (services/licenseService.ts). */
   license?: ProviderLicense | null;
