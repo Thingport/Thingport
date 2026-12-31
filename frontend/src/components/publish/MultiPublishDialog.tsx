@@ -548,7 +548,12 @@ export default function MultiPublishDialog({
                             border: "1px solid",
                             borderColor: "primary.main",
                             fontWeight: 600,
-                            "&:hover": { bgcolor: alpha(theme.palette.primary.main, 0.22) },
+                            "&:hover, &:focus": { bgcolor: alpha(theme.palette.primary.main, 0.22) },
+                            "&.Mui-focusVisible": {
+                              outline: "2px solid",
+                              outlineColor: "primary.main",
+                              outlineOffset: 1,
+                            },
                           }
                         : {
                             color: "text.secondary",
