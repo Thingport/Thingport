@@ -15,6 +15,7 @@ import StepButton from "@mui/material/StepButton";
 import Stepper from "@mui/material/Stepper";
 import Tooltip from "@mui/material/Tooltip";
 import Link from "@mui/material/Link";
+import { alpha } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import { UnauthorizedError } from "../../api/client";
 import { useToast } from "../ToastProvider";
@@ -534,11 +535,31 @@ export default function MultiPublishDialog({
                     avatar={<ProviderLogo id={site} size={18} />}
                     label={name}
                     color={on ? "primary" : "default"}
-                    variant={on ? "outlined" : "filled"}
+                    variant={on ? "filled" : "outlined"}
                     // While runs are being started, nothing changes what they send.
                     onClick={off || starting ? undefined : () => toggle(site)}
                     disabled={Boolean(off) || starting}
                     aria-pressed={on}
+                    sx={(theme) =>
+                      on
+                        ? {
+                            bgcolor: alpha(theme.palette.primary.main, 0.14),
+                            color: "text.primary",
+                            border: "1px solid",
+                            borderColor: "primary.main",
+                            fontWeight: 600,
+                            "&:hover, &:focus": { bgcolor: alpha(theme.palette.primary.main, 0.22) },
+                            "&.Mui-focusVisible": {
+                              outline: "2px solid",
+                              outlineColor: "primary.main",
+                              outlineOffset: 1,
+                            },
+                          }
+                        : {
+                            color: "text.secondary",
+                            "& > svg": { opacity: 0.55 },
+                          }
+                    }
                   />
                 );
                 return off ? (
