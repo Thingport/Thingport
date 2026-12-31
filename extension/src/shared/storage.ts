@@ -49,6 +49,8 @@ export const STORAGE_KEYS = {
   // The switch's last choice, made in any panel and sent with every import to an instance that takes it. Kept across
   // connections, as the web app keeps its own in the browser.
   includeSupportingFiles: "includeSupportingFiles",
+  // The import panel's "Include comments" switch, as it was last left; unset means off.
+  includeComments: "includeComments",
   token: "token",
   tokenExpiresAt: "tokenExpiresAt",
   // Last successful sign-in; the connection check signs in again once it's a few minutes old.
@@ -99,6 +101,7 @@ export type StoredConfig = {
   importQueue?: boolean;
   supportingFiles?: boolean;
   includeSupportingFiles?: boolean;
+  includeComments?: boolean;
   token?: string;
   tokenExpiresAt?: number;
   loginVerifiedAt?: number;

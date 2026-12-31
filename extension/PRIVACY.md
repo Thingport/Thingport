@@ -153,6 +153,9 @@ from the image servers of the sites you viewed them on, without saying which pag
   that allows them), its import from the thing's page carries the thing's details as thingiverse.com gave them to your
   tab (its title, description, tags, pictures, creator, license and file list), and your instance downloads its files
   from Thingiverse. Your Thingiverse sign-in isn't sent.
+- With **Include comments** on, when you import a MakerWorld or Printables model from its page: up to 100 of the page's
+  comments and their replies, with each writer's name, the date, the text and links to its pictures, as a file kept with the model. The
+  extension asks the site for them as its own page does, and keeps no copy itself.
 - On a collection, likes or bookmarks page, when you open the extension's panel: the page's address, to check whether
   that list is synced. When you turn sync on: the list's name and the ids of the models listed in it, so your instance
   knows which models are new later.

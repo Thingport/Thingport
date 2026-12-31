@@ -9,6 +9,8 @@ export type Print = {
   thumb_url?: string | null;
   preview_images?: { url: string }[];
   import_outcome?: ImportOutcome;
+  /** Grab's own, on an import sent with comments: they couldn't be added to the model. */
+  comments_failed?: boolean;
 };
 
 export type Collection = { id: string; name: string; system_key?: string | null };

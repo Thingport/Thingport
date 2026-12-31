@@ -13,14 +13,17 @@ import { isUnboughtYoumagineModel } from "./youmagine/content";
 import { isUnboughtRedpahModel } from "./redpah/content";
 import { meshyPlanLock, type MeshyPlanLock } from "./meshy/content";
 import { loadMakeronlineProfiles } from "./makeronline/content";
+import { loadMakerworldComments } from "./makerworld/comments";
 import { loadMakerworldDesignForPage, makerworldProfileIds, makerworldScripts } from "./makerworld/pageData";
 import { loadEufymakeProfiles } from "./eufymake/content";
 import { loadNexprintProfiles } from "./nexprint/content";
+import { loadPrintablesComments } from "./printables/comments";
 import { loadQidimakerProfileIds } from "./qidimaker/content";
 import { loadVoxelshareProfileIds, shownVoxelshareProfileUrl } from "./voxelshare/content";
 import { loadSnapmakerProfiles, snapmakerUserId } from "./snapmaker/content";
 import { thangsDownloadBlock } from "./thangs/content";
 import { t } from "../shared/i18n";
+import type { PageComments } from "../content/comments";
 
 export type ProfileScope = "url" | "designer" | "all";
 
@@ -46,6 +49,8 @@ export type ContentModule = {
   /** The script this page's model was generated from, or null where it wasn't generated from one. A withheld
    *  script still lets the model import; it is only the script that can't come along. */
   scriptState?(url: string): Promise<ScriptState | null>;
+  /** The model's comments, for an import to keep beside it. Throws when they can't be read. */
+  loadComments?(url: string): Promise<PageComments>;
   /** For lists only their owner sees, which the instance reads as the user, so they're offered on the owner's own
    *  page alone: the list's address as the instance takes it, or null on someone else's. Undefined for a list anyone
    *  sees. */
@@ -90,8 +95,9 @@ export const CONTENT_MODULES: { readonly [K in ProviderId]: ContentModule } = {
       const page = await loadMakerworldDesignForPage(url);
       return (page && makerworldScripts(page.design)) ?? null;
     },
+    loadComments: loadMakerworldComments,
   },
-  printables: {},
+  printables: { loadComments: loadPrintablesComments },
   thingiverse: {},
   myminifactory: {
     // A bought object imports from the user's library; one they haven't has a cart button where its download is.
