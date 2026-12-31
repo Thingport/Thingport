@@ -79,7 +79,8 @@ export async function importSingle(
   if (collectionId && print?.id) {
     await apiCall("POST", `/collection/${collectionId}/items/${print.id}`).catch(() => undefined);
   }
-  if (comments && print?.id) {
+  const existingModel = print?.import_outcome === "already_imported" || print?.import_outcome === "profile_added";
+  if (comments && print?.id && !existingModel) {
     const form = new FormData();
     form.append("file", new File([comments], "comments.md", { type: "text/markdown" }));
     const added = await apiCall("POST", `/print/${print.id}/files`, form).then(

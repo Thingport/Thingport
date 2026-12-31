@@ -128,6 +128,22 @@ describe("importing against an instance of any age", () => {
     expect(await importCommented()).toMatchObject({ id: "print1", comments_failed: true });
   });
 
+  it("leaves a model already in the library without a comments file, while still adding one where the instance gave no outcome", async () => {
+    answers["POST /import?async=1"] = [
+      { body: { id: "print1", import_outcome: "already_imported" } },
+      { body: { id: "print1", import_outcome: "profile_added" } },
+      { body: { id: "print1" } },
+    ];
+    answers["POST /print/print1/files"] = [{ body: {} }];
+
+    await importCommented();
+    await importCommented();
+    expect(routes().filter((route) => route === "POST /print/print1/files")).toEqual([]);
+
+    await importCommented();
+    expect(routes().filter((route) => route === "POST /print/print1/files")).toEqual(["POST /print/print1/files"]);
+  });
+
   it("never asks for the line: Import runs now, on old and new instances alike", async () => {
     answers["POST /import?async=1"] = [{ body: { id: "print1" } }];
     answers["POST /import/zip"] = [{ status: 202, body: { job_id: "job1" } }];
