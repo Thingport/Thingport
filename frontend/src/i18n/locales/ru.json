@@ -9433,6 +9433,8 @@
       "recent": "Недавние",
       "notes": "Заметки",
       "addNotes": "Добавить заметки",
+      "tags": "Метки",
+      "addTags": "Добавить теги",
       "empty": "Записей о печати пока нет.",
       "copyCount_one": "{{count}} копия",
       "copyCount_few": "{{count}} копии",
@@ -9457,6 +9459,7 @@
       "detailsFailed": "Не удалось открыть запись печати. Найдите её в истории печати.",
       "filamentChip": "{{name}}, цвет {{color}}",
       "tooLong": "Не более {{max}} символов.",
+      "tooManyTags": "Не более {{max}} меток.",
       "clearPrinter": "Очистить принтер"
     },
     "duplicates": {
