@@ -1,4 +1,3 @@
-import type { McpAccess } from "./settings";
 import type { ProfileCoverValue } from "../constants/profileCovers";
 import type { AvatarStyle } from "../constants/avatar";
 import { authHeaders } from "../utils/auth";
@@ -30,44 +29,6 @@ export type AuthUser = {
 export type AuthResult = { token: string; expires_in: number; user: AuthUser };
 // When SMTP is configured, the account awaits email verification instead of signing in.
 export type RegisterResult = AuthResult | { email_verification_required: true; email: string };
-
-/** Which API token is in use; the token itself is only in `GeneratedApiToken`. */
-export type ApiTokenInfo = {
-  configured: boolean;
-  /** The token's last four characters. */
-  hint: string | null;
-  created_at: string | null;
-  last_used_at: string | null;
-  /** The MCP tools the token may call at /api/mcp. Empty without a token. */
-  mcp_tools: string[];
-  /** What the token may read over the REST API, by scope id. Empty without a token. */
-  rest_scopes: string[];
-  /** Every REST scope, to choose from. */
-  available_rest_scopes: RestScopeInfo[];
-  /** Every tool the instance's MCP access offers, to choose from. */
-  available_mcp_tools: McpToolInfo[];
-  /** What an admin lets API tokens do over MCP. */
-  mcp_access: McpAccess;
-};
-export type GeneratedApiToken = ApiTokenInfo & { token: string };
-
-export type RestScopeInfo = {
-  id: string;
-  /** English; the profile page shows its own translation when it has one. */
-  title: string;
-  description: string;
-};
-
-export type McpToolInfo = {
-  name: string;
-  /** English; the profile page shows its own translation when it has one. */
-  title: string;
-  description: string;
-  /** False for a tool that changes the library. */
-  read_only: boolean;
-  /** Shown and turned on together with the others in it, as one row: "studio" for Studio's many small steps. */
-  group: string | null;
-};
 
 export type UpdateProfileInput = {
   /** Left out by someone without a password, whose recent sign-in stands in for it. */
@@ -151,48 +112,6 @@ export const authApi = {
     if (!res.ok) {
       throw new Error(await readErrorMessage(res, "Failed to update profile"));
     }
-    return res.json();
-  },
-
-  getApiToken: async (): Promise<ApiTokenInfo> => {
-    const res = await fetch(`${apiBase()}/profile/api-token`, { headers: authHeaders() });
-    assertOk(res, "Failed to load API token");
-    return res.json();
-  },
-
-  /** Replaces any existing token, which stops working at once. */
-  generateApiToken: async (): Promise<GeneratedApiToken> => {
-    const res = await fetch(`${apiBase()}/profile/api-token`, { method: "POST", headers: authHeaders() });
-    assertOk(res, "Failed to generate API token");
-    return res.json();
-  },
-
-  /** Changes what the current token may call over MCP; the token itself stays the same. */
-  setApiTokenMcpTools: async (mcpTools: string[]): Promise<ApiTokenInfo> => {
-    const res = await fetch(`${apiBase()}/profile/api-token/mcp-tools`, {
-      method: "PUT",
-      headers: authHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ mcp_tools: mcpTools }),
-    });
-    if (res.status === 401) throw new UnauthorizedError();
-    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to update the token's MCP tools"));
-    return res.json();
-  },
-
-  setApiTokenRestScopes: async (restScopes: string[]): Promise<ApiTokenInfo> => {
-    const res = await fetch(`${apiBase()}/profile/api-token/rest-scopes`, {
-      method: "PUT",
-      headers: authHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ rest_scopes: restScopes }),
-    });
-    if (res.status === 401) throw new UnauthorizedError();
-    if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to update the token's permissions"));
-    return res.json();
-  },
-
-  revokeApiToken: async (): Promise<ApiTokenInfo> => {
-    const res = await fetch(`${apiBase()}/profile/api-token`, { method: "DELETE", headers: authHeaders() });
-    assertOk(res, "Failed to revoke API token");
     return res.json();
   },
 

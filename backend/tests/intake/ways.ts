@@ -270,7 +270,7 @@ function mcpCall(app: Express, token: string, name: string, args: Record<string,
 
 async function mcpToken(app: Express, account: Account): Promise<string> {
   const res = await request(app)
-    .post("/api/profile/api-token")
+    .post("/api/profile/api-tokens")
     .set(auth(account))
     .send({ mcp_tools: [...DEFAULT_MCP_TOOL_NAMES, "upload_model", "add_model_files"] });
   if (res.status !== 200) throw new Error(`api token: ${res.status} ${JSON.stringify(res.body)}`);

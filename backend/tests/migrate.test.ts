@@ -496,7 +496,7 @@ describe.skipIf(!hasPgTools)("migrating from an older Thingport instance", () =>
     const alice = await prisma.user.findFirstOrThrow({ where: { email: `Alice-${tag}@example.com` } });
     expect(alice.passwordHash).toBe("$2b$12$alicehash");
     expect(alice.isOwner).toBe(false);
-    expect(alice.apiTokenHash).toBeNull();
+    expect(await prisma.apiToken.count({ where: { userId: alice.id } })).toBe(0);
     expect(alice.role).toBe("ADMIN");
     // Her MakerWorld cookie became a sign-in on the way up to this release, and came too.
     expect(await prisma.providerConnection.count({ where: { userId: alice.id, provider: "makerworld" } })).toBe(1);

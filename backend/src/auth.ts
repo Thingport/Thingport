@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import type { Prisma, Role } from "@prisma/client";
 import { AUTH_ALGO, AUTH_SECRET } from "./config";
 import { getAuthTokenTtl } from "./services/settingsService";
-import { findApiTokenUser, isApiToken } from "./services/apiTokenService";
+import { findApiToken, isApiToken } from "./services/apiTokenService";
 import { scopeForPath } from "./services/apiTokenScopes";
 import { noteBridgeDownload } from "./services/bridgeUpdateService";
 import { noteActiveDay } from "./services/achievementService";
@@ -100,9 +100,9 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
   if (token && isApiToken(token)) {
     // Header only: a token in a URL ends up in proxy logs and browser history, and it lives for
     // months rather than a session.
-    const user = token === headerToken(req) ? await findApiTokenUser(token) : null;
-    if (!user) {
-      res.status(401).json({ detail: "Unauthorized" });
+    const access = token === headerToken(req) ? await findApiToken(token) : null;
+    if (!access || access === "expired") {
+      res.status(401).json({ detail: access ? "This API token has expired" : "Unauthorized" });
       return;
     }
     if (!API_TOKEN_METHODS.has(req.method)) {
@@ -110,12 +110,12 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
       return;
     }
     const scope = scopeForPath(req.originalUrl.split("?")[0].replace(/^\/api(?=\/)/, ""));
-    if (!user.apiTokenRestScopes.includes(scope)) {
+    if (!access.restScopes.includes(scope)) {
       res.status(403).json({ detail: `This API token isn't allowed to read ${scope}`, scope });
       return;
     }
-    req.userId = user.id;
-    req.userRole = user.role;
+    req.userId = access.userId;
+    req.userRole = access.role;
     req.viaApiToken = true;
     signedIn.add(req);
     next();

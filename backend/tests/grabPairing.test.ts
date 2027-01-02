@@ -74,6 +74,26 @@ describe("connecting Thingport Grab by approval", () => {
     expect(refused.status).toBe(401);
   });
 
+  it("lets its user rename a browser, and nobody else", async () => {
+    const { verifier, challenge } = verifierAndChallenge();
+    const code = await approve(challenge, "Edge on Windows");
+    await request(app).post("/api/grab/pairings/claim").send({ code, verifier });
+    const mine = { Authorization: `Bearer ${session}` };
+    const list = async () =>
+      (await request(app).get("/api/profile/grab-connections").set(mine)).body as { id: string; name: string }[];
+    const { id } = (await list()).find((connection) => connection.name === "Edge on Windows")!;
+    const rename = (name: string, headers: Record<string, string>) =>
+      request(app).patch(`/api/profile/grab-connections/${id}`).set(headers).send({ name });
+
+    await rename("Work laptop", mine).expect(204);
+    expect((await list()).find((connection) => connection.id === id)?.name).toBe("Work laptop");
+    await rename("  ", mine).expect(400);
+    const other = await request(app)
+      .post("/api/register")
+      .send({ displayName: "Other", email: `grab-other-${Date.now()}@example.com`, password: "password123" });
+    await rename("Mine now", { Authorization: `Bearer ${other.body.token}` }).expect(404);
+  });
+
   it("lets the extension disconnect itself with its token", async () => {
     const { verifier, challenge } = verifierAndChallenge();
     const code = await approve(challenge, "Firefox on Linux");

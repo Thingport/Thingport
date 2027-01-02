@@ -64,6 +64,7 @@ export const MERGE_RULES = {
   ImportSkippedFile: { never: "Import history and the import queue stay with the old instance." },
   GrabImport: { never: "Imports waiting for Thingport Grab stay with the old instance." },
   Notification: { never: "Notifications are about what happened on the old instance." },
+  ApiToken: { never: "An app reading the old instance with a token is set up again against this one." },
   GrabConnection: { never: "Thingport Grab connects to each instance on its own." },
   Session: { never: "Everyone signs in here again." },
   Log: { never: "The audit log is the old instance's." },

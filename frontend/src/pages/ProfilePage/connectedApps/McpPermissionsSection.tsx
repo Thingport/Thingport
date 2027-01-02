@@ -5,31 +5,32 @@ import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import TerminalIcon from "@mui/icons-material/Terminal";
-import { authApi, type ApiTokenInfo, type McpToolInfo } from "../../api/auth";
-import { UnauthorizedError } from "../../api/client";
-import { useConfirm } from "../../components/ConfirmProvider";
-import McpConnectDialog from "../../components/mcp/McpConnectDialog";
-import { PanelHeader, SectionLabel } from "../../components/Layout/ConfigurationDialog/parts";
-import PermissionRow from "../../components/PermissionRow";
-import { useToast } from "../../components/ToastProvider";
+import { apiTokensApi, type ApiToken, type ApiTokenCatalog, type McpToolInfo } from "../../../api/apiTokens";
+import { UnauthorizedError } from "../../../api/client";
+import { useConfirm } from "../../../components/ConfirmProvider";
+import McpConnectDialog from "../../../components/mcp/McpConnectDialog";
+import { SectionLabel } from "../../../components/Layout/ConfigurationDialog/parts";
+import PermissionRow from "../../../components/PermissionRow";
+import { useToast } from "../../../components/ToastProvider";
 
 type Props = {
-  info: ApiTokenInfo;
-  onChange: (info: ApiTokenInfo) => void;
+  token: ApiToken;
+  catalog: ApiTokenCatalog;
+  onChange: (token: ApiToken) => void;
   onUnauthorized?: () => void;
 };
 
 /** Token permissions' MCP panel: which tools the token may call at /api/mcp. Each choice saves on its own, so there's no
  *  unsaved state to lose; a refused save puts it back. */
-export default function McpPermissionsSection({ info, onChange, onUnauthorized }: Props) {
+export default function McpPermissionsSection({ token, catalog, onChange, onUnauthorized }: Props) {
   const { t, i18n } = useTranslation(["app", "common"]);
   const confirm = useConfirm();
   const toast = useToast();
   const [saving, setSaving] = React.useState<string | null>(null);
   const [connectOpen, setConnectOpen] = React.useState(false);
   // Ahead of the server while a save is in flight; back in step with it once the save answers.
-  const [selected, setSelected] = React.useState<string[]>(info.mcp_tools);
-  React.useEffect(() => setSelected(info.mcp_tools), [info.mcp_tools]);
+  const [selected, setSelected] = React.useState<string[]>(token.mcp_tools);
+  React.useEffect(() => setSelected(token.mcp_tools), [token.mcp_tools]);
   const enabled = new Set(selected);
 
   // A tool added on the server before its translation falls back to the server's English text.
@@ -50,15 +51,15 @@ export default function McpPermissionsSection({ info, onChange, onUnauthorized }
       if (!ok) return;
     }
     // Only the offered tools: the server keeps the ticks of any an admin has hidden.
-    const next = info.available_mcp_tools
+    const next = catalog.available_mcp_tools
       .map((available) => available.name)
       .filter((other) => (other === name ? on : enabled.has(other)));
     setSelected(next);
     setSaving(name);
     try {
-      onChange(await authApi.setApiTokenMcpTools(next));
+      onChange(await apiTokensApi.update(token.id, { mcp_tools: next }));
     } catch (err) {
-      setSelected(info.mcp_tools);
+      setSelected(token.mcp_tools);
       if (err instanceof UnauthorizedError) onUnauthorized?.();
       else toast({ message: t("profile.apiToken.mcp.failed"), severity: "error" });
     } finally {
@@ -67,7 +68,7 @@ export default function McpPermissionsSection({ info, onChange, onUnauthorized }
   };
 
   // Studio's tools are one permission: every step of a design, or none.
-  const studioTools = info.available_mcp_tools.filter((tool) => tool.group === "studio");
+  const studioTools = catalog.available_mcp_tools.filter((tool) => tool.group === "studio");
   const studioOn = studioTools.length > 0 && studioTools.every((tool) => enabled.has(tool.name));
   const toggleStudio = async (on: boolean) => {
     const writes = studioTools.some((tool) => !tool.read_only);
@@ -80,15 +81,15 @@ export default function McpPermissionsSection({ info, onChange, onUnauthorized }
       if (!ok) return;
     }
     const names = new Set(studioTools.map((tool) => tool.name));
-    const next = info.available_mcp_tools
+    const next = catalog.available_mcp_tools
       .map((available) => available.name)
       .filter((other) => (names.has(other) ? on : enabled.has(other)));
     setSelected(next);
     setSaving("studio");
     try {
-      onChange(await authApi.setApiTokenMcpTools(next));
+      onChange(await apiTokensApi.update(token.id, { mcp_tools: next }));
     } catch (err) {
-      setSelected(info.mcp_tools);
+      setSelected(token.mcp_tools);
       if (err instanceof UnauthorizedError) onUnauthorized?.();
       else toast({ message: t("profile.apiToken.mcp.failed"), severity: "error" });
     } finally {
@@ -96,7 +97,7 @@ export default function McpPermissionsSection({ info, onChange, onUnauthorized }
     }
   };
 
-  const ungrouped = info.available_mcp_tools.filter((tool) => !tool.group);
+  const ungrouped = catalog.available_mcp_tools.filter((tool) => !tool.group);
   const groups = [
     { key: "reads", tools: ungrouped.filter((tool) => tool.read_only) },
     { key: "writes", tools: ungrouped.filter((tool) => !tool.read_only) },
@@ -104,19 +105,18 @@ export default function McpPermissionsSection({ info, onChange, onUnauthorized }
 
   return (
     <>
-      <PanelHeader
-        title={t("profile.apiToken.mcp.heading")}
-        subtitle={t("profile.apiToken.mcp.subtitle")}
-        action={
-          info.mcp_access !== "off" && (
-            <Button size="small" startIcon={<TerminalIcon />} onClick={() => setConnectOpen(true)}>
-              {t("mcpConnect.open")}
-            </Button>
-          )
-        }
-      />
+      <Box sx={{ mb: 1.5, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ flex: 1, minWidth: 180 }}>
+          {t("profile.apiToken.mcp.subtitle")}
+        </Typography>
+        {catalog.mcp_access !== "off" && (
+          <Button size="small" startIcon={<TerminalIcon />} onClick={() => setConnectOpen(true)}>
+            {t("mcpConnect.open")}
+          </Button>
+        )}
+      </Box>
       <McpConnectDialog open={connectOpen} onClose={() => setConnectOpen(false)} />
-      {info.mcp_access === "off" ? (
+      {catalog.mcp_access === "off" ? (
         <Typography variant="body2" color="text.secondary">
           {t("profile.apiToken.mcp.adminOff")}
         </Typography>
@@ -153,7 +153,7 @@ export default function McpPermissionsSection({ info, onChange, onUnauthorized }
               />
             </Box>
           )}
-          {info.mcp_access === "read" && (
+          {catalog.mcp_access === "read" && (
             <Typography variant="caption" color="text.secondary">
               {t("profile.apiToken.mcp.adminReadOnly")}
             </Typography>

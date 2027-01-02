@@ -51,7 +51,7 @@ async function command(session: string, id: string, name: string, args: Record<s
 /** An API token that may use Studio's MCP tools. */
 async function mcpToken(session: string): Promise<string> {
   const res = await request(app)
-    .post("/api/profile/api-token")
+    .post("/api/profile/api-tokens")
     .set(auth(session))
     .send({ mcp_tools: [...DEFAULT_MCP_TOOL_NAMES, ...STUDIO_TOOLS] });
   return res.body.token as string;
@@ -1134,7 +1134,7 @@ describe("Studio", () => {
     expect(DEFAULT_MCP_TOOL_NAMES.some((name) => name.startsWith("studio_"))).toBe(false);
 
     const res = await request(app)
-      .post("/api/profile/api-token")
+      .post("/api/profile/api-tokens")
       .set(auth(alice))
       .send({ mcp_tools: [...DEFAULT_MCP_TOOL_NAMES, ...STUDIO_TOOLS] });
     const token = res.body.token as string;
@@ -1202,7 +1202,7 @@ describe("Studio", () => {
 
   it("lets an assistant read the guide, name edges from inspect_body, and round, drill and split with them", async () => {
     const res = await request(app)
-      .post("/api/profile/api-token")
+      .post("/api/profile/api-tokens")
       .set(auth(alice))
       .send({ mcp_tools: [...DEFAULT_MCP_TOOL_NAMES, ...STUDIO_TOOLS] });
     const token = res.body.token as string;
@@ -1833,7 +1833,7 @@ describe("Studio", () => {
     it("lets an assistant import an open mesh, which shows and measures but won't combine", async () => {
       const open = await upload(alice, "studio-tray.stl", boxStl(40, 40, 10, true));
       const res = await request(app)
-        .post("/api/profile/api-token")
+        .post("/api/profile/api-tokens")
         .set(auth(alice))
         .send({ mcp_tools: [...DEFAULT_MCP_TOOL_NAMES, ...STUDIO_TOOLS] });
       const token = res.body.token as string;
@@ -1864,7 +1864,7 @@ describe("Studio", () => {
       const pair = `solid pair\n${boxFacets(10, 10, 10, false, [0, 0, 0])}\n${boxFacets(10, 10, 20, false, [30, 0, 0])}\nendsolid pair\n`;
       const model = await upload(alice, "studio-pair.stl", pair);
       const res = await request(app)
-        .post("/api/profile/api-token")
+        .post("/api/profile/api-tokens")
         .set(auth(alice))
         .send({ mcp_tools: [...DEFAULT_MCP_TOOL_NAMES, ...STUDIO_TOOLS] });
       const token = res.body.token as string;

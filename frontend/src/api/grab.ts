@@ -20,5 +20,7 @@ export const grabApi = {
   approve: (challenge: string, name: string): Promise<{ code: string }> =>
     request("/grab/pairings", "POST", { challenge, name }),
   list: (): Promise<GrabConnection[]> => request("/profile/grab-connections"),
+  rename: (id: string, name: string): Promise<void> =>
+    request(`/profile/grab-connections/${encodeURIComponent(id)}`, "PATCH", { name }),
   remove: (id: string): Promise<void> => request(`/profile/grab-connections/${encodeURIComponent(id)}`, "DELETE"),
 };

@@ -57,6 +57,8 @@ export type LogAction =
   | "api_token_revoked"
   | "api_token_mcp_tools_changed"
   | "api_token_rest_scopes_changed"
+  | "api_token_expiry_changed"
+  | "api_token_replaced"
   | "mcp_access_changed"
   | "file_reuse_changed"
   | "license_files_changed"

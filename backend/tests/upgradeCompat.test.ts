@@ -1394,7 +1394,7 @@ describe("upgrading to the import queue", () => {
       expect(Object.keys(real.body).toSorted()).toEqual(OLD_JOB_KEYS);
 
       // Tokens read what scripts always read.
-      const { token } = (await request(app).post("/api/profile/api-token").set(auth(alice))).body;
+      const { token } = (await request(app).post("/api/profile/api-tokens").set(auth(alice))).body;
       const viaToken = await request(app)
         .get(`/api/import/jobs/${id}`)
         .set({ Authorization: `Bearer ${token}` });
@@ -1649,7 +1649,7 @@ describe("upgrading to the import queue", () => {
     });
 
     it("stays out of reach of a token, even an admin's", async () => {
-      const { token } = (await request(app).post("/api/profile/api-token").set(auth(admin))).body;
+      const { token } = (await request(app).post("/api/profile/api-tokens").set(auth(admin))).body;
       for (const path of ["/api/admin/import-queue", "/api/admin/import-queue?queue=1"]) {
         const res = await request(app)
           .get(path)

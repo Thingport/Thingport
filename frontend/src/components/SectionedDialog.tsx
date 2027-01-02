@@ -8,7 +8,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import type { SxProps, Theme } from "@mui/material/styles";
 import CloseIcon from "@mui/icons-material/Close";
-import { neutralTint, statusTint } from "../theme";
+import { neutralTint, statusTint, type StatusTone } from "../theme";
 
 type CountTone = "neutral" | "alert" | "active";
 
@@ -23,6 +23,12 @@ export type DialogSection<T extends string> = {
   countTone?: CountTone;
   /** The whole label, for one long enough to be cut off in the rail, e.g. a name the user chose. */
   title?: string;
+  /** A small second line under the label. */
+  detail?: string;
+  /** A dot at the row's end; `detail` says the same in words, so it's never the colour alone. */
+  status?: StatusTone;
+  /** A heading over the sections that share it, which must be next to each other. */
+  group?: string;
 };
 
 const selectedBg = (theme: Theme) =>
@@ -53,6 +59,8 @@ type NavButtonProps = {
   countTone?: CountTone;
   /** The whole text, for a label long enough to be cut off. */
   title?: string;
+  detail?: string;
+  status?: StatusTone;
   /** "side" for the rail. On phones, "tabs" share one row with no icons; "grid" wraps to two columns, and keeps them. */
   layout?: "side" | "tabs" | "grid";
 };
@@ -67,6 +75,8 @@ export function SectionNavButton({
   count,
   countTone = "neutral",
   title,
+  detail,
+  status,
   layout = "side",
 }: NavButtonProps) {
   const tabs = layout === "tabs";
@@ -102,7 +112,48 @@ export function SectionNavButton({
       }}
     >
       {!tabs && icon}
-      {count === undefined ? (
+      {detail !== undefined ? (
+        <>
+          <Box
+            component="span"
+            sx={{ flex: 1, minWidth: 0, textAlign: "left", fontFamily: (theme) => theme.typography.fontFamily }}
+          >
+            <Box component="span" sx={{ display: "block", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {label}
+            </Box>
+            <Box
+              component="span"
+              sx={[
+                {
+                  display: "block",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  fontSize: "0.6875rem",
+                  fontWeight: 400,
+                  color: "text.secondary",
+                },
+                (theme) =>
+                  status === "warning" || status === "error" ? { color: statusTint(theme, status).text } : {},
+              ]}
+            >
+              {detail}
+            </Box>
+          </Box>
+          {status && (
+            <Box
+              component="span"
+              aria-hidden
+              sx={{
+                width: 8,
+                height: 8,
+                flexShrink: 0,
+                borderRadius: "50%",
+                bgcolor: status === "success" ? "primary.main" : `${status}.main`,
+              }}
+            />
+          )}
+        </>
+      ) : count === undefined ? (
         title && side ? (
           <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
             {label}
@@ -167,6 +218,8 @@ type Props<T extends string> = {
   section: T;
   onSectionChange: (section: T) => void;
   size?: keyof typeof SIZES;
+  /** The rail's width in place of the size's own, for sections with a `detail`. */
+  navWidth?: number;
   /** Beside the title: what's going on right now. */
   titleExtra?: React.ReactNode;
   /** Between the title and the close button. */
@@ -199,6 +252,7 @@ export default function SectionedDialog<T extends string>({
   section,
   onSectionChange,
   size = "default",
+  navWidth = SIZES[size].navWidth,
   titleExtra,
   headerActions,
   navLabel,
@@ -212,13 +266,24 @@ export default function SectionedDialog<T extends string>({
   children,
 }: Props<T>) {
   const { t } = useTranslation("common");
-  const { width, height, navWidth } = SIZES[size];
+  const { width, height } = SIZES[size];
   const titleId = React.useId();
   const grid = phoneNav === "grid";
   const stripFooter = phoneRailFooter ?? railFooter;
 
-  const sectionButton = ({ id, ...rest }: DialogSection<T>, layout: NavButtonProps["layout"]) => (
-    <SectionNavButton key={id} {...rest} layout={layout} chosen={id === section} onClick={() => onSectionChange(id)} />
+  const sectionButton = ({ id, group, ...rest }: DialogSection<T>, index: number, layout: NavButtonProps["layout"]) => (
+    <React.Fragment key={id}>
+      {group && group !== sections[index - 1]?.group && (
+        <Typography
+          variant="caption"
+          component="div"
+          sx={{ width: "100%", px: 1.5, pt: index && layout === "side" ? 1.5 : 0.5, pb: 0.25, color: "text.secondary" }}
+        >
+          {group}
+        </Typography>
+      )}
+      <SectionNavButton {...rest} layout={layout} chosen={id === section} onClick={() => onSectionChange(id)} />
+    </React.Fragment>
   );
 
   const heading = (
@@ -321,7 +386,7 @@ export default function SectionedDialog<T extends string>({
         }}
       >
         {railHeader && <Box sx={{ width: "100%" }}>{railHeader}</Box>}
-        {sections.map((s) => sectionButton(s, grid ? "grid" : "tabs"))}
+        {sections.map((s, index) => sectionButton(s, index, grid ? "grid" : "tabs"))}
         {stripFooter && <Box sx={{ width: "100%" }}>{stripFooter}</Box>}
       </Box>
 
@@ -342,7 +407,7 @@ export default function SectionedDialog<T extends string>({
           }}
         >
           {railHeader}
-          {sections.map((s) => sectionButton(s, "side"))}
+          {sections.map((s, index) => sectionButton(s, index, "side"))}
           {railFooter}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: "auto", px: { xs: 2, md: 2.5 }, pt: 1.75, pb: 2.5 }}>

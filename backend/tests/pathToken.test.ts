@@ -59,7 +59,7 @@ describe("token in the path", () => {
   it("never takes an API token, which is header-only", async () => {
     const apiToken = (
       await request(app)
-        .post("/api/profile/api-token")
+        .post("/api/profile/api-tokens")
         .set({ Authorization: `Bearer ${session}` })
     ).body.token;
     expect((await request(app).get(`/api/t/${apiToken}/settings/slicer`)).status).toBe(401);
@@ -77,7 +77,7 @@ describe("token in the path", () => {
     ).body;
     const apiToken = (
       await request(app)
-        .post("/api/profile/api-token")
+        .post("/api/profile/api-tokens")
         .set({ Authorization: `Bearer ${session}` })
         .send({ rest_scopes: ["other"] })
     ).body.token;

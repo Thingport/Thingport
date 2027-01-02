@@ -14,6 +14,7 @@ import sendTargetRoutes, { sendFileRoutes } from "./routes/sendTargets";
 import profileRoutes from "./routes/profile";
 import captchaRoutes from "./routes/captcha";
 import authRoutes from "./routes/auth";
+import apiTokenRoutes from "./routes/apiTokens";
 import oidcRoutes from "./routes/oidc";
 import grabRoutes from "./routes/grab";
 import printsRoutes from "./routes/prints";
@@ -83,6 +84,7 @@ const PUBLIC_ROUTES: Router[] = [
 
 /** Only for someone signed in. */
 const SIGNED_IN_ROUTES: Router[] = [
+  apiTokenRoutes,
   settingsRoutes,
   printsRoutes,
   publishRoutes,

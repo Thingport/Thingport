@@ -99,6 +99,27 @@ describe("SectionedDialog", () => {
     expect(textOf(html)).toBe("Settings First 0 Second First 0 Second Content");
   });
 
+  it("heads each group once, and adds a section's detail and status", () => {
+    const html = wrap(
+      <SectionedDialog
+        open
+        onClose={() => undefined}
+        title="Settings"
+        sections={[
+          { id: "a", label: "First", icon: null, group: "Tokens", detail: "Used today", status: "success" },
+          { id: "b", label: "Second", icon: null, group: "Tokens" },
+          { id: "c", label: "Third", icon: null, group: "Browsers" },
+        ]}
+        section="a"
+        onSectionChange={() => undefined}
+      >
+        <p>Content</p>
+      </SectionedDialog>,
+    );
+    const rail = textOf(html.slice(html.indexOf("<nav"), html.indexOf("</nav>")));
+    expect(rail).toBe("Tokens First Used today Second Browsers Third");
+  });
+
   it("puts the extras where they belong, on both layouts", () => {
     const html = dialog({
       titleExtra: <span>live</span>,

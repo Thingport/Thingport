@@ -50,11 +50,19 @@ async function register(label: string): Promise<{ session: string; userId: strin
 
 async function apiToken(session: string, body?: { mcp_tools: string[] }): Promise<string> {
   const res = await request(app)
-    .post("/api/profile/api-token")
+    .post("/api/profile/api-tokens")
     .set(auth(session))
     .send(body ?? {});
   if (res.status !== 200) throw new Error(`api token: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body.token;
+}
+
+const listTokens = (session: string) => request(app).get("/api/profile/api-tokens").set(auth(session));
+
+/** Chooses the tools of the account's one token, signed in with `as`. */
+async function saveTools(session: string, tools: string[], as = session) {
+  const [{ id }] = (await listTokens(session)).body.tokens;
+  return request(app).patch(`/api/profile/api-tokens/${id}`).set(auth(as)).send({ mcp_tools: tools });
 }
 
 async function upload(session: string, filename: string): Promise<string> {
@@ -183,8 +191,18 @@ describe("/api/mcp authentication", () => {
     const user = await register("revoked");
     const token = await apiToken(user.session);
     expect((await mcp(token, "tools/list")).status).toBe(200);
-    await request(app).delete("/api/profile/api-token").set(auth(user.session));
+    const [{ id }] = (await listTokens(user.session)).body.tokens;
+    await request(app).delete(`/api/profile/api-tokens/${id}`).set(auth(user.session)).expect(204);
     expect((await mcp(token, "tools/list")).status).toBe(401);
+  });
+
+  it("stops working once the token has expired, and says so", async () => {
+    const user = await register("expired");
+    const token = await apiToken(user.session);
+    await prisma.apiToken.updateMany({ where: { userId: user.userId }, data: { expiresAt: new Date(Date.now() - 1) } });
+    const res = await mcp(token, "tools/list");
+    expect(res.status).toBe(401);
+    expect(res.body.error.message).toMatch(/has expired/);
   });
 
   it("leaves the REST API read-only for the same token", async () => {
@@ -223,10 +241,7 @@ describe("choosing a token's tools", () => {
   it("changes the tools without replacing the token", async () => {
     const user = await register("changes");
     const token = await apiToken(user.session);
-    const res = await request(app)
-      .put("/api/profile/api-token/mcp-tools")
-      .set(auth(user.session))
-      .send({ mcp_tools: ["get_model", "list_tags", "get_model"] });
+    const res = await saveTools(user.session, ["get_model", "list_tags", "get_model"]);
     expect(res.status).toBe(200);
     // Duplicates collapse.
     expect(res.body.mcp_tools).toEqual(["get_model", "list_tags"]);
@@ -236,37 +251,22 @@ describe("choosing a token's tools", () => {
   });
 
   it("refuses a tool name it doesn't know instead of dropping it", async () => {
-    const res = await request(app)
-      .put("/api/profile/api-token/mcp-tools")
-      .set(auth(alice.session))
-      .send({ mcp_tools: ["search_models", "delete_everything"] });
+    const res = await saveTools(alice.session, ["search_models", "delete_everything"]);
     expect(res.status).toBe(400);
     expect(await toolNames(alice.token)).toEqual([...DEFAULT_MCP_TOOL_NAMES].toSorted());
   });
 
   it("can't be changed with the token itself", async () => {
-    const res = await request(app)
-      .put("/api/profile/api-token/mcp-tools")
-      .set(auth(alice.token))
-      .send({ mcp_tools: DEFAULT_MCP_TOOL_NAMES });
+    const res = await saveTools(alice.session, DEFAULT_MCP_TOOL_NAMES, alice.token);
     expect(res.status).toBe(403);
   });
 
-  it("needs a token to set tools on", async () => {
-    const user = await register("tokenless");
-    const res = await request(app)
-      .put("/api/profile/api-token/mcp-tools")
-      .set(auth(user.session))
-      .send({ mcp_tools: ["search_models"] });
-    expect(res.status).toBe(409);
-  });
-
-  it("forgets the tools when the token is revoked", async () => {
-    const user = await register("forget");
-    await apiToken(user.session);
-    await request(app).delete("/api/profile/api-token").set(auth(user.session));
-    const db = await prisma.user.findUniqueOrThrow({ where: { id: user.userId } });
-    expect(db.apiTokenMcpTools).toEqual([]);
+  it("gives each of a user's tokens its own tools", async () => {
+    const user = await register("several");
+    const first = await apiToken(user.session, { mcp_tools: ["search_models"] });
+    const second = await apiToken(user.session, { mcp_tools: ["list_tags"] });
+    expect(await toolNames(first)).toEqual(["search_models"]);
+    expect(await toolNames(second)).toEqual(["list_tags"]);
   });
 
   it("only ever ships tools that say whether they write", () => {
@@ -1564,13 +1564,10 @@ describe("the instance's MCP access", () => {
     expect(res.status).toBe(403);
     expect(res.body.error.message).toMatch(/turned MCP off/i);
 
-    const profile = await request(app).get("/api/profile/api-token").set(auth(writer.session));
+    const profile = await listTokens(writer.session);
     expect(profile.body.mcp_access).toBe("off");
     expect(profile.body.available_mcp_tools).toEqual([]);
-    const put = await request(app)
-      .put("/api/profile/api-token/mcp-tools")
-      .set(auth(writer.session))
-      .send({ mcp_tools: DEFAULT_MCP_TOOL_NAMES });
+    const put = await saveTools(writer.session, DEFAULT_MCP_TOOL_NAMES);
     expect(put.status).toBe(403);
   });
 
@@ -1580,20 +1577,17 @@ describe("the instance's MCP access", () => {
     const call = await mcp(writer.token, "tools/call", { name: "create_collection", arguments: { name: "Nope" } });
     expect(call.body.error ?? (call.body.result?.isError ? call.body.result : null)).toBeTruthy();
 
-    const profile = await request(app).get("/api/profile/api-token").set(auth(writer.session));
+    const profile = await listTokens(writer.session);
     expect(profile.body.available_mcp_tools.every((tool: { read_only: boolean }) => tool.read_only)).toBe(true);
 
-    const refused = await request(app)
-      .put("/api/profile/api-token/mcp-tools")
-      .set(auth(writer.session))
-      .send({ mcp_tools: ["import_model"] });
+    const refused = await saveTools(writer.session, ["import_model"]);
     expect(refused.status).toBe(403);
 
     // Unticking a read tool keeps the hidden write ticks, so they come back with read and change.
-    const kept = await request(app)
-      .put("/api/profile/api-token/mcp-tools")
-      .set(auth(writer.session))
-      .send({ mcp_tools: READ_TOOL_NAMES.filter((name) => name !== "library_stats") });
+    const kept = await saveTools(
+      writer.session,
+      READ_TOOL_NAMES.filter((name) => name !== "library_stats"),
+    );
     expect(kept.status).toBe(200);
     expect(kept.body.mcp_tools).toEqual(expect.arrayContaining(WRITE_TOOLS));
 
@@ -1610,16 +1604,12 @@ describe("Studio's one permission", () => {
   const STUDIO_READS = studio.filter((tool) => tool.readOnly).map((tool) => tool.name);
   let user: Account;
   const stored = async () =>
-    (await prisma.user.findUniqueOrThrow({ where: { id: user.userId }, select: { apiTokenMcpTools: true } }))
-      .apiTokenMcpTools;
+    (await prisma.apiToken.findFirstOrThrow({ where: { userId: user.userId }, select: { mcpTools: true } })).mcpTools;
   const store = (tools: string[]) =>
-    prisma.user.update({ where: { id: user.userId }, data: { apiTokenMcpTools: tools } });
+    prisma.apiToken.updateMany({ where: { userId: user.userId }, data: { mcpTools: tools } });
   const offeredNames = async () =>
-    (await request(app).get("/api/profile/api-token").set(auth(user.session))).body.available_mcp_tools.map(
-      (tool: { name: string }) => tool.name,
-    ) as string[];
-  const save = (tools: string[]) =>
-    request(app).put("/api/profile/api-token/mcp-tools").set(auth(user.session)).send({ mcp_tools: tools });
+    (await listTokens(user.session)).body.available_mcp_tools.map((tool: { name: string }) => tool.name) as string[];
+  const save = (tools: string[]) => saveTools(user.session, tools);
 
   beforeAll(async () => {
     const registered = await register("studio-grant");
@@ -1661,9 +1651,9 @@ describe("Studio's one permission", () => {
     expect(call.isError).toBe(false);
 
     // The profile page sees every Studio tool ticked, so its switch is on; saving keeps the one grant.
-    const profile = await request(app).get("/api/profile/api-token").set(auth(user.session));
-    expect(profile.body.mcp_tools).toEqual(expect.arrayContaining(STUDIO_NAMES));
-    expect((await save(profile.body.mcp_tools)).status).toBe(200);
+    const [profile] = (await listTokens(user.session)).body.tokens;
+    expect(profile.mcp_tools).toEqual(expect.arrayContaining(STUDIO_NAMES));
+    expect((await save(profile.mcp_tools)).status).toBe(200);
     const kept = await stored();
     expect(kept).toContain(STUDIO_GRANT);
     expect(kept.filter((name) => name.startsWith("studio_"))).toEqual([]);

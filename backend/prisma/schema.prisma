@@ -57,18 +57,6 @@ model User {
   // SHA-256 of the emailed token, so a database leak can't be used to take over accounts.
   passwordResetTokenHash   String?                  @unique
   passwordResetExpires     DateTime?
-  // A read-only token other apps use to call the API as this user. Only its SHA-256
-  // is stored; the token itself is shown once, when generated. One per user: generating replaces it.
-  apiTokenHash             String?                  @unique
-  // The token's last four characters, so the profile can show which one is in use.
-  apiTokenHint             String?
-  apiTokenCreatedAt        DateTime?
-  apiTokenLastUsedAt       DateTime?
-  // The MCP tools the token may call at /api/mcp (see mcp/tools.ts). Chosen per token, so a tool
-  // that writes is only ever reachable if the user ticked it.
-  apiTokenMcpTools         String[]                 @default([])
-  // What the token may read over the REST API, by scope (see services/apiTokenScopes.ts).
-  apiTokenRestScopes       String[]                 @default([])
   // The slicer a model's "Open in" button opens: the last one used. Always one of `slicers`.
   slicer                   String?
   // The slicers the user has installed, offered in a model's "Open in" menu.
@@ -166,6 +154,7 @@ model User {
   invitationsSent          Invitation[]
   identities               UserIdentity[]
   grabConnections          GrabConnection[]
+  apiTokens                ApiToken[]
   providerConnections      ProviderConnection[]
   sessions                 Session[]
   chatMemberships          ChatMember[]
@@ -1360,6 +1349,32 @@ model CategorySiteId {
 
   @@id([categoryId, provider, siteId])
   @@index([provider, siteId])
+}
+
+/// A token another app, script or AI assistant uses to call the API as this user: one per app, so each has its own
+/// permissions and can be taken away alone.
+model ApiToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  /// What it was made for, one of API_TOKEN_KINDS: only picks its icon.
+  kind       String    @default("other")
+  /// SHA-256 of the token; the token itself is shown once, when it's made or replaced.
+  tokenHash  String    @unique
+  /// The token's last four characters, so its user can tell which one an app holds.
+  hint       String
+  /// The MCP tools it may call at /api/mcp (see mcp/tools.ts). Chosen per token, so a tool that writes is only ever
+  /// reachable if the user ticked it.
+  mcpTools   String[]  @default([])
+  /// What it may read over the REST API, by scope (see services/apiTokenScopes.ts).
+  restScopes String[]  @default([])
+  /// When it stops working; null for never. An expired one stays listed until its user removes or extends it.
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model GrabConnection {

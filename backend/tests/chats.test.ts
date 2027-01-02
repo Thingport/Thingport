@@ -297,13 +297,13 @@ describe("an API token", () => {
   beforeAll(() => setSocialSettings({ enabled: true, chats: true }));
 
   it("reads chats only once its user ticks them, and never counts as them looking", async () => {
-    const { body } = await request(app).post("/api/profile/api-token").set(auth(ana));
+    const { body } = await request(app).post("/api/profile/api-tokens").set(auth(ana));
     const token = { Authorization: `Bearer ${body.token}` };
     const refused = await request(app).get("/api/chats").set(token);
     expect([refused.status, refused.body.scope]).toEqual([403, "chats"]);
 
     await request(app)
-      .put("/api/profile/api-token/rest-scopes")
+      .patch(`/api/profile/api-tokens/${body.id}`)
       .set(auth(ana))
       .send({ rest_scopes: [...body.rest_scopes, "chats"] });
     expect((await request(app).get("/api/chats").set(token)).status).toBe(200);

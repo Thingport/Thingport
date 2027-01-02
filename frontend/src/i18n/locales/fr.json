@@ -220,27 +220,89 @@
       "saving": "Enregistrement…",
       "genericError": "Une erreur s’est produite. Veuillez réessayer.",
       "backToProfile": "Retour au profil",
+      "connectedApps": {
+        "heading": "Jetons et applis connectées",
+        "description": "Laissez d’autres applis, scripts et assistants IA utiliser votre bibliothèque.",
+        "manage": "Gérer",
+        "newToken": "Nouveau jeton",
+        "tokensHeading": "Jetons d’API",
+        "used": "Utilisé {{when}}",
+        "notUsed": "Pas encore utilisé",
+        "lastUsed": "Dernière utilisation",
+        "created": "Créé",
+        "connected": "Connecté",
+        "expiry": "Expire",
+        "token": "Jeton",
+        "expires": "Expire {{when}}",
+        "expired": "Expiré",
+        "never": "Jamais",
+        "year": "1 an",
+        "changeExpiry": "Changer l’expiration",
+        "changeExpiryHelp": "À compter d’aujourd’hui. Un jeton expiré refonctionne dès que vous le prolongez.",
+        "replace": "Remplacer",
+        "replaceTitle": "Remplacer le jeton « {{name}} » ?",
+        "replaceMessage": "Le jeton actuel cesse de fonctionner aussitôt, et tout ce qui l’utilise aura besoin du nouveau. Son nom, ses autorisations et son expiration ne changent pas.",
+        "replaceExpired": "Changez d’abord son expiration",
+        "revokeTitle": "Révoquer le jeton « {{name}} » ?",
+        "create": "Créer le jeton",
+        "done": "Terminé",
+        "ready": "{{name}} est prêt",
+        "worksUntil": "Cesse de fonctionner le {{date}}",
+        "worksForever": "Fonctionne jusqu’à ce que vous le révoquiez",
+        "mcpTools": "Outils MCP",
+        "mcpToolsHint": "Pour un assistant IA : les outils de lecture seule, et l’enregistrement de widgets, d’outils et d’icônes",
+        "permissionsLater": "Une fois le jeton créé, vous pourrez les changer à tout moment et choisir chaque outil MCP.",
+        "grabTitle": "Se connecte en votre nom",
+        "grabBody": "Grab importe des modèles et les ajoute à vos collections : il peut donc faire tout ce que vous pouvez. Déconnectez-le pour l’arrêter aussitôt.",
+        "empty": "Rien n’est connecté. Créez un jeton pour une appli, un script ou un assistant IA.",
+        "failed": "Cela n’a pas fonctionné. Veuillez réessayer.",
+        "loadFailed": "Impossible de charger vos jetons et applis connectées.",
+        "tokens_one": "{{count}} jeton d’API actif",
+        "tokens_many": "{{count}} jetons d’API actifs",
+        "tokens_other": "{{count}} jetons d’API actifs",
+        "browsers_one": "{{count}} navigateur avec Thingport Grab",
+        "browsers_many": "{{count}} navigateurs avec Thingport Grab",
+        "browsers_other": "{{count}} navigateurs avec Thingport Grab",
+        "expiring_one": "{{count}} expire {{when}}",
+        "expiring_many": "{{count}} expirent d’ici une semaine",
+        "expiring_other": "{{count}} expirent d’ici une semaine",
+        "days_one": "{{count}} jour",
+        "days_many": "{{count}} jours",
+        "days_other": "{{count}} jours",
+        "steps": {
+          "what": "À quoi sert-il ?",
+          "access": "Nom et accès",
+          "copy": "Copier le jeton"
+        },
+        "kinds": {
+          "dashboard": {
+            "title": "Tableau de bord",
+            "description": "Homarr, holm et autres. Lit les totaux, les modèles et les images."
+          },
+          "assistant": {
+            "title": "Assistant IA",
+            "description": "Se connecte via MCP. Lit votre bibliothèque tant que vous n’autorisez pas plus."
+          },
+          "script": {
+            "title": "Extension ou script",
+            "description": "Lit les modèles et fichiers depuis la CAO, un slicer ou votre propre code."
+          },
+          "other": {
+            "title": "Autre chose",
+            "description": "Choisissez vous-même chaque autorisation."
+          }
+        }
+      },
       "apiToken": {
-        "heading": "Jeton d’API",
-        "description": "Permet à d’autres applications et services de se connecter à votre bibliothèque Thingport, en lecture seule.",
-        "created": "créé le {{date}}",
         "lastUsed": "dernière utilisation : {{when}}",
-        "neverUsed": "pas encore utilisé",
-        "generate": "Générer",
-        "regenerate": "Régénérer",
         "revoke": "Révoquer",
-        "regenerateTitle": "Régénérer le jeton d’API ?",
-        "regenerateMessage": "Le jeton actuel cesse de fonctionner aussitôt. Tout ce qui l'utilise aura besoin du nouveau, et ses outils MCP reviennent aux seuls outils de lecture.",
-        "revokeTitle": "Révoquer le jeton d’API ?",
         "revokeMessage": "Le jeton cessera de fonctionner immédiatement, et toute application qui l’utilise perdra l’accès à votre bibliothèque.",
         "copyNow": "Copiez votre jeton maintenant. Il ne sera plus affiché.",
         "copy": "Copier",
         "copied": "Copié",
-        "failed": "Une erreur s’est produite avec votre jeton d’API. Veuillez réessayer.",
         "mcp": {
           "adminOff": "Un administrateur a désactivé MCP sur cette instance Thingport.",
           "adminReadOnly": "Un administrateur n'autorise que les outils de lecture.",
-          "copyCommand": "Copier la commande",
           "heading": "MCP",
           "subtitle": "Les outils qu'un assistant IA peut utiliser",
           "connect": "Pour connecter un assistant IA, par exemple Claude Code :",
@@ -408,7 +470,7 @@
           }
         },
         "rest": {
-          "heading": "Autorisations",
+          "heading": "REST API",
           "subtitle": "Ce que les applis utilisant ce jeton peuvent lire",
           "description": "Ce que les autres applis utilisant ce jeton, comme les tableaux de bord et les lanceurs, peuvent lire via l'API REST. Les changements s'appliquent immédiatement, sans nouveau jeton. Refuser ce qu'une appli lit empêche cette partie de fonctionner.",
           "failed": "Impossible d'enregistrer les autorisations du jeton. Veuillez réessayer.",
@@ -473,9 +535,7 @@
           }
         },
         "permissions": {
-          "title": "Autorisations du jeton",
           "rest": "Autorisations",
-          "mcp": "Autorisations MCP",
           "allow": "Autoriser",
           "deny": "Refuser"
         }
@@ -2504,7 +2564,7 @@
           "password_reset_requested": "A demandé une réinitialisation du mot de passe",
           "password_reset": "A réinitialisé le mot de passe",
           "api_token_generated": "A généré un jeton d’API",
-          "api_token_revoked": "A révoqué son jeton d’API",
+          "api_token_revoked": "A révoqué un jeton d’API",
           "user_invited": "A invité un utilisateur",
           "model_uploaded": "Modèle téléversé",
           "model_imported": "Modèle importé",
@@ -2542,8 +2602,10 @@
           "collections_merged": "Collections fusionnées",
           "tags_merged": "Étiquettes fusionnées",
           "mcp_access_changed": "A modifié l'accès MCP",
-          "api_token_mcp_tools_changed": "A modifié les outils MCP de son jeton d'API",
-          "api_token_rest_scopes_changed": "A modifié les autorisations de son jeton d'API",
+          "api_token_mcp_tools_changed": "A modifié les outils MCP d’un jeton d’API",
+          "api_token_rest_scopes_changed": "A modifié les autorisations d’un jeton d’API",
+          "api_token_expiry_changed": "A modifié l’expiration d’un jeton d’API",
+          "api_token_replaced": "A remplacé un jeton d’API",
           "file_reuse_changed": "A modifié le stockage des fichiers identiques",
           "license_files_changed": "A modifié l'écriture des fichiers LICENSE.txt",
           "file_reuse_backfill_started": "A commencé à vérifier les fichiers stockés au contenu identique",
@@ -4440,11 +4502,8 @@
         "invalid": "Ce lien ne provient pas de Thingport Grab, ou il est incomplet. Recommencez depuis la fenêtre de Thingport Grab."
       },
       "profile": {
-        "heading": "Thingport Grab dans {{name}}",
-        "lastUsed": "Connecté · dernière utilisation : {{when}}",
-        "connectedWhen": "Connecté {{when}}",
-        "remove": "Retirer",
-        "removeTitle": "Retirer Thingport Grab dans {{name}} ?",
+        "remove": "Déconnecter",
+        "removeTitle": "Déconnecter Thingport Grab dans {{name}} ?",
         "removeMessage": "Thingport Grab dans {{name}} sera déconnecté et ne pourra plus importer tant qu’il ne sera pas reconnecté."
       }
     },
@@ -4586,7 +4645,7 @@
     "mcpConnect": {
       "open": "Comment se connecter",
       "title": "Connecter un assistant IA",
-      "intro": "Chacun se connecte avec son propre jeton d’API, créé dans <strong>Profil → Jeton d’API</strong>. Mettez-le à la place de <code>{{token}}</code>.",
+      "intro": "Chacun se connecte avec son propre jeton d’API, créé dans <strong>Profil → Jetons et applis connectées</strong>. Mettez-le à la place de <code>{{token}}</code>.",
       "clientLabel": "Assistant IA",
       "clients": {
         "claudeCode": "Claude Code",
