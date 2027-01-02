@@ -201,8 +201,9 @@ With **Users' own tools** on, the quickest way to get a tool is to describe it t
 Thingport.
 
 1. [Connect your assistant over MCP](mcp.md) with your API token.
-2. A new token already allows **Save a tool** (`save_tool`) and **Upload an icon** (`upload_icon`). For the tool's
-   icon, the assistant searches Thingport's own icons with `list_icons`, and uploads an SVG of its own when none fits.
+2. A token made with **MCP tools** on already allows **Save a tool** (`save_tool`) and **Upload an icon**
+   (`upload_icon`). For the tool's icon, the assistant searches Thingport's own icons with `list_icons`, and uploads an
+   SVG of its own when none fits.
 3. Ask for what you want, e.g. _"Make me a Thingport tool that turns a few words into a printable label and saves it
    to my library."_ The assistant reads the `tool_guide` tool first, which teaches it the format below, then saves the
    tool.

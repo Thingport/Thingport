@@ -10,15 +10,16 @@ set of tools, and the assistant calls them as it works.
 
 ## Connect your assistant
 
-[Connect an AI assistant with MCP](../guides/mcp.md) covers it: generate an API token on your profile, then add
-Thingport to your assistant with the command or settings **How to connect** shows, which have your address and token
-filled in. The editors have a shortcut to the same place: **Build & share → Connect an AI** in the custom widgets
-dialog, and **Use AI → Connect an AI** in the tool editor.
+[Connect an AI assistant with MCP](../guides/mcp.md) covers it: make an API token for an **AI assistant** on your
+profile, then add Thingport to your assistant with the command or settings **How to connect** shows, which have your
+address and token filled in. The editors have a shortcut to the same place: **Build & share → Connect an AI** in the
+custom widgets dialog, and **Use AI → Connect an AI** in the tool editor.
 
 ## What it needs to be allowed
 
-The token's **MCP permissions** (the cog beside it on your profile) decide what the assistant may call. A new token
-already allows everything below, so normally there's nothing to change:
+The token's **Permissions → MCP** (on your profile, under **Tokens and connected apps → Manage**) decide what the
+assistant may call. A token made with **MCP tools** on already allows everything below, so normally there's nothing to
+change:
 
 | To                     | It calls                     | Permission it needs                             |
 | ---------------------- | ---------------------------- | ----------------------------------------------- |
@@ -39,7 +40,7 @@ Saving also depends on what an admin allows:
   instance leaves **Users' own tools** off; `list_tools` tells the assistant so, and it can tell you what to ask for.
 
 `save_widget` and `save_tool` write code that runs in your browser with your access, and replace a widget or a tool
-with the same folder name. If you don't have your assistant write them, deny both in **Token permissions**.
+with the same folder name. If you don't have your assistant write them, deny both under **Permissions → MCP**.
 
 ## How it works
 

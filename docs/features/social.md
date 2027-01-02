@@ -127,7 +127,7 @@ partners** in Chats and join on their own, and yours join theirs the same way.
 Both switches are in **Administration → Social**: **Social features**, and **Chats** under it. Turning social features
 off hides everything shared again; each collection keeps its Public or Private setting for when it's back on, and copies
 people made stay theirs. Turning chats off hides every chat, and nothing is deleted. Apps reading the REST API with an
-[API token](../guides/api-token.md) need its **Chats** permission to read chats, which a new token doesn't have.
+[API token](../guides/api-token.md) need its **Chats** permission to read chats, which a token doesn't have until you allow it.
 
 **Achievements** has its own switch on the same page, and works with social features off: see
 [Profile and activity](profile-and-activity.md#achievements).

@@ -217,7 +217,7 @@
   "A year-long activity heatmap, like the one on your GitHub profile, with earlier years one click away.": "Теплова карта активності за рік, як у вашому профілі GitHub, а попередні роки — за одне клацання.",
   "A month-by-month timeline of the models you imported, uploaded, downloaded, opened in a slicer or deleted.": "Хронологія за місяцями: моделі, які ви імпортували, вивантажили, завантажили, відкрили у слайсері або видалили.",
   "Achievements: badges for what you do, from your first import to a few secrets, in tiers from bronze to holographic, once an admin turns them on.": "Досягнення: значки за те, що ви робите, від першого імпорту до кількох секретів, з рівнями від бронзи до голограми, щойно адміністратор їх увімкне.",
-  "Generate an API token to connect dashboards, launchers and scripts to your library, choose what it may read, and revoke it whenever you like.": "Створіть токен API, щоб підключити до бібліотеки панелі, лаунчери й скрипти, виберіть, що йому можна читати, і відкличте його, коли захочете.",
+  "Connect dashboards, launchers and scripts with an API token each, with its own permissions and an optional expiry.": "Підключайте панелі, лаунчери та скрипти — кожному свій токен API з окремими дозволами й, за бажання, терміном дії.",
   "Ask Claude or another AI assistant about your library over MCP, and let it import models into collections if you allow it.": "Розпитуйте Claude або іншого ШІ-помічника про свою бібліотеку через MCP і, якщо дозволите, нехай імпортує моделі в колекції.",
   "Connect other apps": "Підключити інші застосунки",
   "A Thingport profile with its activity heatmap and timeline": "Профіль у Thingport з тепловою картою та хронологією активності",

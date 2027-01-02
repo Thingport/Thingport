@@ -282,10 +282,10 @@ for, and it says why; it can also add the design to a model you already have as 
 
 ## Working with an AI assistant
 
-Connect an assistant as [the MCP guide](mcp.md) describes, then turn on **Studio designs** in your API token's MCP
-permissions (**Profile → API token**). The assistant can then list, read, make and change your designs, and look at
-them from any side. Ask it, say, to "make a 60 × 40 × 20 mm box with a 4 mm wall and open top in Studio" and watch the
-design build up on the page.
+Connect an assistant as [the MCP guide](mcp.md) describes, then turn on **Studio designs** in its API token's
+**Permissions → MCP** (**Profile → Tokens and connected apps → Manage**). The assistant can then list, read, make and
+change your designs, and look at them from any side. Ask it, say, to "make a 60 × 40 × 20 mm box with a 4 mm wall and
+open top in Studio" and watch the design build up on the page.
 
 Every change, yours or the assistant's, can be undone, and the assistant can see what you changed meanwhile.
 

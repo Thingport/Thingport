@@ -217,7 +217,7 @@
   "A year-long activity heatmap, like the one on your GitHub profile, with earlier years one click away.": "像 GitHub 个人主页那样的全年活动热力图，更早的年份点一下就能看到。",
   "A month-by-month timeline of the models you imported, uploaded, downloaded, opened in a slicer or deleted.": "按月排列的时间线，记录你导入、上传、下载、在切片软件中打开或删除的模型。",
   "Achievements: badges for what you do, from your first import to a few secrets, in tiers from bronze to holographic, once an admin turns them on.": "成就：为你的操作颁发的徽章，从第一次导入到几个隐藏成就，等级从青铜到全息，由管理员开启。",
-  "Generate an API token to connect dashboards, launchers and scripts to your library, choose what it may read, and revoke it whenever you like.": "生成 API 令牌，把仪表盘、启动器和脚本连接到你的模型库，选择它能读取什么，并可随时撤销。",
+  "Connect dashboards, launchers and scripts with an API token each, with its own permissions and an optional expiry.": "连接仪表盘、启动器和脚本，每个使用各自的 API 令牌，拥有独立权限和可选的有效期。",
   "Ask Claude or another AI assistant about your library over MCP, and let it import models into collections if you allow it.": "通过 MCP 向 Claude 或其他 AI 助手询问你的模型库，如果你允许，还能让它把模型导入合集。",
   "Connect other apps": "连接其他应用",
   "A Thingport profile with its activity heatmap and timeline": "Thingport 个人资料，显示活动热力图和时间线",

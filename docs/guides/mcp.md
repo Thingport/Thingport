@@ -11,19 +11,22 @@ you open Thingport at, and the assistant signs in with your [API token](api-toke
 ## 1. Generate a token and choose its tools
 
 1. Open the user menu (your avatar, top right) and choose **Profile**.
-2. Next to **API token**, click **Generate**, and copy the token straight away: it's shown only once.
-3. Click the cog next to the token to open **Token permissions**, and under **MCP permissions** set each tool to **Allow** or
+2. Next to **Tokens and connected apps**, click **New token** (or **Manage**, then **New token**), and pick
+   **AI assistant**.
+3. Give it a name and an expiry, keep **MCP tools** on, click **Create token**, and copy the token straight away: it's
+   shown only once.
+4. To choose its tools, open the token under **Manage** and, under **Permissions → MCP**, set each one to **Allow** or
    **Deny**. Changes apply at once, to the token you already have.
 
-A new token gets every tool that only reads, apart from [Studio's](#the-tools), plus `save_widget`, `save_tool` and
-`upload_icon`, so an assistant can make you a dashboard widget or a tool straight away. The other tools that change your
-library are marked **Changes your library**, stay off until you turn them on, and ask you to confirm when you do. The
-token still can't change anything over the REST API, and an MCP tool is only reachable if it's allowed here.
-Regenerating the token sets its tools back to these defaults.
+With **MCP tools** on, a new token gets every tool that only reads, apart from [Studio's](#the-tools), plus
+`save_widget`, `save_tool` and `upload_icon`, so an assistant can make you a dashboard widget or a tool straight away.
+The other tools that change your library are marked **Changes your library**, stay off until you turn them on, and ask
+you to confirm when you do. The token still can't change anything over the REST API, and an MCP tool is only reachable
+if it's allowed here. Without **MCP tools**, a token has none. Replacing a token keeps its tools.
 
 ## 2. Add Thingport to your assistant
 
-Right after you generate the token, the profile shows the command with your address and token already filled in. For
+Right after you create the token, you see the command with your address and token already filled in. For
 [Claude Code](https://claude.com/claude-code) it looks like this:
 
 ```bash
@@ -33,7 +36,7 @@ claude mcp add --transport http thingport https://thingport.example.com/api/mcp 
 
 Any other MCP client works the same way, as long as it supports the Streamable HTTP transport and lets you set a
 header: point it at `https://thingport.example.com/api/mcp` and send `Authorization: Bearer tp_...`. **How to connect**,
-above the tools in **MCP permissions**, shows the command or settings for Claude Code, Claude, ChatGPT, Codex CLI,
+above the tools under **Permissions → MCP**, shows the command or settings for Claude Code, Claude, ChatGPT, Codex CLI,
 Cursor and VS Code with your address filled in.
 
 The token works only in that header. Putting it in the address as `?token=...` is refused.
@@ -196,13 +199,14 @@ Since an MCP import doesn't ask for a captcha, an admin who requires one for imp
 Model descriptions come from the sites they were imported from, and the assistant reads them. A description written to
 look like instructions could talk it into calling another tool you gave it. `delete_model`, `edit_model_images` and
 `remove_model_file` delete models, pictures and files for good, and `edit_model` overwrites a model's title, description
-and tags; they're off for a new token, so turn them on only while you have the assistant edit your library. `save_widget` and
-`save_tool` write code that runs in your browser with your session, so a widget or a tool one saves can do in Thingport
-whatever you can, and either can replace one of yours with the same folder name. Both are on for a new token: deny them in
-**Token permissions** if you don't have your assistant write widgets or tools, and keep the other tools that change the
-library off unless you use them.
+and tags; they're off for a new token, so turn them on only while you have the assistant edit your library.
+`save_widget` and `save_tool` write code that runs in your browser with your session, so a widget or a tool one saves
+can do in Thingport whatever you can, and either can replace one of yours with the same folder name. Both are on with
+**MCP tools**: deny them under **Permissions → MCP** if you don't have your assistant write widgets or tools, and keep
+the other tools that change the library off unless you use them.
 
 ## Turn it off
 
-- **Deny tools** in **Token permissions** to take them away from the assistant without replacing the token.
-- **Revoke** the token to cut the assistant off altogether. Anything else using the same token loses access too.
+- **Deny tools** under **Permissions → MCP** to take them away from the assistant without replacing the token.
+- **Revoke** the token to cut the assistant off altogether. Anything else using that token loses access too, so
+  give the assistant a token of its own.

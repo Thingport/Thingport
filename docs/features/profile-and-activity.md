@@ -7,9 +7,9 @@ Your profile keeps a record of how you use your library.
 - **Activity timeline:** month by month, the models you imported, uploaded, downloaded, opened in a slicer or deleted.
 
 From the same page you can change your email and password, connect a
-[single sign-on](../guides/single-sign-on.md) provider, see which browsers are connected to
-[Thingport Grab](../../extension/README.md), and generate an [API token](../guides/api-token.md) to connect other apps,
-dashboards and [AI assistants](../guides/mcp.md) to your library.
+[single sign-on](../guides/single-sign-on.md) provider, and under **Tokens and connected apps** see the browsers
+connected to [Thingport Grab](../../extension/README.md) and make [API tokens](../guides/api-token.md) to connect other
+apps, dashboards and [AI assistants](../guides/mcp.md) to your library.
 
 ## Your profile
 
