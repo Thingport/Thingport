@@ -257,6 +257,7 @@
         "grabBody": "Grab importuoja modelius ir deda juos į jūsų kolekcijas, todėl gali viską, ką galite jūs. Atjunkite jį, kad iškart sustabdytumėte.",
         "empty": "Nieko neprijungta. Sukurkite raktą programai, scenarijui ar DI asistentui.",
         "failed": "Nepavyko. Bandykite dar kartą.",
+        "limit": "Turite tiek raktų, kiek galima. Pirma atšaukite vieną.",
         "loadFailed": "Nepavyko įkelti raktų ir prijungtų programų.",
         "tokens_one": "{{count}} veikiantis API raktas",
         "tokens_few": "{{count}} veikiantys API raktai",
@@ -282,7 +283,7 @@
           },
           "assistant": {
             "title": "DI asistentas",
-            "description": "Jungiasi per MCP. Skaito biblioteką, kol neleisite daugiau."
+            "description": "Jungiasi per MCP. Skaito biblioteką ir išsaugo valdiklius, įrankius bei piktogramas."
           },
           "script": {
             "title": "Priedas ar scenarijus",

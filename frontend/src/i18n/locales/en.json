@@ -244,6 +244,7 @@
         "grabBody": "Grab imports models and adds them to your collections, so it can do everything you can. Disconnect it to stop it at once.",
         "empty": "Nothing is connected. Make a token for an app, a script or an AI assistant.",
         "failed": "That didn't work. Please try again.",
+        "limit": "You have as many tokens as you can. Revoke one first.",
         "loadFailed": "Couldn't load your tokens and connected apps.",
         "tokens_one": "{{count}} active API token",
         "tokens_other": "{{count}} active API tokens",
@@ -265,7 +266,7 @@
           },
           "assistant": {
             "title": "AI assistant",
-            "description": "Connects over MCP. Reads your library until you allow more."
+            "description": "Connects over MCP. Reads your library and saves widgets, tools and icons."
           },
           "script": {
             "title": "Add-in or script",

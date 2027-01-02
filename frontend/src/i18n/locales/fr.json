@@ -256,6 +256,7 @@
         "grabBody": "Grab importe des modèles et les ajoute à vos collections : il peut donc faire tout ce que vous pouvez. Déconnectez-le pour l’arrêter aussitôt.",
         "empty": "Rien n’est connecté. Créez un jeton pour une appli, un script ou un assistant IA.",
         "failed": "Cela n’a pas fonctionné. Veuillez réessayer.",
+        "limit": "Vous avez atteint le nombre maximal de jetons. Révoquez-en un d’abord.",
         "loadFailed": "Impossible de charger vos jetons et applis connectées.",
         "tokens_one": "{{count}} jeton d’API actif",
         "tokens_many": "{{count}} jetons d’API actifs",
@@ -281,7 +282,7 @@
           },
           "assistant": {
             "title": "Assistant IA",
-            "description": "Se connecte via MCP. Lit votre bibliothèque tant que vous n’autorisez pas plus."
+            "description": "Se connecte via MCP. Lit votre bibliothèque et enregistre des widgets, des outils et des icônes."
           },
           "script": {
             "title": "Extension ou script",

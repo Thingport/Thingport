@@ -244,6 +244,7 @@
         "grabBody": "Grab importiert Modelle und legt sie in deine Sammlungen, darf also alles, was du darfst. Trenne es, um es sofort zu stoppen.",
         "empty": "Nichts ist verbunden. Erstelle ein Token für eine App, ein Skript oder einen KI-Assistenten.",
         "failed": "Das hat nicht geklappt. Bitte versuche es erneut.",
+        "limit": "Du hast so viele Tokens wie möglich. Widerrufe zuerst eines.",
         "loadFailed": "Deine Tokens und verbundenen Apps konnten nicht geladen werden.",
         "tokens_one": "{{count}} aktives API-Token",
         "tokens_other": "{{count}} aktive API-Tokens",
@@ -265,7 +266,7 @@
           },
           "assistant": {
             "title": "KI-Assistent",
-            "description": "Verbindet sich über MCP. Liest deine Bibliothek, bis du mehr erlaubst."
+            "description": "Verbindet sich über MCP. Liest deine Bibliothek und speichert Widgets, Tools und Symbole."
           },
           "script": {
             "title": "Add-in oder Skript",

@@ -60,6 +60,14 @@ export type ApiTokenChange = {
   expires_in_days?: number | null;
 };
 
+/** The user has as many tokens as one can: trying again won't help until one is revoked. */
+export class ApiTokenLimitError extends Error {
+  constructor(message = "You have the most API tokens there can be.") {
+    super(message);
+    this.name = "ApiTokenLimitError";
+  }
+}
+
 async function request<T>(path = "", method = "GET", payload?: unknown): Promise<T> {
   const res = await fetch(`${apiBase()}/profile/api-tokens${path}`, {
     method,
@@ -67,6 +75,8 @@ async function request<T>(path = "", method = "GET", payload?: unknown): Promise
     ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
   });
   if (res.status === 401) throw new UnauthorizedError();
+  // Making one answers 409 only for that; replacing one, when it has expired.
+  if (res.status === 409 && path === "" && method === "POST") throw new ApiTokenLimitError();
   if (!res.ok) throw new Error(await readErrorMessage(res, `Request failed (${res.status})`));
   return (res.status === 204 ? undefined : await res.json()) as T;
 }

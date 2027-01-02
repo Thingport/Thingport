@@ -232,6 +232,7 @@
         "grabBody": "Grab 会导入模型并将其添加到你的收藏夹，因此你能做的它都能做。断开连接即可立即停用。",
         "empty": "尚未连接任何应用。为应用、脚本或 AI 助手创建一个令牌吧。",
         "failed": "操作失败，请重试。",
+        "limit": "令牌数量已达上限。请先撤销一个。",
         "loadFailed": "无法加载你的令牌和已连接的应用。",
         "tokens_other": "{{count}} 个有效的 API 令牌",
         "browsers_other": "{{count}} 个装有 Thingport Grab 的浏览器",
@@ -249,7 +250,7 @@
           },
           "assistant": {
             "title": "AI 助手",
-            "description": "通过 MCP 连接。在你允许更多操作之前只读取模型库。"
+            "description": "通过 MCP 连接。读取模型库，并可保存小组件、工具和图标。"
           },
           "script": {
             "title": "插件或脚本",

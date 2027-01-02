@@ -1,6 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { apiTokensApi, type ApiToken, type ApiTokenCatalog, type NewApiToken } from "../../../api/apiTokens";
+import {
+  ApiTokenLimitError,
+  apiTokensApi,
+  type ApiToken,
+  type ApiTokenCatalog,
+  type NewApiToken,
+} from "../../../api/apiTokens";
 import { UnauthorizedError } from "../../../api/client";
 import { grabApi, type GrabConnection } from "../../../api/grab";
 import { useToast } from "../../../components/ToastProvider";
@@ -46,7 +52,10 @@ export function useConnectedApps(onUnauthorized?: () => void) {
         return true;
       } catch (err) {
         if (err instanceof UnauthorizedError) onUnauthorized?.();
-        else toast({ message: t("profile.connectedApps.failed"), severity: "error" });
+        else {
+          const key = err instanceof ApiTokenLimitError ? "limit" : "failed";
+          toast({ message: t(`profile.connectedApps.${key}`), severity: "error" });
+        }
         return false;
       }
     },

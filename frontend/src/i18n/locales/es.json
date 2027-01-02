@@ -256,6 +256,7 @@
         "grabBody": "Grab importa modelos y los añade a tus colecciones, así que puede hacer todo lo que tú puedes. Desconéctalo para detenerlo al instante.",
         "empty": "No hay nada conectado. Crea un token para una app, un script o un asistente de IA.",
         "failed": "No ha funcionado. Inténtalo de nuevo.",
+        "limit": "Ya tienes el máximo de tokens. Revoca uno primero.",
         "loadFailed": "No se pudieron cargar tus tokens y apps conectadas.",
         "tokens_one": "{{count}} token de API activo",
         "tokens_many": "{{count}} tokens de API activos",
@@ -281,7 +282,7 @@
           },
           "assistant": {
             "title": "Asistente de IA",
-            "description": "Se conecta por MCP. Lee tu biblioteca hasta que permitas más."
+            "description": "Se conecta por MCP. Lee tu biblioteca y guarda widgets, herramientas e iconos."
           },
           "script": {
             "title": "Complemento o script",
