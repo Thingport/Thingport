@@ -637,7 +637,7 @@ router.patch(
   }),
 );
 
-// What API tokens may do at /api/mcp. The profile reads it with the token (GET /profile/api-token).
+// What API tokens may do at /api/mcp. The profile reads it with the token (GET /profile/api-tokens).
 // Whether users may make their own widgets, and install the community's: their scripts run in the users' own
 // dashboards with their access.
 router.get(

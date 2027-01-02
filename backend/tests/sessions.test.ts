@@ -87,7 +87,7 @@ describe("browser sessions", () => {
     const after = jwt.decode(res.body.token) as { sat: number; sid: string };
     expect(after.sid).toBe(before.sid);
     expect(after.sat).toBe(before.sat);
-    const works = await request(app).get("/api/profile/api-token").set(auth(res.body.token));
+    const works = await request(app).get("/api/profile/api-tokens").set(auth(res.body.token));
     expect(works.status).toBe(200);
   });
 
@@ -140,7 +140,7 @@ describe("browser sessions", () => {
     expect(out.status).toBe(200);
     expect(([] as string[]).concat(out.headers["set-cookie"]).join("\n")).toMatch(/thingport_session=;.*Max-Age=0/);
     expect((await request(app).post("/api/refresh").set({ Cookie: other.cookie })).status).toBe(401);
-    expect((await request(app).get("/api/profile/api-token").set(auth(other.token))).status).toBe(401);
+    expect((await request(app).get("/api/profile/api-tokens").set(auth(other.token))).status).toBe(401);
   });
 
   it("signs out by cookie alone, after the token has run out", async () => {
@@ -158,8 +158,8 @@ describe("browser sessions", () => {
       .set(auth(other.token))
       .send({ current_password: password, new_password: "newpassword123" });
     expect(changed.status).toBe(200);
-    expect((await request(app).get("/api/profile/api-token").set(auth(other.token))).status).toBe(200);
-    expect((await request(app).get("/api/profile/api-token").set(auth(second.body.token))).status).toBe(401);
+    expect((await request(app).get("/api/profile/api-tokens").set(auth(other.token))).status).toBe(200);
+    expect((await request(app).get("/api/profile/api-tokens").set(auth(second.body.token))).status).toBe(401);
     expect(
       (
         await request(app)

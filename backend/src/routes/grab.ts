@@ -93,6 +93,21 @@ router.get(
   }),
 );
 
+// Two browsers on the same system pair under the same name, so the user can tell them apart themselves.
+router.patch(
+  "/profile/grab-connections/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { name } = parseBody(z.object({ name: z.string().trim().min(1).max(80) }), req.body);
+    const renamed = await prisma.grabConnection.updateMany({
+      where: { id: req.params.id, userId: req.userId! },
+      data: { name },
+    });
+    if (!renamed.count) throw new HttpError(404, "Connection not found");
+    res.status(204).end();
+  }),
+);
+
 router.delete(
   "/profile/grab-connections/:id",
   requireAuth,

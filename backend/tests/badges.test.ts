@@ -64,7 +64,7 @@ it("answers null for what's switched off, and only what was asked", async () => 
 });
 
 it("isn't for API tokens, which may be kept from chats", async () => {
-  const token = (await request(app).post("/api/profile/api-token").set("Authorization", `Bearer ${user.token}`)).body
+  const token = (await request(app).post("/api/profile/api-tokens").set("Authorization", `Bearer ${user.token}`)).body
     .token;
   expect(typeof token).toBe("string");
   expect((await get("/api/badges?of=chats", token)).status).toBe(403);

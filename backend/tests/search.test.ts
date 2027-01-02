@@ -28,7 +28,7 @@ beforeAll(async () => {
     const name = `${word} model ${i}`;
     await prisma.print.create({ data: { userId, name, nameNormalized: name.toLowerCase() } });
   }
-  apiToken = (await request(app).post("/api/profile/api-token").set(auth(session))).body.token;
+  apiToken = (await request(app).post("/api/profile/api-tokens").set(auth(session))).body.token;
 });
 
 describe("GET /search", () => {

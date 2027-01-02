@@ -10,8 +10,7 @@ import AvatarDialog from "../../components/profile/AvatarDialog";
 import EditableAvatar from "../../components/profile/EditableAvatar";
 import { useToast } from "../../components/ToastProvider";
 import ActivitySection from "./activity/ActivitySection";
-import ApiTokenSection from "./ApiTokenSection";
-import GrabConnectionsSection from "./GrabConnectionsSection";
+import ConnectedAppsSection from "./connectedApps/ConnectedAppsSection";
 import SignInMethodsSection from "./SignInMethodsSection";
 import { useSignInMethods } from "./useSignInMethods";
 
@@ -89,8 +88,7 @@ export default function ProfilePage({ user, onUserUpdated, onUnauthorized }: Pro
 
           <SignInMethodsSection info={signIn} onChanged={reloadSignIn} onUnauthorized={onUnauthorized} />
 
-          <ApiTokenSection onUnauthorized={onUnauthorized} />
-          <GrabConnectionsSection onUnauthorized={onUnauthorized} />
+          <ConnectedAppsSection onUnauthorized={onUnauthorized} />
         </Stack>
       </Stack>
       <ActivitySection onUnauthorized={onUnauthorized} />

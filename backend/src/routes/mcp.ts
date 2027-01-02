@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { asyncHandler } from "../utils/asyncHandler";
-import { findApiTokenUser, isApiToken } from "../services/apiTokenService";
+import { findApiToken, isApiToken } from "../services/apiTokenService";
 import { buildMcpServer } from "../mcp/server";
 import { grantedMcpTools, mcpToolsFor } from "../mcp/tools";
 import { getMcpAccess, getPublicUrl } from "../services/settingsService";
@@ -31,10 +31,16 @@ router.post(
   asyncHandler(async (req, res) => {
     const token = bearerToken(req);
     // API tokens only: a session token lasts hours and belongs to the web app, not to a tool's config.
-    const user = token && isApiToken(token) ? await findApiTokenUser(token) : null;
-    if (!user) {
+    const found = token && isApiToken(token) ? await findApiToken(token) : null;
+    if (!found || found === "expired") {
       res.setHeader("WWW-Authenticate", 'Bearer realm="thingport"');
-      jsonRpcError(res, 401, "Send your Thingport API token as 'Authorization: Bearer tp_...'");
+      jsonRpcError(
+        res,
+        401,
+        found
+          ? "This Thingport API token has expired. Extend it on your Thingport profile, or connect with another."
+          : "Send your Thingport API token as 'Authorization: Bearer tp_...'",
+      );
       return;
     }
     const access = await getMcpAccess();
@@ -43,8 +49,8 @@ router.post(
       return;
     }
     const offered = new Set(mcpToolsFor(access).map((tool) => tool.name));
-    const allowed = new Set(grantedMcpTools(user.apiTokenMcpTools).filter((name) => offered.has(name)));
-    const server = buildMcpServer({ userId: user.id, publicUrl: await getPublicUrl() }, allowed);
+    const allowed = new Set(grantedMcpTools(found.mcpTools).filter((name) => offered.has(name)));
+    const server = buildMcpServer({ userId: found.userId, publicUrl: await getPublicUrl() }, allowed);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => {
       void transport.close();

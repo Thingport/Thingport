@@ -39,6 +39,8 @@ const ACTION_COLORS: Record<LogAction, ActionColor> = {
   // Can turn on a tool that writes.
   api_token_mcp_tools_changed: "warning",
   api_token_rest_scopes_changed: "warning",
+  api_token_expiry_changed: "warning",
+  api_token_replaced: "warning",
   mcp_access_changed: "warning",
   file_reuse_changed: "info",
   license_files_changed: "info",
@@ -192,6 +194,12 @@ export default function LogsPage({ onUnauthorized }: Props) {
       case "sign_in_connected":
       case "sign_in_disconnected":
         return typeof d.provider === "string" ? d.provider : "";
+      case "api_token_generated":
+      case "api_token_revoked":
+      case "api_token_replaced":
+      case "api_token_mcp_tools_changed":
+      case "api_token_rest_scopes_changed":
+      case "api_token_expiry_changed":
       case "model_uploaded":
       case "model_imported":
       case "model_deleted":

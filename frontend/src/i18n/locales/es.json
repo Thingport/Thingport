@@ -220,27 +220,90 @@
       "saving": "Guardando…",
       "genericError": "Algo ha salido mal. Inténtalo de nuevo.",
       "backToProfile": "Volver al perfil",
+      "connectedApps": {
+        "heading": "Tokens y apps conectadas",
+        "description": "Deja que otras apps, scripts y asistentes de IA usen tu biblioteca.",
+        "manage": "Gestionar",
+        "newToken": "Nuevo token",
+        "tokensHeading": "Tokens de API",
+        "used": "Usado {{when}}",
+        "notUsed": "Aún no se ha usado",
+        "lastUsed": "Último uso",
+        "created": "Creado",
+        "connected": "Conectado",
+        "expiry": "Caduca",
+        "token": "Token",
+        "expires": "Caduca {{when}}",
+        "expired": "Caducado",
+        "never": "Nunca",
+        "year": "1 año",
+        "changeExpiry": "Cambiar caducidad",
+        "changeExpiryHelp": "Se cuenta desde hoy. Un token caducado vuelve a funcionar cuando lo amplías.",
+        "replace": "Reemplazar",
+        "replaceTitle": "¿Reemplazar el token «{{name}}»?",
+        "replaceMessage": "El token actual deja de funcionar al instante y todo lo que lo use necesitará el nuevo. Su nombre, permisos y caducidad no cambian.",
+        "replaceExpired": "Cambia antes su caducidad",
+        "revokeTitle": "¿Revocar el token «{{name}}»?",
+        "create": "Crear token",
+        "done": "Listo",
+        "ready": "{{name}} está listo",
+        "worksUntil": "Deja de funcionar el {{date}}",
+        "worksForever": "Funciona hasta que lo revoques",
+        "mcpTools": "Herramientas MCP",
+        "mcpToolsHint": "Para un asistente de IA: las herramientas de solo lectura y guardar widgets, herramientas e iconos",
+        "permissionsLater": "Después de crearlo puedes cambiarlos cuando quieras y elegir cada herramienta MCP.",
+        "grabTitle": "Inicia sesión como tú",
+        "grabBody": "Grab importa modelos y los añade a tus colecciones, así que puede hacer todo lo que tú puedes. Desconéctalo para detenerlo al instante.",
+        "empty": "No hay nada conectado. Crea un token para una app, un script o un asistente de IA.",
+        "failed": "No ha funcionado. Inténtalo de nuevo.",
+        "limit": "Ya tienes el máximo de tokens. Revoca uno primero.",
+        "loadFailed": "No se pudieron cargar tus tokens y apps conectadas.",
+        "tokens_one": "{{count}} token de API activo",
+        "tokens_many": "{{count}} tokens de API activos",
+        "tokens_other": "{{count}} tokens de API activos",
+        "browsers_one": "{{count}} navegador con Thingport Grab",
+        "browsers_many": "{{count}} navegadores con Thingport Grab",
+        "browsers_other": "{{count}} navegadores con Thingport Grab",
+        "expiring_one": "{{count}} caduca {{when}}",
+        "expiring_many": "{{count}} caducan en una semana",
+        "expiring_other": "{{count}} caducan en una semana",
+        "days_one": "{{count}} día",
+        "days_many": "{{count}} días",
+        "days_other": "{{count}} días",
+        "steps": {
+          "what": "¿Para qué es?",
+          "access": "Nombre y acceso",
+          "copy": "Copia el token"
+        },
+        "kinds": {
+          "dashboard": {
+            "title": "Panel",
+            "description": "Homarr, holm y otros. Lee totales, modelos e imágenes."
+          },
+          "assistant": {
+            "title": "Asistente de IA",
+            "description": "Se conecta por MCP. Lee tu biblioteca y guarda widgets, herramientas e iconos."
+          },
+          "script": {
+            "title": "Complemento o script",
+            "description": "Lee modelos y archivos desde CAD, un laminador o tu propio código."
+          },
+          "other": {
+            "title": "Otra cosa",
+            "description": "Elige tú cada permiso."
+          }
+        }
+      },
       "apiToken": {
-        "heading": "Token de API",
-        "description": "Permite que otras aplicaciones y servicios se conecten a tu biblioteca de Thingport, con acceso de solo lectura.",
-        "created": "creado el {{date}}",
         "lastUsed": "último uso: {{when}}",
-        "neverUsed": "aún no se ha usado",
-        "generate": "Generar",
-        "regenerate": "Regenerar",
         "revoke": "Revocar",
-        "regenerateTitle": "¿Regenerar el token de API?",
-        "regenerateMessage": "El token actual deja de funcionar al instante. Todo lo que lo use necesitará el nuevo, y sus herramientas MCP vuelven a ser solo las de lectura.",
-        "revokeTitle": "¿Revocar el token de API?",
         "revokeMessage": "El token dejará de funcionar de inmediato y todo lo que lo use perderá el acceso a tu biblioteca.",
         "copyNow": "Copia tu token ahora. No se volverá a mostrar.",
         "copy": "Copiar",
         "copied": "Copiado",
-        "failed": "Algo ha salido mal con tu token de API. Inténtalo de nuevo.",
         "mcp": {
           "adminOff": "Un administrador ha desactivado MCP en esta instancia de Thingport.",
           "adminReadOnly": "Un administrador solo permite las herramientas de lectura.",
-          "copyCommand": "Copiar comando",
           "heading": "MCP",
           "subtitle": "Herramientas que puede usar un asistente de IA",
           "connect": "Para conectar un asistente de IA, por ejemplo Claude Code:",
@@ -408,7 +471,7 @@
           }
         },
         "rest": {
-          "heading": "Permisos",
+          "heading": "REST API",
           "subtitle": "Lo que pueden leer las apps que usan este token",
           "description": "Lo que otras apps que usan este token, como paneles y lanzadores, pueden leer a través de la API REST. Los cambios se aplican al instante, sin un token nuevo. Denegar algo que una app lee hace que esa parte deje de funcionar.",
           "failed": "No se pudieron guardar los permisos del token. Inténtalo de nuevo.",
@@ -473,9 +536,7 @@
           }
         },
         "permissions": {
-          "title": "Permisos del token",
           "rest": "Permisos",
-          "mcp": "Permisos MCP",
           "allow": "Permitir",
           "deny": "Denegar"
         }
@@ -2504,7 +2565,7 @@
           "password_reset_requested": "Solicitó restablecer la contraseña",
           "password_reset": "Restableció la contraseña",
           "api_token_generated": "Generó un token de API",
-          "api_token_revoked": "Revocó su token de API",
+          "api_token_revoked": "Revocó un token de API",
           "user_invited": "Invitó a un usuario",
           "model_uploaded": "Modelo subido",
           "model_imported": "Modelo importado",
@@ -2542,8 +2603,10 @@
           "collections_merged": "Colecciones fusionadas",
           "tags_merged": "Etiquetas fusionadas",
           "mcp_access_changed": "Cambió el acceso MCP",
-          "api_token_mcp_tools_changed": "Cambió las herramientas MCP de su token de API",
-          "api_token_rest_scopes_changed": "Cambió los permisos de su token de API",
+          "api_token_mcp_tools_changed": "Cambió las herramientas MCP de un token de API",
+          "api_token_rest_scopes_changed": "Cambió los permisos de un token de API",
+          "api_token_expiry_changed": "Cambió la caducidad de un token de API",
+          "api_token_replaced": "Reemplazó un token de API",
           "file_reuse_changed": "Cambió cómo se guardan los archivos idénticos",
           "license_files_changed": "Cambió si se escriben archivos LICENSE.txt",
           "file_reuse_backfill_started": "Empezó a comprobar si hay archivos guardados con contenido idéntico",
@@ -4427,11 +4490,8 @@
         "invalid": "Este enlace no viene de Thingport Grab o está incompleto. Empieza de nuevo desde la ventana emergente de Thingport Grab."
       },
       "profile": {
-        "heading": "Thingport Grab en {{name}}",
-        "lastUsed": "Conectado · último uso: {{when}}",
-        "connectedWhen": "Conectado {{when}}",
-        "remove": "Quitar",
-        "removeTitle": "¿Quitar Thingport Grab en {{name}}?",
+        "remove": "Desconectar",
+        "removeTitle": "¿Desconectar Thingport Grab en {{name}}?",
         "removeMessage": "Thingport Grab en {{name}} cerrará sesión y no podrá importar hasta que vuelva a conectarse."
       }
     },
@@ -4573,7 +4633,7 @@
     "mcpConnect": {
       "open": "Cómo conectar",
       "title": "Conecta un asistente de IA",
-      "intro": "Cada persona se conecta con su propio token de API, creado en <strong>Perfil → Token de API</strong>. Ponlo en lugar de <code>{{token}}</code>.",
+      "intro": "Cada persona se conecta con su propio token de API, creado en <strong>Perfil → Tokens y apps conectadas</strong>. Ponlo en lugar de <code>{{token}}</code>.",
       "clientLabel": "Asistente de IA",
       "clients": {
         "claudeCode": "Claude Code",

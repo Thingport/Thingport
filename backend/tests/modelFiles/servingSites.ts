@@ -131,7 +131,7 @@ export function useServingSites(app: Express, label: string): ServingCase[] {
     owner = await register(app, label, "Owner");
     admin = await register(app, label, "Admin");
     await prisma.user.update({ where: { id: admin.id }, data: { role: "ADMIN" } });
-    apiToken = (await request(app).post("/api/profile/api-token").set(auth(owner.token)).send({})).body.token;
+    apiToken = (await request(app).post("/api/profile/api-tokens").set(auth(owner.token)).send({})).body.token;
     const name = `${label} ${nonce()}`;
     collectionId = (
       await prisma.collection.create({

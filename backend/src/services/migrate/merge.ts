@@ -344,13 +344,6 @@ export class Merge {
         pendingEmail: null,
         passwordResetTokenHash: null,
         passwordResetExpires: null,
-        // An app reading the old instance with a token is set up again against this one.
-        apiTokenHash: null,
-        apiTokenHint: null,
-        apiTokenCreatedAt: null,
-        apiTokenLastUsedAt: null,
-        apiTokenMcpTools: [],
-        apiTokenRestScopes: [],
       }),
     });
     if (!username) await ensureUsername(person.id);

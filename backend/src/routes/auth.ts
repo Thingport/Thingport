@@ -19,25 +19,7 @@ import { findValidInvitation } from "../services/invitationService";
 import { checkCaptcha } from "../services/captchaService";
 import { createLog } from "../services/auditLog";
 import { seedDefaultCategories } from "../services/categoryService";
-import {
-  generateApiToken,
-  isApiToken,
-  getApiToken,
-  revokeApiToken,
-  setApiTokenMcpTools,
-  setApiTokenRestScopes,
-} from "../services/apiTokenService";
-import { API_TOKEN_SCOPE_IDS, DEFAULT_API_TOKEN_SCOPE_IDS, apiTokenScopeCatalog } from "../services/apiTokenScopes";
-import {
-  DEFAULT_MCP_TOOL_NAMES,
-  grantedMcpTools,
-  MCP_TOOL_NAMES,
-  mcpToolCatalog,
-  mcpToolsFor,
-  mergeMcpTools,
-  storedMcpTools,
-} from "../mcp/tools";
-import { getMcpAccess, type McpAccess } from "../services/settingsService";
+import { isApiToken } from "../services/apiTokenService";
 import { toUserOut } from "../dto";
 import { endOtherSessions, endSession, refreshSession, startSession } from "../services/sessionService";
 import type { Prisma, Role } from "@prisma/client";
@@ -450,116 +432,6 @@ router.patch(
     // Signs out every other browser, which may be whoever the password was changed to keep out.
     if (data.passwordHash) await endOtherSessions(user.id, req.sessionId);
     res.json({ user: toUserOut(updated) });
-  }),
-);
-
-// The API token itself is only in the response that generates it; this shows which one is in use.
-// Generating and revoking can't be done with the token itself: requireAuth lets it only read.
-/** The token with what it can be allowed: the REST scopes, and what the instance's MCP access offers. Its tools are the
- *  ones it's given now, Studio's grant as each of Studio's tools, as the profile page ticks them. */
-function withMcpCatalog<T extends { mcp_tools: string[] }>(token: T, access: McpAccess) {
-  return {
-    ...token,
-    mcp_tools: grantedMcpTools(token.mcp_tools),
-    available_rest_scopes: apiTokenScopeCatalog(),
-    mcp_access: access,
-    available_mcp_tools: mcpToolCatalog(access),
-  };
-}
-
-/** Refuses a tool the instance's MCP access doesn't offer, rather than storing a choice that can't apply. */
-function assertMcpToolsOffered(names: string[], access: McpAccess): void {
-  const offered = new Set(mcpToolsFor(access).map((tool) => tool.name));
-  if (names.some((name) => !offered.has(name))) {
-    throw new HttpError(403, "An admin has turned off MCP tools that change the library");
-  }
-}
-
-router.get(
-  "/profile/api-token",
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    res.json(withMcpCatalog(await getApiToken(req.userId!), await getMcpAccess()));
-  }),
-);
-
-// Unknown names are refused rather than dropped, so a typo can't quietly leave a tool off.
-const mcpToolsSchema = z
-  .array(z.enum(MCP_TOOL_NAMES as [string, ...string[]]))
-  .transform((names) => [...new Set(names)]);
-const restScopesSchema = z
-  .array(z.enum(API_TOKEN_SCOPE_IDS as [string, ...string[]]))
-  .transform((ids) => [...new Set(ids)]);
-// No body (older clients) gives the default tools (see DEFAULT_MCP_TOOL_NAMES), and every REST scope but the opt-in
-// ones: a token reads all it can see until its user narrows it, private messages aside.
-const generateApiTokenSchema = z
-  .object({ mcp_tools: mcpToolsSchema.optional(), rest_scopes: restScopesSchema.optional() })
-  .default({});
-
-router.post(
-  "/profile/api-token",
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    const body = parseBody(generateApiTokenSchema, req.body ?? {});
-    const access = await getMcpAccess();
-    if (body.mcp_tools) assertMcpToolsOffered(body.mcp_tools, access);
-    const token = await generateApiToken(
-      req.userId!,
-      storedMcpTools(body.mcp_tools ?? DEFAULT_MCP_TOOL_NAMES),
-      body.rest_scopes ?? DEFAULT_API_TOKEN_SCOPE_IDS,
-    );
-    res.json(withMcpCatalog(token, access));
-    void createLog({
-      userId: req.userId!,
-      action: "api_token_generated",
-      details: { mcp_tools: token.mcp_tools, rest_scopes: token.rest_scopes },
-    });
-  }),
-);
-
-router.put(
-  "/profile/api-token/mcp-tools",
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    const body = parseBody(z.object({ mcp_tools: mcpToolsSchema }), req.body);
-    const access = await getMcpAccess();
-    if (access === "off") throw new HttpError(403, "An admin has turned MCP off");
-    assertMcpToolsOffered(body.mcp_tools, access);
-    // Tools the access hides keep their tick, so turning MCP back to read and change restores them.
-    const offered = new Set(mcpToolsFor(access).map((tool) => tool.name));
-    const stored = (await getApiToken(req.userId!)).mcp_tools;
-    const token = await setApiTokenMcpTools(req.userId!, mergeMcpTools(stored, body.mcp_tools, offered));
-    res.json(withMcpCatalog(token, access));
-    void createLog({
-      userId: req.userId!,
-      action: "api_token_mcp_tools_changed",
-      details: { mcp_tools: token.mcp_tools },
-    });
-  }),
-);
-
-router.put(
-  "/profile/api-token/rest-scopes",
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    const body = parseBody(z.object({ rest_scopes: restScopesSchema }), req.body);
-    const token = await setApiTokenRestScopes(req.userId!, body.rest_scopes);
-    res.json(withMcpCatalog(token, await getMcpAccess()));
-    void createLog({
-      userId: req.userId!,
-      action: "api_token_rest_scopes_changed",
-      details: { rest_scopes: token.rest_scopes },
-    });
-  }),
-);
-
-router.delete(
-  "/profile/api-token",
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    await revokeApiToken(req.userId!);
-    res.json(withMcpCatalog(await getApiToken(req.userId!), await getMcpAccess()));
-    void createLog({ userId: req.userId!, action: "api_token_revoked" });
   }),
 );
 

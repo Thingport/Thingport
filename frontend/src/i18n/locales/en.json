@@ -208,23 +208,83 @@
       "saving": "Saving…",
       "genericError": "Something went wrong. Please try again.",
       "backToProfile": "Back to Profile",
+      "connectedApps": {
+        "heading": "Tokens and connected apps",
+        "description": "Let other apps, scripts and AI assistants use your library.",
+        "manage": "Manage",
+        "newToken": "New token",
+        "tokensHeading": "API tokens",
+        "used": "Used {{when}}",
+        "notUsed": "Not used yet",
+        "lastUsed": "Last used",
+        "created": "Created",
+        "connected": "Connected",
+        "expiry": "Expires",
+        "token": "Token",
+        "expires": "Expires {{when}}",
+        "expired": "Expired",
+        "never": "Never",
+        "year": "1 year",
+        "changeExpiry": "Change expiry",
+        "changeExpiryHelp": "Counted from today. An expired token works again once you extend it.",
+        "replace": "Replace",
+        "replaceTitle": "Replace the token “{{name}}”?",
+        "replaceMessage": "The current token stops working at once, and whatever uses it needs the new one. Its name, permissions and expiry stay as they are.",
+        "replaceExpired": "Change its expiry first",
+        "revokeTitle": "Revoke the token “{{name}}”?",
+        "create": "Create token",
+        "done": "Done",
+        "ready": "{{name}} is ready",
+        "worksUntil": "Stops working on {{date}}",
+        "worksForever": "Works until you revoke it",
+        "mcpTools": "MCP tools",
+        "mcpToolsHint": "For an AI assistant: the tools that only read, and saving widgets, tools and icons",
+        "permissionsLater": "You can change these any time, and choose each MCP tool, once it's made.",
+        "grabTitle": "Signs in as you",
+        "grabBody": "Grab imports models and adds them to your collections, so it can do everything you can. Disconnect it to stop it at once.",
+        "empty": "Nothing is connected. Make a token for an app, a script or an AI assistant.",
+        "failed": "That didn't work. Please try again.",
+        "limit": "You have as many tokens as you can. Revoke one first.",
+        "loadFailed": "Couldn't load your tokens and connected apps.",
+        "tokens_one": "{{count}} active API token",
+        "tokens_other": "{{count}} active API tokens",
+        "browsers_one": "{{count}} browser with Thingport Grab",
+        "browsers_other": "{{count}} browsers with Thingport Grab",
+        "expiring_one": "{{count}} expires {{when}}",
+        "expiring_other": "{{count}} expire within a week",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days",
+        "steps": {
+          "what": "What is it for?",
+          "access": "Name and access",
+          "copy": "Copy the token"
+        },
+        "kinds": {
+          "dashboard": {
+            "title": "Dashboard",
+            "description": "Homarr, holm and others. Reads totals, models and pictures."
+          },
+          "assistant": {
+            "title": "AI assistant",
+            "description": "Connects over MCP. Reads your library and saves widgets, tools and icons."
+          },
+          "script": {
+            "title": "Add-in or script",
+            "description": "Reads models and files from CAD, a slicer or your own code."
+          },
+          "other": {
+            "title": "Something else",
+            "description": "Pick each permission yourself."
+          }
+        }
+      },
       "apiToken": {
-        "heading": "API token",
-        "description": "Lets other apps, services and AI assistants connect to your Thingport library. Over the API it can only read.",
-        "created": "created {{date}}",
         "lastUsed": "last used {{when}}",
-        "neverUsed": "not used yet",
-        "generate": "Generate",
-        "regenerate": "Regenerate",
         "revoke": "Revoke",
-        "regenerateTitle": "Regenerate API token?",
-        "regenerateMessage": "The current token stops working at once. Anything using it will need the new one, and its MCP tools go back to the ones that only read.",
-        "revokeTitle": "Revoke API token?",
         "revokeMessage": "The token stops working at once, and anything using it loses access to your library.",
         "copyNow": "Copy your token now. It won't be shown again.",
         "copy": "Copy",
         "copied": "Copied",
-        "failed": "Something went wrong with your API token. Please try again.",
         "mcp": {
           "heading": "MCP",
           "subtitle": "Tools an AI assistant may use",
@@ -386,7 +446,6 @@
           "writeConfirm": "Turn on",
           "adminOff": "An admin has turned MCP off on this Thingport instance.",
           "adminReadOnly": "An admin allows only the tools that read.",
-          "copyCommand": "Copy command",
           "reads": "Reads your library",
           "studio": {
             "heading": "Studio",
@@ -396,7 +455,7 @@
           }
         },
         "rest": {
-          "heading": "Permissions",
+          "heading": "REST API",
           "subtitle": "What apps using this token may read",
           "description": "What other apps using this token, such as dashboards and launchers, may read over the REST API. Changes apply straight away, without a new token. Denying something an app reads stops that part of it working.",
           "failed": "Couldn't save the token's permissions. Please try again.",
@@ -461,9 +520,7 @@
           }
         },
         "permissions": {
-          "title": "Token permissions",
           "rest": "Permissions",
-          "mcp": "MCP permissions",
           "allow": "Allow",
           "deny": "Deny"
         }
@@ -2402,9 +2459,11 @@
           "password_reset_requested": "Requested a password reset",
           "password_reset": "Reset password",
           "api_token_generated": "Generated an API token",
-          "api_token_revoked": "Revoked their API token",
-          "api_token_mcp_tools_changed": "Changed their API token's MCP tools",
-          "api_token_rest_scopes_changed": "Changed their API token's permissions",
+          "api_token_revoked": "Revoked an API token",
+          "api_token_mcp_tools_changed": "Changed an API token's MCP tools",
+          "api_token_rest_scopes_changed": "Changed an API token's permissions",
+          "api_token_expiry_changed": "Changed when an API token expires",
+          "api_token_replaced": "Replaced an API token",
           "user_invited": "Invited a user",
           "model_uploaded": "Model uploaded",
           "model_imported": "Model imported",
@@ -4228,11 +4287,8 @@
         "invalid": "This link didn't come from Thingport Grab, or it's incomplete. Start again from the Thingport Grab popup."
       },
       "profile": {
-        "heading": "Thingport Grab in {{name}}",
-        "lastUsed": "Connected · last used {{when}}",
-        "connectedWhen": "Connected {{when}}",
-        "remove": "Remove",
-        "removeTitle": "Remove Thingport Grab in {{name}}?",
+        "remove": "Disconnect",
+        "removeTitle": "Disconnect Thingport Grab in {{name}}?",
         "removeMessage": "Thingport Grab in {{name}} will be signed out and won't be able to import until it's connected again."
       }
     },
@@ -4374,7 +4430,7 @@
     "mcpConnect": {
       "open": "How to connect",
       "title": "Connect an AI assistant",
-      "intro": "Each person connects with their own API token, made in <strong>Profile → API token</strong>. Put it in place of <code>{{token}}</code>.",
+      "intro": "Each person connects with their own API token, made in <strong>Profile → Tokens and connected apps</strong>. Put it in place of <code>{{token}}</code>.",
       "clientLabel": "AI assistant",
       "clients": {
         "claudeCode": "Claude Code",

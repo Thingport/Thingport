@@ -1342,7 +1342,7 @@ describe("the import queue's routes", () => {
     it("lets an API token read its own queue and change nothing", async () => {
       await post(alice, "/import?queue=1", { url: modelUrl(base) });
       const session = auth(alice);
-      const { token } = (await request(app).post("/api/profile/api-token").set(session)).body;
+      const { token } = (await request(app).post("/api/profile/api-tokens").set(session)).body;
       const viaToken = { Authorization: `Bearer ${token}` };
 
       const read = await request(app).get("/api/import/queue").set(viaToken);

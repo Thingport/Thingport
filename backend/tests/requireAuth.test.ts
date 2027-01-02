@@ -39,13 +39,13 @@ describe("requireAuth", () => {
   });
 
   it("reads an API token once per request, and still keeps it to its scopes", async () => {
-    const { body } = await request(app).post("/api/profile/api-token").set(bearer(token)).expect(200);
-    const users = vi.spyOn(prisma.user, "findUnique");
+    const { body } = await request(app).post("/api/profile/api-tokens").set(bearer(token)).expect(200);
+    const tokens = vi.spyOn(prisma.apiToken, "findUnique");
     await request(app).get(LATE_ROUTE).set(bearer(body.token)).expect(200);
-    expect(users.mock.calls.filter(([query]) => query.where.apiTokenHash)).toHaveLength(1);
+    expect(tokens).toHaveBeenCalledTimes(1);
 
     await request(app)
-      .put("/api/profile/api-token/rest-scopes")
+      .patch(`/api/profile/api-tokens/${body.id}`)
       .set(bearer(token))
       .send({ rest_scopes: ["search"] })
       .expect(200);

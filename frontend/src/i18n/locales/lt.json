@@ -221,23 +221,87 @@
       "saving": "Saugoma…",
       "genericError": "Kažkas nutiko ne taip. Bandykite dar kartą.",
       "backToProfile": "Grįžti į profilį",
+      "connectedApps": {
+        "heading": "Raktai ir prijungtos programos",
+        "description": "Leiskite kitoms programoms, scenarijams ir DI asistentams naudotis jūsų biblioteka.",
+        "manage": "Tvarkyti",
+        "newToken": "Naujas raktas",
+        "tokensHeading": "API raktai",
+        "used": "Naudotas {{when}}",
+        "notUsed": "Dar nenaudotas",
+        "lastUsed": "Paskutinį kartą naudotas",
+        "created": "Sukurtas",
+        "connected": "Prijungta",
+        "expiry": "Galioja iki",
+        "token": "Raktas",
+        "expires": "Nustos galioti {{when}}",
+        "expired": "Nebegalioja",
+        "never": "Neribotai",
+        "year": "1 metai",
+        "changeExpiry": "Keisti galiojimą",
+        "changeExpiryHelp": "Skaičiuojama nuo šiandien. Pratęsus nebegaliojantį raktą, jis vėl veiks.",
+        "replace": "Pakeisti",
+        "replaceTitle": "Pakeisti raktą „{{name}}“?",
+        "replaceMessage": "Dabartinis raktas iškart nustos veikti, ir viskam, kas jį naudoja, reikės naujo. Pavadinimas, leidimai ir galiojimas nesikeis.",
+        "replaceExpired": "Pirma pakeiskite jo galiojimą",
+        "revokeTitle": "Atšaukti raktą „{{name}}“?",
+        "create": "Sukurti raktą",
+        "done": "Atlikta",
+        "ready": "„{{name}}“ paruoštas",
+        "worksUntil": "Nustos veikti {{date}}",
+        "worksForever": "Veiks, kol jį atšauksite",
+        "mcpTools": "MCP įrankiai",
+        "mcpToolsHint": "DI asistentui: tik skaitantys įrankiai ir valdiklių, įrankių bei piktogramų išsaugojimas",
+        "permissionsLater": "Sukūrę raktą, galėsite bet kada tai pakeisti ir pasirinkti kiekvieną MCP įrankį.",
+        "grabTitle": "Prisijungia jūsų vardu",
+        "grabBody": "Grab importuoja modelius ir deda juos į jūsų kolekcijas, todėl gali viską, ką galite jūs. Atjunkite jį, kad iškart sustabdytumėte.",
+        "empty": "Nieko neprijungta. Sukurkite raktą programai, scenarijui ar DI asistentui.",
+        "failed": "Nepavyko. Bandykite dar kartą.",
+        "limit": "Turite tiek raktų, kiek galima. Pirma atšaukite vieną.",
+        "loadFailed": "Nepavyko įkelti raktų ir prijungtų programų.",
+        "tokens_one": "{{count}} veikiantis API raktas",
+        "tokens_few": "{{count}} veikiantys API raktai",
+        "tokens_other": "{{count}} veikiančių API raktų",
+        "browsers_one": "{{count}} naršyklė su Thingport Grab",
+        "browsers_few": "{{count}} naršyklės su Thingport Grab",
+        "browsers_other": "{{count}} naršyklių su Thingport Grab",
+        "expiring_one": "{{count}} nustos galioti {{when}}",
+        "expiring_few": "{{count}} nustos galioti per savaitę",
+        "expiring_other": "{{count}} nustos galioti per savaitę",
+        "days_one": "{{count}} diena",
+        "days_few": "{{count}} dienos",
+        "days_other": "{{count}} dienų",
+        "steps": {
+          "what": "Kam jis skirtas?",
+          "access": "Pavadinimas ir prieiga",
+          "copy": "Nukopijuokite raktą"
+        },
+        "kinds": {
+          "dashboard": {
+            "title": "Valdymo skydas",
+            "description": "Homarr, holm ir kiti. Skaito suvestines, modelius ir paveikslėlius."
+          },
+          "assistant": {
+            "title": "DI asistentas",
+            "description": "Jungiasi per MCP. Skaito biblioteką ir išsaugo valdiklius, įrankius bei piktogramas."
+          },
+          "script": {
+            "title": "Priedas ar scenarijus",
+            "description": "Skaito modelius ir failus iš CAD, sluoksniavimo programos ar jūsų kodo."
+          },
+          "other": {
+            "title": "Kas nors kita",
+            "description": "Kiekvieną leidimą pasirinkite patys."
+          }
+        }
+      },
       "apiToken": {
-        "heading": "API raktas",
-        "description": "Leidžia kitoms programoms, paslaugoms ir DI asistentams prisijungti prie jūsų Thingport bibliotekos. Per API jis gali tik skaityti.",
-        "created": "sukurtas {{date}}",
         "lastUsed": "paskutinį kartą naudotas {{when}}",
-        "neverUsed": "dar nenaudotas",
-        "generate": "Generuoti",
-        "regenerate": "Generuoti iš naujo",
         "revoke": "Atšaukti",
-        "regenerateTitle": "Generuoti API raktą iš naujo?",
-        "regenerateMessage": "Dabartinis raktas iškart nustos veikti. Viskam, kas jį naudoja, reikės naujo, o jo MCP įrankiai vėl bus tik skaitantys.",
-        "revokeTitle": "Atšaukti API raktą?",
         "revokeMessage": "Raktas iškart nustos veikti, ir viskas, kas jį naudoja, praras prieigą prie jūsų bibliotekos.",
         "copyNow": "Nukopijuokite raktą dabar. Jis daugiau nebus rodomas.",
         "copy": "Kopijuoti",
         "copied": "Nukopijuota",
-        "failed": "Kažkas nepavyko su jūsų API raktu. Bandykite dar kartą.",
         "mcp": {
           "heading": "MCP",
           "subtitle": "Įrankiai, kuriuos gali naudoti DI asistentas",
@@ -399,7 +463,6 @@
           "writeConfirm": "Įjungti",
           "adminOff": "Administratorius šiame Thingport serveryje išjungė MCP.",
           "adminReadOnly": "Administratorius leidžia tik skaitančius įrankius.",
-          "copyCommand": "Kopijuoti komandą",
           "reads": "Skaito biblioteką",
           "studio": {
             "heading": "Studija",
@@ -409,7 +472,7 @@
           }
         },
         "rest": {
-          "heading": "Leidimai",
+          "heading": "REST API",
           "subtitle": "Ką gali skaityti šį raktą naudojančios programos",
           "description": "Ką kitos šį raktą naudojančios programos, pavyzdžiui, valdymo skydai ir paleidikliai, gali skaityti per REST API. Pakeitimai įsigalioja iškart, naujo rakto nereikia. Uždraudus tai, ką programa skaito, ta jos dalis nustos veikti.",
           "failed": "Nepavyko išsaugoti rakto leidimų. Bandykite dar kartą.",
@@ -474,9 +537,7 @@
           }
         },
         "permissions": {
-          "title": "Rakto leidimai",
           "rest": "Leidimai",
-          "mcp": "MCP leidimai",
           "allow": "Leisti",
           "deny": "Drausti"
         }
@@ -2533,9 +2594,11 @@
           "password_reset_requested": "Paprašė atkurti slaptažodį",
           "password_reset": "Atkūrė slaptažodį",
           "api_token_generated": "Sugeneravo API raktą",
-          "api_token_revoked": "Atšaukė savo API raktą",
-          "api_token_mcp_tools_changed": "Pakeitė savo API rakto MCP įrankius",
-          "api_token_rest_scopes_changed": "Pakeitė savo API rakto leidimus",
+          "api_token_revoked": "Atšaukė API raktą",
+          "api_token_mcp_tools_changed": "Pakeitė API rakto MCP įrankius",
+          "api_token_rest_scopes_changed": "Pakeitė API rakto leidimus",
+          "api_token_expiry_changed": "Pakeitė API rakto galiojimą",
+          "api_token_replaced": "Pakeitė API raktą nauju",
           "user_invited": "Pakvietė naudotoją",
           "model_uploaded": "Modelis įkeltas",
           "model_imported": "Modelis importuotas",
@@ -4545,11 +4608,8 @@
         "invalid": "Ši nuoroda atėjo ne iš Thingport Grab arba yra neišsami. Pradėkite iš naujo Thingport Grab lange."
       },
       "profile": {
-        "heading": "Thingport Grab naršyklėje {{name}}",
-        "lastUsed": "Prijungta · paskutinį kartą naudota {{when}}",
-        "connectedWhen": "Prijungta {{when}}",
-        "remove": "Pašalinti",
-        "removeTitle": "Pašalinti Thingport Grab naršyklėje {{name}}?",
+        "remove": "Atjungti",
+        "removeTitle": "Atjungti Thingport Grab naršyklėje {{name}}?",
         "removeMessage": "Thingport Grab naršyklėje {{name}} bus atjungtas ir negalės importuoti, kol vėl nebus prijungtas."
       }
     },
@@ -4691,7 +4751,7 @@
     "mcpConnect": {
       "open": "Kaip prijungti",
       "title": "Prijunkite DI asistentą",
-      "intro": "Kiekvienas jungiasi savo API raktu, sukurtu <strong>Profilis → API raktas</strong>. Įrašykite jį vietoj <code>{{token}}</code>.",
+      "intro": "Kiekvienas jungiasi savo API raktu, sukurtu <strong>Profilis → Raktai ir prijungtos programos</strong>. Įrašykite jį vietoj <code>{{token}}</code>.",
       "clientLabel": "DI asistentas",
       "clients": {
         "claudeCode": "Claude Code",

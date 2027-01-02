@@ -196,23 +196,79 @@
       "saving": "正在保存…",
       "genericError": "出了点问题。请重试。",
       "backToProfile": "返回个人资料",
+      "connectedApps": {
+        "heading": "令牌和已连接的应用",
+        "description": "让其他应用、脚本和 AI 助手使用你的模型库。",
+        "manage": "管理",
+        "newToken": "新建令牌",
+        "tokensHeading": "API 令牌",
+        "used": "使用于 {{when}}",
+        "notUsed": "尚未使用",
+        "lastUsed": "上次使用",
+        "created": "创建时间",
+        "connected": "连接时间",
+        "expiry": "到期时间",
+        "token": "令牌",
+        "expires": "{{when}}到期",
+        "expired": "已过期",
+        "never": "永不",
+        "year": "1 年",
+        "changeExpiry": "更改有效期",
+        "changeExpiryHelp": "从今天算起。延长有效期后，已过期的令牌会重新生效。",
+        "replace": "更换",
+        "replaceTitle": "更换令牌“{{name}}”？",
+        "replaceMessage": "当前令牌会立即失效，所有使用它的应用都需要换用新令牌。名称、权限和有效期保持不变。",
+        "replaceExpired": "请先更改其有效期",
+        "revokeTitle": "撤销令牌“{{name}}”？",
+        "create": "创建令牌",
+        "done": "完成",
+        "ready": "“{{name}}”已就绪",
+        "worksUntil": "将于 {{date}} 失效",
+        "worksForever": "在你撤销之前一直有效",
+        "mcpTools": "MCP 工具",
+        "mcpToolsHint": "供 AI 助手使用：只读工具，以及保存小组件、工具和图标",
+        "permissionsLater": "创建后可随时更改，并可逐个选择 MCP 工具。",
+        "grabTitle": "以你的身份登录",
+        "grabBody": "Grab 会导入模型并将其添加到你的收藏夹，因此你能做的它都能做。断开连接即可立即停用。",
+        "empty": "尚未连接任何应用。为应用、脚本或 AI 助手创建一个令牌吧。",
+        "failed": "操作失败，请重试。",
+        "limit": "令牌数量已达上限。请先撤销一个。",
+        "loadFailed": "无法加载你的令牌和已连接的应用。",
+        "tokens_other": "{{count}} 个有效的 API 令牌",
+        "browsers_other": "{{count}} 个装有 Thingport Grab 的浏览器",
+        "expiring_other": "{{count}} 个将在一周内到期",
+        "days_other": "{{count}} 天",
+        "steps": {
+          "what": "用途是什么？",
+          "access": "名称和权限",
+          "copy": "复制令牌"
+        },
+        "kinds": {
+          "dashboard": {
+            "title": "仪表盘",
+            "description": "Homarr、holm 等。读取统计、模型和图片。"
+          },
+          "assistant": {
+            "title": "AI 助手",
+            "description": "通过 MCP 连接。读取模型库，并可保存小组件、工具和图标。"
+          },
+          "script": {
+            "title": "插件或脚本",
+            "description": "从 CAD、切片软件或你自己的代码读取模型和文件。"
+          },
+          "other": {
+            "title": "其他",
+            "description": "自行选择每项权限。"
+          }
+        }
+      },
       "apiToken": {
-        "heading": "API 令牌",
-        "description": "让其他应用、服务和 AI 助手连接到你的 Thingport 模型库。通过 API 它只能读取。",
-        "created": "创建于 {{date}}",
         "lastUsed": "上次使用于 {{when}}",
-        "neverUsed": "尚未使用",
-        "generate": "生成",
-        "regenerate": "重新生成",
         "revoke": "撤销",
-        "regenerateTitle": "重新生成 API 令牌？",
-        "regenerateMessage": "当前令牌会立即失效。所有使用它的应用都需要换用新令牌，其 MCP 工具也会恢复为只读工具。",
-        "revokeTitle": "撤销 API 令牌？",
         "revokeMessage": "该令牌会立即失效，所有使用它的应用都将无法再访问你的模型库。",
         "copyNow": "请立即复制你的令牌。它不会再次显示。",
         "copy": "复制",
         "copied": "已复制",
-        "failed": "你的 API 令牌出了点问题。请重试。",
         "mcp": {
           "heading": "MCP",
           "subtitle": "AI 助手可以使用的工具",
@@ -374,7 +430,6 @@
           "writeConfirm": "开启",
           "adminOff": "管理员已在此 Thingport 实例上关闭了 MCP。",
           "adminReadOnly": "管理员只允许使用只读工具。",
-          "copyCommand": "复制命令",
           "reads": "读取你的模型库",
           "studio": {
             "heading": "Studio",
@@ -384,7 +439,7 @@
           }
         },
         "rest": {
-          "heading": "权限",
+          "heading": "REST API",
           "subtitle": "使用此令牌的应用可以读取的内容",
           "description": "使用此令牌的其他应用（例如仪表盘和启动器）可以通过 REST API 读取哪些内容。更改会立即生效，无需新令牌。拒绝应用正在读取的内容，会使它的相应部分停止工作。",
           "failed": "无法保存该令牌的权限。请重试。",
@@ -449,9 +504,7 @@
           }
         },
         "permissions": {
-          "title": "令牌权限",
           "rest": "权限",
-          "mcp": "MCP 权限",
           "allow": "允许",
           "deny": "拒绝"
         }
@@ -2300,9 +2353,11 @@
           "password_reset_requested": "请求重置密码",
           "password_reset": "重置密码",
           "api_token_generated": "生成 API 令牌",
-          "api_token_revoked": "撤销自己的 API 令牌",
-          "api_token_mcp_tools_changed": "更改自己 API 令牌的 MCP 工具",
-          "api_token_rest_scopes_changed": "更改自己 API 令牌的权限",
+          "api_token_revoked": "撤销 API 令牌",
+          "api_token_mcp_tools_changed": "更改 API 令牌的 MCP 工具",
+          "api_token_rest_scopes_changed": "更改 API 令牌的权限",
+          "api_token_expiry_changed": "更改 API 令牌的有效期",
+          "api_token_replaced": "更换 API 令牌",
           "user_invited": "邀请用户",
           "model_uploaded": "上传模型",
           "model_imported": "导入模型",
@@ -4034,11 +4089,8 @@
         "invalid": "此链接不是来自 Thingport Grab，或者不完整。请从 Thingport Grab 弹出窗口重新开始。"
       },
       "profile": {
-        "heading": "{{name}} 中的 Thingport Grab",
-        "lastUsed": "已连接 · 上次使用：{{when}}",
-        "connectedWhen": "连接时间：{{when}}",
-        "remove": "移除",
-        "removeTitle": "要移除 {{name}} 中的 Thingport Grab 吗？",
+        "remove": "断开连接",
+        "removeTitle": "要断开 {{name}} 中的 Thingport Grab 吗？",
         "removeMessage": "{{name}} 中的 Thingport Grab 将退出登录，重新连接之前无法导入。"
       }
     },
@@ -4180,7 +4232,7 @@
     "mcpConnect": {
       "open": "如何连接",
       "title": "连接 AI 助手",
-      "intro": "每个人都用自己的 API 令牌连接，令牌在<strong>个人资料 → API 令牌</strong>中创建。用它替换 <code>{{token}}</code>。",
+      "intro": "每个人都用自己的 API 令牌连接，令牌在<strong>个人资料 → 令牌和已连接的应用</strong>中创建。用它替换 <code>{{token}}</code>。",
       "clientLabel": "AI 助手",
       "clients": {
         "claudeCode": "Claude Code",

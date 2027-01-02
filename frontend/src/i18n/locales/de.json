@@ -208,23 +208,83 @@
       "saving": "Wird gespeichert …",
       "genericError": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
       "backToProfile": "Zurück zum Profil",
+      "connectedApps": {
+        "heading": "Tokens und verbundene Apps",
+        "description": "Lass andere Apps, Skripte und KI-Assistenten deine Bibliothek nutzen.",
+        "manage": "Verwalten",
+        "newToken": "Neues Token",
+        "tokensHeading": "API-Tokens",
+        "used": "Verwendet {{when}}",
+        "notUsed": "Noch nicht verwendet",
+        "lastUsed": "Zuletzt verwendet",
+        "created": "Erstellt",
+        "connected": "Verbunden",
+        "expiry": "Läuft ab",
+        "token": "Token",
+        "expires": "Läuft {{when}} ab",
+        "expired": "Abgelaufen",
+        "never": "Nie",
+        "year": "1 Jahr",
+        "changeExpiry": "Ablauf ändern",
+        "changeExpiryHelp": "Ab heute gerechnet. Ein abgelaufenes Token funktioniert wieder, sobald du es verlängerst.",
+        "replace": "Ersetzen",
+        "replaceTitle": "Token „{{name}}“ ersetzen?",
+        "replaceMessage": "Das aktuelle Token funktioniert sofort nicht mehr, und alles, was es nutzt, braucht das neue. Name, Berechtigungen und Ablauf bleiben gleich.",
+        "replaceExpired": "Ändere zuerst den Ablauf",
+        "revokeTitle": "Token „{{name}}“ widerrufen?",
+        "create": "Token erstellen",
+        "done": "Fertig",
+        "ready": "{{name}} ist bereit",
+        "worksUntil": "Funktioniert bis zum {{date}}",
+        "worksForever": "Funktioniert, bis du es widerrufst",
+        "mcpTools": "MCP-Tools",
+        "mcpToolsHint": "Für einen KI-Assistenten: die nur lesenden Tools sowie das Speichern von Widgets, Tools und Symbolen",
+        "permissionsLater": "Danach kannst du das jederzeit ändern und jedes MCP-Tool einzeln wählen.",
+        "grabTitle": "Meldet sich als du an",
+        "grabBody": "Grab importiert Modelle und legt sie in deine Sammlungen, darf also alles, was du darfst. Trenne es, um es sofort zu stoppen.",
+        "empty": "Nichts ist verbunden. Erstelle ein Token für eine App, ein Skript oder einen KI-Assistenten.",
+        "failed": "Das hat nicht geklappt. Bitte versuche es erneut.",
+        "limit": "Du hast so viele Tokens wie möglich. Widerrufe zuerst eines.",
+        "loadFailed": "Deine Tokens und verbundenen Apps konnten nicht geladen werden.",
+        "tokens_one": "{{count}} aktives API-Token",
+        "tokens_other": "{{count}} aktive API-Tokens",
+        "browsers_one": "{{count}} Browser mit Thingport Grab",
+        "browsers_other": "{{count}} Browser mit Thingport Grab",
+        "expiring_one": "{{count}} läuft {{when}} ab",
+        "expiring_other": "{{count}} laufen innerhalb einer Woche ab",
+        "days_one": "{{count}} Tag",
+        "days_other": "{{count}} Tage",
+        "steps": {
+          "what": "Wofür ist es?",
+          "access": "Name und Zugriff",
+          "copy": "Token kopieren"
+        },
+        "kinds": {
+          "dashboard": {
+            "title": "Dashboard",
+            "description": "Homarr, holm und andere. Liest Summen, Modelle und Bilder."
+          },
+          "assistant": {
+            "title": "KI-Assistent",
+            "description": "Verbindet sich über MCP. Liest deine Bibliothek und speichert Widgets, Tools und Symbole."
+          },
+          "script": {
+            "title": "Add-in oder Skript",
+            "description": "Liest Modelle und Dateien aus CAD, einem Slicer oder eigenem Code."
+          },
+          "other": {
+            "title": "Etwas anderes",
+            "description": "Wähle jede Berechtigung selbst."
+          }
+        }
+      },
       "apiToken": {
-        "heading": "API-Token",
-        "description": "Damit können sich andere Apps, Dienste und KI-Assistenten mit deiner Thingport-Bibliothek verbinden. Über die API kann es nur lesen.",
-        "created": "erstellt am {{date}}",
         "lastUsed": "zuletzt verwendet {{when}}",
-        "neverUsed": "noch nicht verwendet",
-        "generate": "Erzeugen",
-        "regenerate": "Neu erzeugen",
         "revoke": "Widerrufen",
-        "regenerateTitle": "API-Token neu erzeugen?",
-        "regenerateMessage": "Das aktuelle Token funktioniert sofort nicht mehr. Alles, was es nutzt, braucht dann das neue, und seine MCP-Tools werden wieder auf die nur lesenden zurückgesetzt.",
-        "revokeTitle": "API-Token widerrufen?",
         "revokeMessage": "Das Token funktioniert sofort nicht mehr, und alles, was es nutzt, verliert den Zugriff auf deine Bibliothek.",
         "copyNow": "Kopiere dein Token jetzt. Es wird nicht noch einmal angezeigt.",
         "copy": "Kopieren",
         "copied": "Kopiert",
-        "failed": "Mit deinem API-Token ist etwas schiefgelaufen. Bitte versuche es erneut.",
         "mcp": {
           "heading": "MCP",
           "subtitle": "Tools, die ein KI-Assistent nutzen darf",
@@ -386,7 +446,6 @@
           "writeConfirm": "Einschalten",
           "adminOff": "Ein Admin hat MCP auf dieser Thingport-Instanz ausgeschaltet.",
           "adminReadOnly": "Ein Admin erlaubt nur die lesenden Tools.",
-          "copyCommand": "Befehl kopieren",
           "reads": "Liest deine Bibliothek",
           "studio": {
             "heading": "Studio",
@@ -396,7 +455,7 @@
           }
         },
         "rest": {
-          "heading": "Berechtigungen",
+          "heading": "REST API",
           "subtitle": "Was Apps mit diesem Token lesen dürfen",
           "description": "Was andere Apps mit diesem Token, etwa Dashboards und Launcher, über die REST-API lesen dürfen. Änderungen gelten sofort, ohne neues Token. Wenn du etwas verbietest, das eine App liest, funktioniert dieser Teil der App nicht mehr.",
           "failed": "Die Berechtigungen des Tokens konnten nicht gespeichert werden. Bitte versuche es erneut.",
@@ -461,9 +520,7 @@
           }
         },
         "permissions": {
-          "title": "Berechtigungen des Tokens",
           "rest": "Berechtigungen",
-          "mcp": "MCP-Berechtigungen",
           "allow": "Erlauben",
           "deny": "Verbieten"
         }
@@ -2403,8 +2460,10 @@
           "password_reset": "Passwort zurückgesetzt",
           "api_token_generated": "API-Token erzeugt",
           "api_token_revoked": "API-Token widerrufen",
-          "api_token_mcp_tools_changed": "MCP-Tools des API-Tokens geändert",
-          "api_token_rest_scopes_changed": "Berechtigungen des API-Tokens geändert",
+          "api_token_mcp_tools_changed": "MCP-Tools eines API-Tokens geändert",
+          "api_token_rest_scopes_changed": "Berechtigungen eines API-Tokens geändert",
+          "api_token_expiry_changed": "Ablauf eines API-Tokens geändert",
+          "api_token_replaced": "API-Token ersetzt",
           "user_invited": "Benutzer eingeladen",
           "model_uploaded": "Modell hochgeladen",
           "model_imported": "Modell importiert",
@@ -4231,11 +4290,8 @@
         "invalid": "Dieser Link stammt nicht von Thingport Grab oder ist unvollständig. Starte erneut über das Popup von Thingport Grab."
       },
       "profile": {
-        "heading": "Thingport Grab in {{name}}",
-        "lastUsed": "Verbunden · zuletzt verwendet {{when}}",
-        "connectedWhen": "Verbunden {{when}}",
-        "remove": "Entfernen",
-        "removeTitle": "Thingport Grab in {{name}} entfernen?",
+        "remove": "Trennen",
+        "removeTitle": "Thingport Grab in {{name}} trennen?",
         "removeMessage": "Thingport Grab in {{name}} wird abgemeldet und kann erst wieder importieren, wenn es erneut verbunden ist."
       }
     },
@@ -4377,7 +4433,7 @@
     "mcpConnect": {
       "open": "So verbindest du",
       "title": "KI-Assistenten verbinden",
-      "intro": "Jede Person verbindet sich mit ihrem eigenen API-Token, erstellt unter <strong>Profil → API-Token</strong>. Setze es anstelle von <code>{{token}}</code> ein.",
+      "intro": "Jede Person verbindet sich mit ihrem eigenen API-Token, erstellt unter <strong>Profil → Tokens und verbundene Apps</strong>. Setze es anstelle von <code>{{token}}</code> ein.",
       "clientLabel": "KI-Assistent",
       "clients": {
         "claudeCode": "Claude Code",
