@@ -101,7 +101,7 @@ export function refreshScriptNoteTexts(): void {
   WITHHELD_SCRIPT_NOTE_HTML = `
     ${SAD_FACE}
     <span aria-hidden="true"><span class="tg-fab-note__no">${noScad}</span> <span class="tg-fab-note__label">SCAD</span></span>
-    <span class="tg-visually-hidden">${noScad}. ${escapeHtml(WITHHELD_SCRIPT_EXPLAINER)}</span>
+    <span class="tg-visually-hidden">${noScad} SCAD. ${escapeHtml(WITHHELD_SCRIPT_EXPLAINER)}</span>
   `;
   SHARED_SCRIPT_NOTE_HTML = `
     ${HAPPY_FACE}
