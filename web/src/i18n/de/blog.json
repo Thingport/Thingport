@@ -184,6 +184,7 @@
   "A model’s page": "Eine Modellseite",
   "9.9 MB": "9,9 MB",
   "0.9 MB": "0,9 MB",
+  "1.05 MB": "1,05 MB",
   "You’ll feel it most on a phone, or away from home on a slow connection.": "Am meisten merkst du es auf dem Handy, oder unterwegs mit einer langsamen Verbindung.",
   "Big libraries get their share as well. Thingport used to read the whole library to show one page of it, and now reads only that page. In our test with 5,000 models, listing 24 of them went from <1>1.3 seconds to under 0.05</1>. And checking a page’s pictures no longer makes everyone else on the server wait.": "Auch große Bibliotheken haben etwas davon. Früher las Thingport die ganze Bibliothek, um eine Seite davon zu zeigen, jetzt liest es nur diese Seite. In unserem Test mit 5.000 Modellen ging das Auflisten von 24 davon von <1>1,3 Sekunden auf unter 0,05</1> zurück. Und das Prüfen der Bilder einer Seite lässt nicht mehr alle anderen auf dem Server warten.",
   "There’s nothing to turn on. Update, and it’s faster.": "Einschalten musst du nichts. Aktualisiere, und es ist schneller.",
@@ -770,6 +771,5 @@
   "<1>CandidB</1> reported the Thingport Bridge desktop helper not reaching a local server on macOS.": "<1>CandidB</1> meldete, dass der Desktop-Helfer Thingport Bridge unter macOS einen lokalen Server nicht erreichte.",
   "<1>DarkCeltic</1> asked for several sites per author, a first part of which <2>Edit author</2> brings.": "<1>DarkCeltic</1> wünschte sich mehrere Plattformen je Autor, wovon <2>Autor bearbeiten</2> einen ersten Teil bringt.",
   "Update the frontend and backend together. The Print queue tool shows an <1>Update</1> on the Administration → Tools page for print requests. The Thingport Grab extension updates itself through your browser’s extension store. The Thingport Bridge desktop helper doesn’t: on a Mac, install the new one from the <2><3>bridge-latest</3> release</2> over the old one so it can reach your server again.": "Aktualisiere Frontend und Backend zusammen. Beim Tool „Druckwarteschlange“ steht auf der Seite „Administration → Tools“ <1>Aktualisieren</1>, für die Druckanfragen. Die Erweiterung Thingport Grab aktualisiert sich über den Erweiterungs-Store deines Browsers von selbst. Der Desktop-Helfer Thingport Bridge tut das nicht: Installiere auf einem Mac die neue Version vom <2>Release <3>bridge-latest</3></2> über die alte, damit er deinen Server wieder erreicht.",
-  "Happy printing, and happy publishing.": "Frohes Drucken, und frohes Veröffentlichen.",
-  "1.05 MB": "1,05 MB"
+  "Happy printing, and happy publishing.": "Frohes Drucken, und frohes Veröffentlichen."
 }

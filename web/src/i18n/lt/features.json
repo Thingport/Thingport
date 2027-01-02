@@ -218,7 +218,7 @@
   "A year-long activity heatmap, like the one on your GitHub profile, with earlier years one click away.": "Metų veiklos žemėlapis, kaip „GitHub“ profilyje, o ankstesni metai – vienu spustelėjimu.",
   "A month-by-month timeline of the models you imported, uploaded, downloaded, opened in a slicer or deleted.": "Mėnuo po mėnesio: modeliai, kuriuos importavote, įkėlėte, atsisiuntėte, atvėrėte pjaustyklėje ar ištrynėte.",
   "Achievements: badges for what you do, from your first import to a few secrets, in tiers from bronze to holographic, once an admin turns them on.": "Pasiekimai: ženkleliai už tai, ką darote, nuo pirmojo importo iki kelių paslapčių, nuo bronzinių iki holografinių, kai administratorius juos įjungia.",
-  "Generate an API token to connect dashboards, launchers and scripts to your library, choose what it may read, and revoke it whenever you like.": "Sugeneruokite API raktą suvestinėms, paleidyklėms ir scenarijams prijungti prie bibliotekos, pasirinkite, ką jis gali skaityti, ir bet kada jį atšaukite.",
+  "Connect dashboards, launchers and scripts with an API token each, with its own permissions and an optional expiry.": "Prijunkite valdymo skydus, paleidykles ir scenarijus, kiekvieną su savo API raktu, jo paties leidimais ir, jei norite, galiojimo laiku.",
   "Ask Claude or another AI assistant about your library over MCP, and let it import models into collections if you allow it.": "Per MCP klauskite Claude ar kito DI asistento apie savo biblioteką ir, jei leisite, leiskite jam importuoti modelius į kolekcijas.",
   "Connect other apps": "Prijungti kitas programas",
   "A Thingport profile with its activity heatmap and timeline": "Thingport profilis su veiklos žemėlapiu ir laiko juosta",

@@ -48,7 +48,7 @@ Everything Thingport does, each with its page in the docs. The [README](../READM
 - **[Single sign-on, beside email and password or instead of it](guides/single-sign-on.md)**
 - **[Administration](features/administration.md)**
 - **[System Health](guides/system-health.md)**
-- **[API token](guides/api-token.md)**
+- **[API tokens](guides/api-token.md)**
 - **[Connect an AI assistant (MCP)](guides/mcp.md)**
 - **[Custom dashboard widgets](guides/custom-widgets.md)**
 - **[Tools: planners, generators, calculators and a 3MF normalizer](guides/tools.md)**

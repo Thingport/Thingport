@@ -217,7 +217,7 @@
   "A year-long activity heatmap, like the one on your GitHub profile, with earlier years one click away.": "Un mapa de actividad de todo un año, como el de tu perfil de GitHub, con los años anteriores a un clic.",
   "A month-by-month timeline of the models you imported, uploaded, downloaded, opened in a slicer or deleted.": "Una cronología mes a mes de los modelos que importaste, subiste, descargaste, abriste en un slicer o eliminaste.",
   "Achievements: badges for what you do, from your first import to a few secrets, in tiers from bronze to holographic, once an admin turns them on.": "Logros: insignias por lo que haces, desde tu primera importación hasta algunas secretas, en niveles del bronce al holográfico, cuando un administrador los activa.",
-  "Generate an API token to connect dashboards, launchers and scripts to your library, choose what it may read, and revoke it whenever you like.": "Genera un token de API para conectar paneles, lanzadores y scripts a tu biblioteca, elige qué puede leer y revócalo cuando quieras.",
+  "Connect dashboards, launchers and scripts with an API token each, with its own permissions and an optional expiry.": "Conecta paneles, lanzadores y scripts, cada uno con su token de API, sus propios permisos y, si quieres, una caducidad.",
   "Ask Claude or another AI assistant about your library over MCP, and let it import models into collections if you allow it.": "Pregunta por tu biblioteca a Claude u otro asistente de IA a través de MCP, y deja que importe modelos en colecciones si se lo permites.",
   "Connect other apps": "Conectar otras aplicaciones",
   "A Thingport profile with its activity heatmap and timeline": "Un perfil de Thingport con su mapa de actividad y su cronología",
